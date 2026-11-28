@@ -1,0 +1,5 @@
+{
+ "id":"./", "name":"L.I.V.E. — 루미아섬 가상실험", "short_name":"L.I.V.E.", "lang":"ko",
+ "start_url":"./", "scope":"./", "display":"standalone", "background_color":"#0b1822", "theme_color":"#0b1822",
+ "icons":[{"src":"assets/ui/live-app-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"assets/ui/live-app-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]
+}

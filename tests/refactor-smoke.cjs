@@ -21,7 +21,7 @@ ok(!fs.existsSync(path.join(root,'game.js')),'no root game.js duplicate');
 ok(!fs.existsSync(path.join(root,'m1010-refinement.css')),'no root milestone css duplicate');
 ok(html.includes('src="js/client/m1007-client.js"'),'M10-07 runtime loaded');
 ok(text('js/client/m1007-client.js').includes("const scriptName = 'js/client/m1006-ui-language.js'"),'M10-06 dynamic script path');
-ok(text('js/client/multiplayer.js').includes('m1009TabBrowse'),'password-aware room browser kept');
+ok(['m1009BrowsePanel','m1009PasswordDialog','m1009ConfirmPassword'].every(id=>text('js/client/multiplayer.js').includes(id)),'password-aware room browser kept');
 ok(text('js/client/game.js').includes('m1010-battle-synergy'),'combat synergies kept');
 ok(text('js/server/server.cjs').includes("path.resolve(__dirname, '../..')"),'root path migration');
 ok(text('package.json').includes('node js/server/server.cjs'),'npm start migration');

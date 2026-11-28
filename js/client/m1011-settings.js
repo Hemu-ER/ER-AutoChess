@@ -12,7 +12,8 @@
     volume:bounded(saved.volume,0,100,100),
     muted:!!saved.muted,
     uiScale:bounded(saved.uiScale,80,120,100),
-    motion:['auto','on','reduce'].includes(saved.motion)?saved.motion:'on'
+    motion:['auto','on','reduce'].includes(saved.motion)?saved.motion:'auto',
+    exitGuard:saved.exitGuard!==false
   };
   window.LIVEAudioSettings=settings;
   const persist=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(settings))}catch(_){}};
@@ -24,6 +25,7 @@
     if(scale)scale.value=String(settings.uiScale);
     if(scaleValue)scaleValue.textContent=settings.uiScale+'%';
     if(motion)motion.value=settings.motion;window.LIVEHudMotion?.setMode(settings.motion);
+    document.documentElement.dataset.liveMotion=settings.motion;get('m1109ExitGuard').checked=settings.exitGuard;window.LIVEClient?.syncGuard();
   }
   const overlay=document.createElement('section');
   overlay.id='liveSettingsOverlay';overlay.hidden=true;
@@ -38,6 +40,8 @@
       <div class="m1011-setting-row"><label for="m1011UiScale">인터페이스 크기</label><output id="m1011ScaleValue">100%</output></div>
       <input type="range" id="m1011UiScale" min="80" max="120" step="5" value="100">
       <label class="m1011-setting-row">화면 움직임 <select id="m11MotionMode"><option value="auto">시스템 설정</option><option value="on">애니메이션 켜기</option><option value="reduce">움직임 줄이기</option></select></label><button type="button" class="m1011-screen-btn" id="m1011Fullscreen">전체 화면 전환</button>
+    <label class="m1011-toggle"><input id="m1109ExitGuard" type="checkbox" checked> 실험 중 페이지 이탈 방지</label>
+      <button type="button" id="m1109Install">L.I.V.E. 설치</button><small id="m1109InstallStatus" role="status">설치 지원 여부를 확인합니다.</small>
     </section>
     <div class="m1011-settings-footer"><small>설정은 이 브라우저에 저장돼. ESC로 게임에 돌아갈 수 있어.</small><button type="button" id="m1011Back">게임으로 돌아가기</button></div>
     <section class="m1011-forfeit" id="m1011Forfeit" aria-label="게임 포기">
@@ -95,6 +99,8 @@
   mute.addEventListener('change',()=>{settings.muted=mute.checked;persist();applySettings()});
   scale.addEventListener('input',()=>{settings.uiScale=Number(scale.value);persist();applySettings()});
   motion.addEventListener('change',()=>{settings.motion=motion.value;persist();applySettings()});
+  get('m1109ExitGuard').addEventListener('change',e=>{settings.exitGuard=e.target.checked;persist();applySettings()});
+  get('m1109Install').addEventListener('click',()=>window.LIVEClient?.install());
   get('m1011Fullscreen').addEventListener('click',async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
     catch(e){error.hidden=false;error.textContent='전체 화면을 사용할 수 없어: '+(e?.message||'브라우저 제한');}
@@ -107,10 +113,11 @@
   });
   forfeitCancel.addEventListener('click',()=>{if(!submitting)clearGrace()});
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||e.repeat||!gameOpen())return;
+    if(e.key!=='Escape'||e.repeat)return;
+    if(!gameOpen()&&(!document.body.classList.contains('live-gated')||document.querySelector('#m1009PasswordDialog:not([hidden])')))return;
     if(e.target?.closest?.('#liveCodex:not([hidden]),#liveSettingsOverlay')&&overlay.hidden)return;
     e.preventDefault();e.stopPropagation();
-    if(overlay.hidden)open();else close();
+    if(overlay.hidden)open(!gameOpen());else close();
   },true);
   window.LIVEOpenSettings=()=>open(true);
   window.addEventListener('pagehide',clearGrace);

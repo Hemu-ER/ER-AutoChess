@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const js=read('js/client/multiplayer.js'),html=read('index.html'),css=read('css/m11-main-lobby.css');
 const gateMarkup=js.split('gate.innerHTML=`')[1].split('`;document.body.appendChild(gate)')[0];
 const ids=[...gateMarkup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length,'unique gate IDs');
-for(const id of ['researchMatches','researchWins','researchHistory','m11CardFinish','idDisplayName','liveAccount','liveNickname','liveNicknameSave','liveLogout','m11Create','m11Join','m11Home','m11Browse','m1009CreatePanel','m1009BrowsePanel','liveWaiting'])assert(ids.includes(id),id);
+for(const id of ['researchMatches','researchWins','researchHistory','m11CardFinish','idDisplayName','liveAccount','liveNickname','liveNicknameSave','liveLogout','m11Create','m11Join','m11Home','m1009CreatePanel','m1009BrowsePanel','liveWaiting'])assert(ids.includes(id),id);
 const home=gateMarkup.split('<div class="m11-home-grid">')[1].split('<section class="m11-panel m11-work"')[0];
 assert(home.indexOf('m11-profile')<home.indexOf('m11-record')&&home.indexOf('m11-record')<home.indexOf('m1108-subject')&&home.indexOf('m1108-subject')<home.indexOf('m11Create'));
 assert(home.includes('<details class="m1108-profile-edit">'));assert(home.includes('assets/characters/aya.webp'));assert(fs.existsSync(path.join(root,'assets/characters/aya.webp')));assert(fs.existsSync(path.join(root,'assets/backgrounds/common-r6.webp')));

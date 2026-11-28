@@ -1,0 +1,97 @@
+/* M11-09: viewport shell. Keep battle coordinates in native CSS viewport units. */
+html.live-client,html.live-client body{width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;margin:0}
+html.live-client body{position:relative}
+html.live-client #liveGate{overflow:hidden!important;inset:0;--m11-line:#83b8c54d;--m11-accent:#a5d7de;--m11-muted:#aac3ce;font-family:'LIVE Kart Gothic','Freesentation','Malgun Gothic',sans-serif}
+html.live-client #liveGate .live-gate-card.m11-gate{height:100%;min-height:0;max-height:none;overflow:hidden;position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:linear-gradient(90deg,#081721b8,#08172115 50%,#081721ad),linear-gradient(0deg,#081721e8,transparent 45%,#091b28a0),var(--m11-bg) center/cover no-repeat}
+#liveGate .m11-top{min-height:0;padding:10px clamp(14px,3vw,52px);background:#0b1d29d9;border-bottom:1px solid #8eb9c851;z-index:3}
+#liveGate .m11-top .m11-brand{font-size:clamp(20px,2.2vw,32px)}
+#liveGate .m11-top button{min-height:34px;padding:6px 14px;border-radius:0}
+#liveGate .m11-bottom{position:relative;min-height:0;padding:7px clamp(14px,3vw,52px);background:#091823ed;display:grid;grid-template-columns:auto minmax(0,1fr) auto;z-index:3;gap:12px}
+#liveGate #liveNotice{font-size:12px;min-height:0;overflow-wrap:anywhere;line-height:1.35}
+#liveGate .m1109-build{white-space:nowrap}
+#liveGate :is(#liveRooms,#liveWaiting,.m11-auth-layout){min-height:0;height:100%;max-width:none;margin:0;overflow:hidden}
+#liveGate .m11-auth-layout{width:100%;grid-template-columns:minmax(0,1.4fr) minmax(300px,440px);padding:0 clamp(10px,3vw,60px);align-items:center}
+#liveGate .m11-auth-art{min-height:0;height:100%;padding:20px 4vw;background:none}
+#liveGate #liveAuth{max-height:100%;overflow:auto;padding:18px 24px}
+#liveGate .m11-shell{height:100%;min-height:0;max-width:none;margin:0;display:flex;overflow:hidden}
+#liveGate .m11-main{flex:1;min-height:0;height:100%;max-width:1800px;padding:12px 3vw 16px;overflow:hidden;display:flex;flex-direction:column}
+#liveGate .m11-heading{flex:none;align-items:center;margin:0 0 10px}
+#liveGate .m11-heading h1{font-size:clamp(18px,2vw,29px)}
+#liveGate #m11Home{min-height:30px;padding:4px 10px;margin:0 0 6px;font-size:12px;border-radius:0}
+#liveGate[data-screen=rooms]:not([data-page=home]) .m11-work{flex:1;min-height:0;overflow:auto;width:min(760px,100%);margin:0 auto;align-content:start;background:#0d2633e8;border:0;border-top:1px solid #83b7c6;border-bottom:1px solid #537480;border-radius:0}
+#liveGate #livePublicRooms{max-height:none;min-height:0;overflow:visible}
+/* Personal lab: separate background, light, projected subject and functional HUD. */
+#liveGate[data-screen=rooms][data-page=home] .m11-main{max-width:1800px;padding:12px clamp(14px,3.2vw,60px) 16px}
+#liveGate[data-screen=rooms][data-page=home] .m11-home-grid{flex:1;min-height:0;height:100%;grid-template-columns:minmax(190px,.95fr) minmax(180px,1.65fr) minmax(205px,1fr);gap:clamp(10px,2vw,32px);align-items:center;perspective:1400px}
+#liveGate[data-screen=rooms][data-page=home] .m11-left{max-height:100%;overflow:auto;scrollbar-width:thin;gap:12px;padding:2px}
+#liveGate[data-screen=rooms][data-page=home] :is(.m11-profile,.m11-record){flex-shrink:0;transform:none;background:linear-gradient(110deg,#183646e8,#0c1e29bb);border:0;border-left:2px solid #7bb5c8;border-bottom:1px solid #62879570;box-shadow:0 12px 22px #0004;padding:12px 14px;gap:5px}
+#liveGate[data-screen=rooms][data-page=home] .m11-id-art{min-height:0;margin:2px 0;background:none;border:0}
+#liveGate[data-screen=rooms][data-page=home] .id-face{grid-template-rows:auto 1fr;min-height:0;padding:6px 8px;box-shadow:none;border:0;border-bottom:1px solid #88b2bb55;background:linear-gradient(120deg,#87c9d416,transparent);}
+#liveGate[data-screen=rooms][data-page=home] .research-stats{margin-top:6px;gap:12px}
+#liveGate[data-screen=rooms][data-page=home] .research-stats div{border:0;border-bottom:1px solid #7db4bf45;background:transparent;padding:3px 0}
+#liveGate[data-screen=rooms][data-page=home] .research-stats b{font-size:clamp(20px,2.2vw,32px)}
+#liveGate[data-screen=rooms][data-page=home] .m1108-recent-label{margin-top:7px}
+#liveGate[data-screen=rooms][data-page=home] .research-history{gap:2px;margin-top:2px;min-height:0}
+#liveGate[data-screen=rooms][data-page=home] .research-history>span{padding:3px 0}
+#liveGate[data-screen=rooms][data-page=home] .m1108-subject{min-height:0;height:100%;align-self:stretch;overflow:visible;pointer-events:none;isolation:isolate}
+#liveGate .m1109-depth{position:absolute;inset:6% -12% 5%;z-index:-1;background:radial-gradient(ellipse at 50% 75%,#83d7e820,transparent 58%);transform:translate3d(var(--lab-x,0px),var(--lab-y,0px),0);transition:transform .6s ease-out}
+#liveGate[data-screen=rooms][data-page=home] .m1108-subject-halo{inset:0 -8% 12%;animation:lab-light 9s ease-in-out infinite;transform:translate3d(var(--lab-x,0px),var(--lab-y,0px),0);transition:transform .6s ease-out}
+#liveGate[data-screen=rooms][data-page=home] .m1108-subject-platform{bottom:8%;width:92%;height:13%;background:radial-gradient(ellipse,#a9e8f528,transparent 47%,#a9deed44 49%,transparent 51%,#83c9df38 62%,transparent 65%);box-shadow:0 9px 0 #091a26a0,0 11px 0 #88b8c43a,0 20px 35px #0007;overflow:hidden}
+#liveGate .m1108-subject-platform i{position:absolute;inset:-150% 0;border-radius:50%;background:conic-gradient(transparent 0 14%,#b8ecf8aa 14% 19%,transparent 19% 65%,#89c9dd88 65% 70%,transparent 70%);mask-image:radial-gradient(transparent 59%,#000 60% 62%,transparent 63%);animation:lab-orbit 26s linear infinite;}
+#liveGate[data-screen=rooms][data-page=home] .m1108-subject-art{height:91%;width:126%;top:0;bottom:auto;filter:drop-shadow(0 10px 10px #0008);animation:lab-idle 7s ease-in-out infinite;transform-origin:center bottom}
+#liveGate[data-screen=rooms][data-page=home] .m1108-subject-caption{padding:4px 6px 7px;bottom:0}
+#liveGate[data-screen=rooms][data-page=home] .m1108-subject-name{font-size:clamp(22px,2.4vw,38px)}
+#liveGate[data-screen=rooms][data-page=home] .m11-hero{min-height:0;max-height:100%;overflow:auto;scrollbar-width:thin;gap:0;padding:2px}
+#liveGate[data-screen=rooms][data-page=home] .m1108-operation-head{padding:4px 10px;margin:0 0 8px}
+#liveGate[data-screen=rooms][data-page=home] .m1108-operation-head p{display:none}
+#liveGate[data-screen=rooms][data-page=home] .m11-actions{gap:8px}
+#liveGate[data-screen=rooms][data-page=home] .m11-actions .m1108-start{min-height:clamp(68px,13vh,126px);padding:10px 14px;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);background:linear-gradient(115deg,#c2e5eb,#80bac9);box-shadow:inset 0 -4px #2c6077}
+#liveGate[data-screen=rooms][data-page=home] .m11-actions .m1108-start span{font-size:clamp(20px,2.4vw,38px)}
+#liveGate[data-screen=rooms][data-page=home] .m11-actions .m1108-join{min-height:clamp(48px,8vh,80px);padding:9px 14px;border:0;border-bottom:1px solid #8ec5d4;background:linear-gradient(110deg,#254b5e,#0e2938)}
+#liveGate .m1109-future{display:grid;margin-top:14px;gap:0;color:#aec3cd;font-size:clamp(11px,1vw,14px)}
+#liveGate .m1109-future>span{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #8ab5c12b}
+#liveGate .m1109-future small{color:#8caab7;white-space:nowrap;font-size:11px}
+@keyframes lab-idle{0%,100%{transform:translateX(-50%) translateY(0) scale(1)}50%{transform:translateX(-50%) translateY(-3px) scale(1.006)}}
+@keyframes lab-light{50%{opacity:.62}}
+@keyframes lab-orbit{to{transform:rotate(360deg)}}
+/* Waiting room: roster + live sync instrument; no dummy stats. */
+#liveGate #liveWaiting:not([hidden]){height:100%;min-height:0;overflow:hidden}
+#liveGate .session-deck{height:100%;min-height:0;max-width:1800px;padding:12px clamp(14px,3vw,52px) 14px;gap:12px;overflow:hidden}
+#liveGate .session-head{flex:none;padding-bottom:8px;gap:8px}
+#liveGate .session-head h2{font-size:clamp(19px,2.2vw,31px);overflow-wrap:anywhere}
+#liveGate .session-meta{gap:10px}
+#liveGate .session-stage{min-height:0;flex:1;display:grid;grid-template-columns:minmax(150px,.72fr) minmax(0,2.4fr);gap:18px;align-items:stretch;padding:10px 0;overflow:hidden}
+#liveGate .session-stage:before{inset:0 0 0 0;border-radius:0;transform:none;background:radial-gradient(ellipse at 20% 70%,#2b627c42,transparent 55%);border:0}
+#liveGate .session-core{position:relative;inset:auto;transform:none;height:auto;width:100%;max-width:none;margin:0;display:flex;justify-content:center;align-items:center;text-align:center;border-right:1px solid #81afbf55;padding:8px}
+#liveGate .core-orbit{height:clamp(70px,18vh,180px)}
+#liveGate .session-deck .m11-wait-grid{height:100%;min-height:0;display:flex;overflow:hidden}
+#liveGate .session-deck .m11-wait-grid>section{display:flex;flex-direction:column;min-height:0;width:100%}
+#liveGate .session-deck .m11-roster-head{position:static;flex:none;pointer-events:auto;margin:0 0 8px}
+#liveGate #m11Slots{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+#liveGate .session-deck .m1019-slots{height:100%;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(115px,1fr));gap:9px;perspective:none;align-items:stretch}
+#liveGate .m1019-slots[data-capacity="2"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(115px,1fr)}
+#liveGate .m1019-slots:is([data-capacity="3"],[data-capacity="4"]){grid-template-rows:minmax(115px,1fr)}
+#liveGate .m1019-slots[data-capacity="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+#liveGate .session-deck .m1019-slot{grid-column:auto;grid-row:auto;height:auto;min-height:115px;align-items:stretch;justify-content:center;padding:0 0 8px}
+#liveGate .session-deck .seat-card{width:100%;height:100%;min-height:0;max-height:230px;padding:8px;gap:2px;transform:none;background:linear-gradient(135deg,#284859ed,#102632dd 80%);border:0;border-left:2px solid var(--seat-color);border-bottom:1px solid #80b8c57a;box-shadow:0 5px 0 #102431,0 7px 12px #0005}
+#liveGate .session-deck .seat-host .seat-card{border-top:1px solid #d4bd91}
+#liveGate .session-deck .m11-ready .seat-card{box-shadow:inset 0 -3px #90cfb1,0 5px 0 #102431}
+#liveGate .session-deck .m11-slot-art svg{max-height:80px;min-height:20px}
+#liveGate .session-deck .seat-plinth{display:none}
+#liveGate .session-deck .m1019-slot-empty{border:1px dashed #6b9baa47;background:#0d243070}
+#liveGate .seat-empty-ring{bottom:34%;height:35px;width:65%;left:17.5%}
+#liveGate .seat-empty-label{bottom:13%;align-self:center}
+#liveGate .session-deck .m11-wait-footer{flex:none;padding:8px 12px;gap:10px}
+#liveGate .session-tools .m1019-bot-tools{margin-top:0;flex-direction:row}
+#liveGate .session-deck .m11-wait-footer button{min-height:38px;padding:6px 14px}
+/* Small landscape and portrait retain explicit, localized overflow rather than page scroll. */
+@media(max-height:650px) and (min-width:721px){#liveGate[data-screen=rooms][data-page=home] .m11-main{padding-top:7px;padding-bottom:8px}#liveGate[data-screen=rooms][data-page=home] .m11-heading{margin-bottom:4px}#liveGate[data-screen=rooms][data-page=home] :is(.m11-profile,.m11-record){padding:8px 10px}#liveGate .m1109-future{margin-top:6px}#liveGate .m1109-future>span{padding:3px 0}#liveGate .session-deck{gap:6px;padding-top:6px;padding-bottom:6px}#liveGate .session-head{padding-bottom:5px}#liveGate .session-stage{padding:3px 0}#liveGate .session-deck .m11-wait-footer{padding:5px 10px}#liveGate .session-deck .m11-slot-art svg{max-height:55px}}
+@media(max-width:720px){#liveGate .m11-bottom{grid-template-columns:minmax(0,1fr) auto}#liveGate .m11-bottom>span:first-child{display:none}#liveGate .m11-auth-layout{grid-template-columns:1fr;grid-template-rows:minmax(90px,.65fr) minmax(0,1.35fr);padding:0 12px}#liveGate .m11-auth-art{padding:12px}#liveGate .m11-auth-art .m11-display{font-size:clamp(38px,10vw,64px);margin:4px 0}#liveGate .m11-auth-art :is(.m11-auth-foot,p){display:none}#liveGate #liveAuth{padding:12px;align-self:stretch}#liveGate[data-screen=rooms][data-page=home] .m11-home-grid{display:flex;flex-direction:column;overflow:auto;align-items:stretch;gap:12px}#liveGate[data-screen=rooms][data-page=home] .m1108-subject{order:0;flex:none;height:clamp(180px,36dvh,330px)}#liveGate[data-screen=rooms][data-page=home] .m1108-subject-art{width:100%}#liveGate[data-screen=rooms][data-page=home] .m11-hero{order:1;flex:none;max-height:none;overflow:visible}#liveGate[data-screen=rooms][data-page=home] .m11-left{order:2;flex:none;max-height:none;overflow:visible}#liveGate .session-head{flex-wrap:wrap}#liveGate .session-stage{grid-template-columns:1fr;grid-template-rows:70px minmax(0,1fr);gap:6px}#liveGate .session-core{display:grid;grid-template-columns:65px 1fr;grid-template-rows:repeat(3,1fr);text-align:left;border:0;border-bottom:1px solid #81afbf55;padding:0}#liveGate .core-orbit{height:64px;grid-column:1;grid-row:1/4}#liveGate .core-meter{font-size:22px}#liveGate .core-base{display:none}#liveGate .session-deck .m1019-slots{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(120px,1fr)}#liveGate .session-deck .m11-wait-footer{flex-wrap:wrap}#liveGate .session-help{display:none}#liveGate .session-deck .m11-wait-footer .live-line{flex:1;min-width:150px}#liveGate .session-deck .m11-wait-footer .live-line button{flex:1}}
+@media(prefers-reduced-motion:reduce){html:not([data-live-motion=on]) #liveGate :is(.m1108-subject-art,.m1108-subject-halo,.m1108-subject-platform i,.core-crystal){animation:none!important;transition:none!important}}
+html[data-live-motion=reduce] #liveGate :is(.m1108-subject-art,.m1108-subject-halo,.m1108-subject-platform i,.core-crystal,.m1109-depth){animation:none!important;transition:none!important}
+#liveExitGuard{position:fixed;inset:0;z-index:250000;display:grid;place-items:center;background:#07121cce;padding:15px;color:#e2edf1}
+#liveExitGuard[hidden]{display:none!important}
+#liveExitGuard>div{width:min(450px,100%);background:linear-gradient(135deg,#203f50,#0d2534);border-top:2px solid #a1d1df;border-bottom:1px solid #7199aa;padding:22px;box-shadow:0 20px 60px #000a}
+#liveExitGuard h2{margin:0 0 12px;font-size:22px}#liveExitGuard p{font-size:14px;line-height:1.6}#liveExitGuard .exit-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}#liveExitGuard button{min-height:40px;padding:6px 12px}#liveExitGuard #liveExitStay{background:#a9d5df;color:#102b38}
+#liveGate .m11-bottom #liveNotice{border:0;background:none;padding:0;margin:0;border-radius:0;line-height:1.35}
+#liveGate .m11-bottom{min-height:32px}
