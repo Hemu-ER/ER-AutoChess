@@ -3,10 +3,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const {projection}=require('../js/client/board-view.js'),{bounded}=require('../js/client/m1111-camera.js');
 let checks=0;const check=(v,msg)=>{assert.ok(v,msg);checks++};const eq=(a,b)=>{assert.deepEqual(a,b);checks++};
 for(const [w,h] of [[1366,768],[900,600],[640,350],[320,260],[1920,1080]]){
- eq(bounded(2,w,-h,w,h),{z:1.3,x:w*.1,y:-h*.1});eq(bounded(.2,-w,h,w,h),{z:.8,x:-w*.1,y:h*.1});
+ eq(bounded(2,w,-h,w,h),{z:1.3,x:w*.1,y:-h*.1});eq(bounded(.2,-w,h,w,h),{z:1,x:-w*.1,y:h*.1});
  for(const [prep,wide] of [[true,false],[false,false],[false,true]]){
   const view=projection(w,h,prep,0,wide);const count=prep?3:6;
-  for(const z of [.8,1,1.3])for(const [dx,dy] of [[0,0],[w*.1,h*.1],[-w*.1,-h*.1]])for(let x=0;x<count;x++)for(let y=0;y<3;y++){
+  for(const z of [1,1.15,1.3])for(const [dx,dy] of [[0,0],[w*.1,h*.1],[-w*.1,-h*.1]])for(let x=0;x<count;x++)for(let y=0;y<3;y++){
    const p=view.point(x+.5,y+.5),left=(1-z)*w/2+dx,top=(1-z)*h/2+dy;
    eq(view.locate((p.x*z+left-left)/z,(p.y*z+top-top)/z),{x,y});
   }

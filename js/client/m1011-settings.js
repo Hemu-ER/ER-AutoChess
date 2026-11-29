@@ -41,7 +41,7 @@
       <input type="range" id="m1011UiScale" min="80" max="120" step="5" value="100">
       <label class="m1011-setting-row">화면 움직임 <select id="m11MotionMode"><option value="auto">시스템 설정</option><option value="on">애니메이션 켜기</option><option value="reduce">움직임 줄이기</option></select></label><button type="button" class="m1011-screen-btn" id="m1011Fullscreen">전체 화면 전환</button>
     <label class="m1011-toggle"><input id="m1109ExitGuard" type="checkbox" checked> 실험 중 페이지 이탈 방지</label>
-      <button type="button" id="m1109Install">L.I.V.E. 설치</button><small id="m1109InstallStatus" role="status">설치 지원 여부를 확인합니다.</small>
+      <button type="button" id="m1109Install">LIVE 설치</button><small id="m1109InstallStatus" role="status">설치 지원 여부를 확인합니다.</small>
     </section>
     <div class="m1011-settings-footer"><small>설정은 이 브라우저에 저장됩니다. ESC로 게임에 돌아갈 수 있습니다.</small><button type="button" id="m1011Back">게임으로 돌아가기</button></div>
     <section class="m1011-forfeit" id="m1011Forfeit" aria-label="게임 포기">

@@ -16,7 +16,7 @@
  function syncWallet(active,stats){
   let brand=document.querySelector('#m11Identity'),wallet=document.querySelector('#m11Wallet');
   if(!active){brand?.remove();wallet?.remove();lastShop=null;lastOwned=null;return;}
-  if(!brand){brand=document.createElement('div');brand.id='m11Identity';brand.innerHTML='<b>L.I.V.E.</b><small>루미아섬 가상실험</small>';document.body.append(brand);}
+  if(!brand){brand=document.createElement('div');brand.id='m11Identity';brand.innerHTML='<b>LIVE</b><small>연구 단말기</small>';document.body.append(brand);}
   if(!wallet){wallet=document.createElement('div');wallet.id='m11Wallet';wallet.innerHTML='<span><b></b><small>크레딧</small></span><span><b></b><small>체력</small></span><span><b></b><small>숙련도</small></span>';document.body.append(wallet);}
   const values=[`${stats.credits} C`,String(stats.hp),String(stats.mastery)];[...wallet.querySelectorAll('b')].forEach((el,i)=>{if(el.textContent!==values[i]){const had=el.textContent;el.textContent=values[i];if(had)flash(el);}});
  }
@@ -25,13 +25,8 @@
  document.addEventListener('pointerdown',e=>{pointers.add(e.pointerId);document.body?.classList.add('live-hud-interacting');},true);
  for(const name of ['pointerup','pointercancel'])document.addEventListener(name,e=>{pointers.delete(e.pointerId);if(!pointers.size)clear();},true);
  root.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
- // One visual clock, including panels recreated by state updates. Freeze the whole group together.
- const floating='#currentSynergyPanel,#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel';
- let elapsed=0,last=0,over=false,previousOffset=null,velocity=0;
- document.addEventListener('pointermove',e=>{over=!!e.target.closest?.(floating);},{passive:true});
- document.addEventListener('pointerout',e=>{if(!e.relatedTarget)over=false;});
- function tick(now){const dt=last?Math.min(50,now-last):0;last=now;const active=document.body.dataset.appMode==='game'&&['formation','duel','farm','boss'].includes(document.body.dataset.liveScene);const target=active&&!reduced()&&!over&&!document.body.classList.contains('live-hud-interacting')?1:0;velocity+=(target-velocity)*(1-Math.exp(-dt/180));elapsed+=dt*velocity;const offset=active&&!reduced()?-8*(1-Math.cos(elapsed/8000*Math.PI*2))/2:0;const value=offset.toFixed(3)+'px';if(value!==previousOffset){document.body.style.setProperty('--live-hud-y',value);previousOffset=value;}requestAnimationFrame(tick);}
- requestAnimationFrame(tick);
+ // Stable pixel positions: no continuous subpixel motion on readable HUD surfaces.
+ document.body.style.setProperty('--live-hud-y','0px');
  function foldGroup(host,els,closing,apply,done){
   host._m1111FoldToken=(host._m1111FoldToken||0)+1;const token=host._m1111FoldToken;
   host._m1111GroupAnimations?.forEach(a=>a.cancel());host._m1111GroupAnimations=[];

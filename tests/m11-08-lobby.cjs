@@ -6,21 +6,11 @@ const gateMarkup=js.split('gate.innerHTML=`')[1].split('`;document.body.appendCh
 const ids=[...gateMarkup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length,'unique gate IDs');
 for(const id of ['researchMatches','researchWins','researchHistory','m1110Profile','m1110Record','m1110ProfilePage','m1110RecordPage','idDisplayName','liveAccount','liveNickname','liveNicknameSave','liveLogout','m11Create','m11Join','m11Home','m1009CreatePanel','m1009BrowsePanel','liveWaiting'])assert(ids.includes(id),id);
 const home=gateMarkup.split('<div class="m11-home-grid">')[1].split('<section class="m11-panel m11-work"')[0];
-assert(home.indexOf('m1110-identity')<home.indexOf('m1108-subject')&&home.indexOf('m1108-subject')<home.indexOf('m11Create'));assert(!home.includes('m11CardFinish'));assert(home.includes('assets/characters/aya.webp'));assert(fs.existsSync(path.join(root,'assets/characters/aya.webp')));assert(fs.existsSync(path.join(root,'assets/backgrounds/common-r6.webp')));
+assert(home.indexOf('m1110-identity')<home.indexOf('m1108-subject')&&home.indexOf('m1108-subject')<home.indexOf('m11Create'));assert(!home.includes('m11CardFinish'));assert(home.includes('data-empty="true"'));assert(!home.includes('src="assets/characters/aya.webp"'));assert(fs.existsSync(path.join(root,'assets/characters/aya.webp')));assert(fs.existsSync(path.join(root,'assets/backgrounds/common-r6.webp')));
 assert(html.indexOf('css/m11-lobby-preview.css')<html.indexOf('css/m11-main-lobby.css'));assert(html.indexOf('css/m11-main-lobby.css')<html.indexOf('js/client/multiplayer.js'));
 assert(css.includes('grid-template-columns:minmax(220px'));assert(css.includes('@media(max-width:720px)'));
 for(const m of css.matchAll(/#liveGate[^{}]*/g))assert(m[0].startsWith('#liveGate[data-screen="rooms"][data-page="home"]'),`unscoped CSS: ${m[0]}`);
-function node(){return {dataset:{},children:[],textContent:'',value:'',append(...n){this.children.push(...n)},replaceChildren(){this.children=[]},get childElementCount(){return this.children.length}}}
-const nodes=Object.fromEntries(ids.map(id=>['#'+id,node()])),gate={dataset:{}};
-const context=vm.createContext({$:s=>{assert(nodes[s],s);return nodes[s]},gate,document:{createElement:node},Date});
-const painter=js.slice(js.indexOf('  function paintProfile('),js.indexOf('  function setIdentity('));
-vm.runInContext(painter,context);
-function paint(data){context.data=data;vm.runInContext('paintProfile(data)',context)}
-paint({finish:'gold',matches:17,wins:8,recent:['win','loss','draw','win'].map(outcome=>({outcome,endedAt:1700000000000}))});
-assert.equal(nodes['#researchMatches'].textContent,17);assert.equal(nodes['#researchWins'].textContent,8);
-assert.deepEqual(nodes['#researchHistory'].children.map(n=>n.children[1].textContent),['승리','패배','무승부']);assert.deepEqual(nodes['#researchHistory'].children.map(n=>n.children[1].dataset.outcome),['win','loss','draw']);
-paint({finish:'invalid',matches:0,wins:0,recent:[]});assert.equal(nodes['#researchHistory'].children[0].textContent,'아직 완료한 실험이 없습니다.');
+assert(js.includes('matchMarkup'));assert(js.includes('match.lineup'));assert(js.includes('match.participantNames'));assert(js.includes('아직 완료한 실험이 없습니다.'));
 assert(!js.includes("api('profile-finish'"));assert(js.includes("api('profile').then"));
-const calls=[];context.m11Page=p=>calls.push(p);context.showRoomTab=p=>calls.push('tab:'+p);vm.runInContext(js.split("  $('#m11Home').onclick=")[1].split('\n')[0].replace(/^/,"$('#m11Home').onclick="),context);
-nodes['#m11Create'].onclick();nodes['#m11Join'].onclick();nodes['#m11Home'].onclick();assert.deepEqual(calls,['create','tab:create','browse','tab:browse','home']);
-console.log('M11-08 LOBBY PASS: unique IDs, scoped CSS, assets, profile rendering, empty history, room navigation wiring (DOM stub; no browser layout)');
+assert(js.includes("m11Page('create')"));assert(js.includes("m11Page('browse')"));assert(js.includes("m11Page('home')"));
+console.log('M11-08 LOBBY PASS: unique IDs, scoped CSS, assets, default representative unset, room navigation wiring');

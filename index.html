@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="manifest" href="live.webmanifest">
 <meta name="theme-color" content="#0b1822">
-<title>LIVE — Lumia Island Virtual Experiment</title>
+<title>LIVE</title>
 <!-- Compatibility marker for legacy regression harness: L.I.V.E. M8-09 -->
 <link rel="stylesheet" href="css/base.css" />
 
@@ -31,7 +31,7 @@ window.addEventListener('load',()=>setTimeout(()=>{
  if(document.documentElement.classList.contains('m611-qa')||document.documentElement.classList.contains('m1017-gate-ready'))return;
  const notice=document.createElement('div');notice.id='m1016BootFailure';
  notice.style.cssText='position:fixed;z-index:100200;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#030607;color:#d9e9e3;font:calc(14px + 2pt)/1.6 system-ui,sans-serif';
- const message=document.createElement('strong');message.textContent='L.I.V.E. 초기화에 실패했습니다. 새로고침 후 다시 시도해 주세요.';
+ const message=document.createElement('strong');message.textContent='LIVE 초기화에 실패했습니다. 새로고침 후 다시 시도해 주세요.';
  const retry=document.createElement('button');retry.textContent='새로고침';retry.style.cssText='margin:auto;padding:10px 20px;background:#243d3b;color:#e6faf1;border:1px solid #71948a;border-radius:5px;cursor:pointer';
  retry.onclick=()=>location.reload();notice.append(message,retry);document.body.appendChild(notice);
 },6000));
@@ -89,8 +89,8 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
   <header class="topbar">
     <div class="brand">
       
-      <h1>L.I.V.E.</h1>
-      <span class="version">L.I.V.E. M11-11</span>
+      <h1>LIVE</h1>
+      <span class="version">LIVE M11-12</span>
     </div>
     <div class="controls">
       <button id="start" class="primary">▶ 전투 시작</button>
@@ -202,7 +202,10 @@ try {
 <link rel="stylesheet" href="css/m11-client.css">
 <link rel="stylesheet" href="css/m1110-interface.css">
 <link rel="stylesheet" href="css/m1111-combat-interface.css">
+<link rel="stylesheet" href="css/m1112-unified.css">
 <script src="js/client/m1111-camera.js"></script>
+<script src="js/client/m1112-tutorial.js"></script>
+<div id="m1112Bezel" aria-hidden="true"></div>
 <script src="js/client/m1109-client.js"></script>
 <script>
 /* Restored M6-07 development QA shortcut; respects authentication for game mode. */

@@ -5,11 +5,11 @@
 #liveGate .session-core .core-meter{font-size:clamp(26px,3.1vw,52px);font-weight:700;line-height:1.1;color:#e6f1f3}
 #liveGate .session-core .core-caption{font-size:14px;color:#a7c6d0}
 @media(max-width:720px){#liveGate .session-core{gap:4px;flex-direction:row;flex-wrap:wrap;justify-content:space-around}#liveGate .session-core .core-meter{font-size:24px}}
-/* The content stays untransformed; only decorative backing plates suggest depth. */
-body[data-app-mode=game][data-live-scene] :is(#currentSynergyPanel.current-synergy-panel,#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel){transform:none!important;translate:none!important;background:linear-gradient(105deg,#172d3ce8,#0e2430a0 78%,transparent)!important;}
-body[data-app-mode=game][data-live-scene] :is(#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel){background:linear-gradient(255deg,#172d3ce8,#0e2430a0 78%,transparent)!important;}
-body[data-app-mode=game][data-live-scene] #gameBottomDock{transform:translateX(-50%)!important;translate:none!important;}
-body[data-app-mode=game] #roundModePanel .m11-round-face{transform:none;clip-path:polygon(1% 0,99% 0,100% 100%,0 100%)}
+/* Restore the original projected HUD plane; fixed anchors prevent expansion-induced yaw changes. */
+body[data-app-mode=game][data-live-scene] :is(#currentSynergyPanel.current-synergy-panel,#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel){transform:perspective(950px) rotateY(23deg)!important;transform-origin:left top!important;translate:none!important;background:linear-gradient(105deg,#172d3ce8,#0e2430a0 78%,transparent)!important;}
+body[data-app-mode=game][data-live-scene] :is(#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel){transform:perspective(950px) rotateY(-23deg)!important;transform-origin:right top!important;background:linear-gradient(255deg,#172d3ce8,#0e2430a0 78%,transparent)!important;}
+body[data-app-mode=game][data-live-scene] #gameBottomDock{transform:translateX(-50%) perspective(1300px) rotateX(14deg)!important;transform-origin:center bottom!important;translate:none!important;}
+body[data-app-mode=game] #roundModePanel .m11-round-face{transform:perspective(1300px) rotateX(-9deg);transform-origin:center top;clip-path:none}
 body[data-app-mode=game] #currentSynergyPanel .m910-focus-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;max-height:24vh;overflow-y:auto;}
 #currentSynergyPanel .m910-focus-options button{min-width:0;min-height:30px;padding:4px 2px;font:inherit;font-size:12px;color:#c8dae0;background:#142a37;border:1px solid #50717e;white-space:normal;overflow-wrap:anywhere;border-radius:0;}
 #currentSynergyPanel .m910-focus-options button.active,#currentSynergyPanel .m910-focus-options button[aria-pressed=true]{background:#315e69!important;color:#e9ffff!important;border-color:#a5dfde!important;box-shadow:inset 0 -2px #a5dfde;}
@@ -37,7 +37,7 @@ body[data-app-mode=game] .board-shell.m1111-panning :is(.live-tile,.unit){cursor
 #m1111CameraReset{position:fixed;left:15vw;top:12vh;z-index:8301;border:1px solid #587a89;background:#132c3bd9;color:#bad5de;font:inherit;font-size:12px;padding:5px 9px;}
 #m1111CameraReset[hidden]{display:none!important}
 @media(max-width:760px){#m1111CameraReset{left:35%;top:17vh;font-size:10px}}
-.m1016-vfx-number{font-family:'Freesentation','LIVE Kart Gothic',sans-serif;font-weight:900;font-size:clamp(19px,1.65vw,29px);font-variant-numeric:tabular-nums;letter-spacing:-.035em;color:#fff9ec;text-shadow:1px 2px 0 #09151c,-1px -1px 0 #09151c,1px -1px 0 #09151c,-1px 1px 0 #09151c;animation:m1111-damage-rise .72s linear both;}
+.m1016-vfx-number{font-family:'LIVE Kart Gothic','Freesentation',sans-serif;font-weight:900;font-size:clamp(19px,1.65vw,29px);font-variant-numeric:tabular-nums;letter-spacing:-.035em;color:#fff9ec;text-shadow:1px 2px 0 #09151c,-1px -1px 0 #09151c,1px -1px 0 #09151c,-1px 1px 0 #09151c;animation:m1111-damage-rise .72s linear both;}
 .m1016-vfx-number.m1016-critical{font-size:clamp(23px,2.1vw,35px);font-style:italic;color:#ffd785;}
 .m1016-vfx-number.m1016-skill{color:#b4dcf6;}
 .m1016-vfx-number.m1016-heal{color:#9feab5;}

@@ -15,6 +15,7 @@ const boss=require('./match-boss.cjs');
 const augment=require('./match-augment.cjs');
 const grayEconomy=require('./gray-economy.cjs');
 const botManager=require('./match-bots.cjs');
+const research=require('./match-research.cjs');
 const m7Roster=Object.fromEntries(supplyRoster.map(r=>[r.id,r]));
 const FARM_LINEUPS={
  1:[{characterId:'wild_boar',star:1,x:2,y:1},{characterId:'wild_dog',star:1,x:1,y:0}],
@@ -77,16 +78,16 @@ async function loadAccounts(){if(!durable){console.warn('WARNING: NO DURABLE ACC
 // Serialize writes and atomically replace the local file. Existing credentials are preserved.
 let accountWrite=Promise.resolve();
 function saveAccounts(){const run=accountWrite.catch(()=>{}).then(async()=>{if(durable){await remote(['SET','live:accounts:v1',JSON.stringify(accounts)])}else {const tmp=accountFile+'.tmp';fs.writeFileSync(tmp,JSON.stringify(accounts,null,2),{mode:0o600});fs.renameSync(tmp,accountFile)}});accountWrite=run;return run;}
+const validRepresentative=id=>typeof id==='string'&&!!m7Roster[id]?.implemented&&!m7Roster[id]?.pveOnly&&m7Roster[id].cost>=1&&m7Roster[id].cost<=3;
 const RESEARCH_FINISHES=Object.freeze(['cyan','gold','violet']);
-function researcherData(username){const account=accounts[username];if(!account)return null;return account.researcher??={version:1,finish:null,history:{}};}
+function researcherData(username){const account=accounts[username];if(!account)return null;return account.researcher??={version:2,finish:null,history:{},representative:null};}
 function researcherFinish(username){const f=accounts[username]?.researcher?.finish;return RESEARCH_FINISHES.includes(f)?f:'cyan';}
-function researcherView(username){const data=researcherData(username);const history=Object.values(data?.history||{}).sort((a,b)=>b.endedAt-a.endedAt);return {version:1,finish:researcherFinish(username),initialized:RESEARCH_FINISHES.includes(data?.finish),ownedFinishes:[...RESEARCH_FINISHES],matches:history.length,wins:history.filter(m=>m.outcome==='win').length,recent:history.slice(0,10)};}
+function researcherView(username){const data=researcherData(username);const history=Object.values(data?.history||{}).sort((a,b)=>b.endedAt-a.endedAt);return {version:2,representative:validRepresentative(data?.representative)?data.representative:null,finish:researcherFinish(username),initialized:RESEARCH_FINISHES.includes(data?.finish),ownedFinishes:[...RESEARCH_FINISHES],matches:history.length,wins:history.filter(m=>m.outcome==='win').length,recent:history.slice(0,10)};}
 // One result per original human participant, keyed by server-generated match ID.
 let pendingResearchSave=false,lastResearchRetry=0;
-function captureResearchResult(r){if(!r.started||r.game?.phase!=='finished'||!r.researchParticipants||r.researchRecorded)return;
- const g=r.game;const endedAt=g.endsAt||Date.now();let changed=false;
- for(const participant of r.researchParticipants){const data=researcherData(participant.username);if(!data)continue;data.history??={};if(Object.hasOwn(data.history,r.code))continue;data.history[r.code]={matchId:r.code,endedAt,round:g.round,participants:r.researchPlayerCount,outcome:g.winnerSlot==null?'draw':g.winnerSlot===participant.slot?'win':'loss',reason:g.endReason||'finished'};changed=true;}
- r.researchRecorded=true;if(changed)saveAccounts().catch(error=>{console.error('Research record save failed:',error.message);pendingResearchSave=true;});
+function captureResearchResult(r,forfeitSlot=null,disconnectSlots=[]){
+ let changed=false;for(const {username,data:record} of research.collect(r,forfeitSlot,disconnectSlots)){if(!username)continue;const data=researcherData(username);if(!data)continue;data.history??={};if(Object.hasOwn(data.history,record.matchId))continue;data.history[record.matchId]=record;changed=true;}
+ if(changed)saveAccounts().catch(error=>{console.error('Research record save failed:',error.message);pendingResearchSave=true;});
 }
 
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString('hex');
@@ -165,7 +166,7 @@ function finishAbandonedMatch(r,reason='opponent_left',explicitWinnerSlot=null){
 function removePlayer(p){
  const r=rooms.get(p.room);if(!r)return;
  if(r.game?.market)market.cancelSeller(r,p.slot);if(r.game?.auction)auction.playerLeft(r,p.slot);
- if(r.started&&r.game&&r.game.phase!=='finished')r.game.hp[p.slot]=0;
+ if(r.started&&r.game&&r.game.phase!=='finished'&&r.game.hp[p.slot]>0){r.game.hp[p.slot]=0;captureResearchResult(r,p.slot);}
  r.players.delete(p.id);
  if(r.game?.kind==='pvp'&&['prep','augment','augment-sync','intro'].includes(r.game.phase))prepareUpcomingPairs(r);
  // The host is an identity, not slot zero. Transfer authority before the room is broadcast.
@@ -201,8 +202,9 @@ if(url.pathname==='/api/register'){
 const session=id();sessions.set(session,username);return reply(res,200,{session,username,nickname:nickOf(username),profile:researcherView(username)});
 }
 if(url.pathname==='/api/me'){const username=authAccount(req,body);return username?reply(res,200,{username,nickname:nickOf(username),profile:researcherView(username)}):reply(res,401,{error:'로그인이 필요합니다.'})}
-if(url.pathname==='/api/profile'||url.pathname==='/api/profile-finish'){
+if(url.pathname==='/api/profile'||url.pathname==='/api/profile-finish'||url.pathname==='/api/profile-representative'){
  const username=authAccount(req,body);if(!username||!accounts[username])return reply(res,401,{error:'로그인이 필요합니다.'});
+ if(url.pathname==='/api/profile-representative'){if(body.characterId!==null&&!validRepresentative(body.characterId))return reply(res,400,{error:'선택할 수 없는 실험체입니다.'});researcherData(username).representative=body.characterId;await saveAccounts();}
  if(url.pathname==='/api/profile-finish'){
   if(!RESEARCH_FINISHES.includes(body.finish))return reply(res,400,{error:'사용할 수 없는 인증체 재질입니다.'});
   const data=researcherData(username);if(body.migrate!==true||!RESEARCH_FINISHES.includes(data.finish)){data.finish=body.finish;await saveAccounts();for(const r of rooms.values())if([...r.players.values()].some(p=>p.username===username))broadcast(r);}
@@ -311,7 +313,7 @@ if(url.pathname==='/api/boss-done'){
  p.farmDone=true;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true});
 }
 if(url.pathname==='/api/farm-done'){if(!r.game||r.game.kind!=='farm'||r.game.phase!=='combat'||!r.game.pve||r.game.hp[p.slot]<=0)return reply(res,409,{error:'파밍 단계가 아닙니다.'});if(Number(body.round)!==r.game.round)return reply(res,409,{error:'지난 라운드 보고입니다.'});const farm=r.game.farmResults?.[p.slot];const expected=farm?.time;const elapsed=Date.now()-r.game.combatStartedAt;if(elapsed<1000||farm?.won!==false&&Number.isFinite(expected)&&elapsed<Math.min(60,expected)*1000-250)return reply(res,409,{error:'파밍 전투가 아직 종료되지 않았습니다.'});p.farmDone=true;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
-if(url.pathname==='/api/start'){if(p.id!==r.hostPlayerId)return reply(res,403,{error:'방장만 시작할 수 있습니다.'});if(r.started)return reply(res,409,{error:'이미 시작했습니다.'});if(r.players.size<2||!([...r.players.values()].every(x=>x.ready&&x.connected)))return reply(res,409,{error:'최소 2명 접속 및 전원 준비가 필요합니다.'});r.started=true;r.researchParticipants=[...r.players.values()].filter(p=>!p.isBot).map(p=>({username:p.username,slot:p.slot}));r.researchPlayerCount=r.players.size;for(const member of r.players.values()){member.assets=economy.makeInitial();member.team=economy.ownTeam(member.assets);member.mastery=member.assets.level;member.augments=[];member.assets.augmentIds=[];member.purpleChoice={};member.purpleLosses=0;}for(const member of r.players.values())member.progress={exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};r.game={round:1,kind:'farm',phase:'prep',endsAt:Date.now()+60000,hp:Array.from({length:r.maxPlayers},(_,i)=>[...r.players.values()].some(p=>p.slot===i)?100:0),schedule:createSchedule(),byeCounts:{},previousByeSlot:null,lastOpponents:{},version:1,seed:0,battle:null,pairs:[],earlyEndsAt:null};r.game.augment=augment.open(living(r),1);for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}broadcast(r);return reply(res,200,{ok:true})}
+if(url.pathname==='/api/start'){if(p.id!==r.hostPlayerId)return reply(res,403,{error:'방장만 시작할 수 있습니다.'});if(r.started)return reply(res,409,{error:'이미 시작했습니다.'});if(r.players.size<2||!([...r.players.values()].every(x=>x.ready&&x.connected)))return reply(res,409,{error:'최소 2명 접속 및 전원 준비가 필요합니다.'});r.started=true;research.start(r);for(const member of r.players.values()){member.assets=economy.makeInitial();member.team=economy.ownTeam(member.assets);member.mastery=member.assets.level;member.augments=[];member.assets.augmentIds=[];member.purpleChoice={};member.purpleLosses=0;}for(const member of r.players.values())member.progress={exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};r.game={round:1,kind:'farm',phase:'prep',endsAt:Date.now()+60000,hp:Array.from({length:r.maxPlayers},(_,i)=>[...r.players.values()].some(p=>p.slot===i)?100:0),schedule:createSchedule(),byeCounts:{},previousByeSlot:null,lastOpponents:{},version:1,seed:0,battle:null,pairs:[],earlyEndsAt:null};r.game.augment=augment.open(living(r),1);for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}broadcast(r);return reply(res,200,{ok:true})}
 if(url.pathname==='/api/augment-assets-ready'){
  const g=r.game;if(!g||!['prep','augment-sync'].includes(g.phase)||!g.augment||Number(body.round)!==g.round||g.hp[p.slot]<=0||!g.augment.picks[p.slot])return reply(res,409,{error:'증강 다운로드 확인 단계가 아닙니다.'});
  g.augment.downloads[p.slot]=true;g.augment.revision++;
@@ -512,7 +514,7 @@ function advanceRoom(r){
    for(const ply of players){
     try{
      const seed=crypto.randomInt(1,2147483647);
-     const result=new CombatEngine({teamA:ply.team,teamB:FARM_LINEUPS[g.round]||FARM_LINEUPS[3],masteryA:ply.mastery||1,masteryB:1,seed,moveInterval:.5,infusions:{A:ply.augments||[],B:[]},round:g.round,augmentsA:ply.augments||[],augmentsB:[],reservesA:economy.reserveTeam(ply.assets),purpleSpent:{A:g.purpleSpent?.[ply.slot]||0,B:0},purpleCredits:{A:ply.assets?.credits||0,B:0},purpleChoices:{A:economy.purpleChoices(ply),B:{}},purpleLosingStreak:{A:ply.purpleLosses||0,B:0},persistent:{A:{...ply.progress,blueErebosSales:ply.assets?.blueErebosSales||0},B:{}}}).run();
+     const engine=new CombatEngine({teamA:ply.team,teamB:FARM_LINEUPS[g.round]||FARM_LINEUPS[3],masteryA:ply.mastery||1,masteryB:1,seed,moveInterval:.5,infusions:{A:ply.augments||[],B:[]},round:g.round,augmentsA:ply.augments||[],augmentsB:[],reservesA:economy.reserveTeam(ply.assets),purpleSpent:{A:g.purpleSpent?.[ply.slot]||0,B:0},purpleCredits:{A:ply.assets?.credits||0,B:0},purpleChoices:{A:economy.purpleChoices(ply),B:{}},purpleLosingStreak:{A:ply.purpleLosses||0,B:0},persistent:{A:{...ply.progress,blueErebosSales:ply.assets?.blueErebosSales||0},B:{}}});engine.start();research.remember(r,ply,engine.getResult().synergies?.A);const result=engine.run();
      g.farmResults[ply.slot]={seed,time:result.time,augmentEvents:result.augmentEvents||[],won:result.outcome==='A팀 승리',killed:(result.units||[]).filter(u=>u.team==='B'&&u.dead&&m7Roster[u.characterId]?.pveOnly).length};
     }catch(e){console.warn('PvE server simulation failed',e);g.farmResults[ply.slot]={seed:0,time:60,won:false,killed:0};}
    }
@@ -528,7 +530,7 @@ function advanceRoom(r){
     const seed=crypto.randomInt(1,2147483647);let battle;
     try{
      if(!a.team.length||!b.team.length)battle={outcome:!a.team.length&&!b.team.length?'양 팀 패배':!a.team.length?'B팀 승리':'A팀 승리',time:1,auto:true,personaTierA:0,personaTierB:0};
-     else{const result=new CombatEngine({teamA:a.team,teamB:b.team,masteryA:a.mastery||1,masteryB:b.mastery||1,seed,moveInterval:.5,arenaRegion:g.region,infusions:{A:a.augments||[],B:b.augments||[]},round:g.round,augmentsA:a.augments||[],augmentsB:b.augments||[],reservesA:economy.reserveTeam(a.assets),reservesB:economy.reserveTeam(b.assets),purpleSpent:{A:g.purpleSpent?.[a.slot]||0,B:g.purpleSpent?.[b.slot]||0},purpleCredits:{A:a.assets?.credits||0,B:b.assets?.credits||0},purpleChoices:{A:economy.purpleChoices(a),B:economy.purpleChoices(b)},purpleLosingStreak:{A:a.purpleLosses||0,B:b.purpleLosses||0},persistent:{A:{...a.progress,blueErebosSales:a.assets?.blueErebosSales||0},B:{...b.progress,blueErebosSales:b.assets?.blueErebosSales||0}}}).run();const damageRanks=side=>(result.units||[]).filter(u=>u.team===side&&u.role!=='소환수').map(u=>({id:u.id,name:u.name,damage:Math.round(Object.values(u.damage||{}).reduce((s,n)=>s+(Number(n)||0),0))})).sort((x,y)=>y.damage-x.damage);
+     else{const engine=new CombatEngine({teamA:a.team,teamB:b.team,masteryA:a.mastery||1,masteryB:b.mastery||1,seed,moveInterval:.5,arenaRegion:g.region,infusions:{A:a.augments||[],B:b.augments||[]},round:g.round,augmentsA:a.augments||[],augmentsB:b.augments||[],reservesA:economy.reserveTeam(a.assets),reservesB:economy.reserveTeam(b.assets),purpleSpent:{A:g.purpleSpent?.[a.slot]||0,B:g.purpleSpent?.[b.slot]||0},purpleCredits:{A:a.assets?.credits||0,B:b.assets?.credits||0},purpleChoices:{A:economy.purpleChoices(a),B:economy.purpleChoices(b)},purpleLosingStreak:{A:a.purpleLosses||0,B:b.purpleLosses||0},persistent:{A:{...a.progress,blueErebosSales:a.assets?.blueErebosSales||0},B:{...b.progress,blueErebosSales:b.assets?.blueErebosSales||0}}});engine.start();const initial=engine.getResult().synergies;research.remember(r,a,initial?.A);research.remember(r,b,initial?.B);const result=engine.run();const damageRanks=side=>(result.units||[]).filter(u=>u.team===side&&u.role!=='소환수').map(u=>({id:u.id,name:u.name,damage:Math.round(Object.values(u.damage||{}).reduce((s,n)=>s+(Number(n)||0),0))})).sort((x,y)=>y.damage-x.damage);
      battle={outcome:result.outcome,time:result.time,augmentEvents:result.augmentEvents||[],grayReport:result.grayReport||null,huntSuccessA:!!result.blueHunts?.A,huntSuccessB:!!result.blueHunts?.B,personaTierA:result.synergies?.A?.affiliations?.['페르소나']?.tier||0,personaTierB:result.synergies?.B?.affiliations?.['페르소나']?.tier||0,damageA:damageRanks('A'),damageB:damageRanks('B')}}
     }catch(e){battle={outcome:'무승부',time:0,error:String(e.message)}}
     if(battle.error||!Number.isFinite(battle.time)||battle.time<=0){g.endsAt=Date.now()+10000;g.prepNotice='전투 계산 재시도 대기 · 서버 전투 오류';g.earlyEndsAt=null;g.version++;console.warn('[M8-01] PvP invalid',{room:r.code,round:g.round,a:a.slot,b:b.slot,battle});broadcast(r);return}
@@ -614,13 +616,15 @@ const gameClock=setInterval(()=>{if(pendingResearchSave&&Date.now()-lastResearch
  // Give reconnections a longer grace period than active-match disconnects.
  if(!r.started){for(const p of [...r.players.values()])if(!p.isBot&&!p.connected&&p.disconnectedAt&&Date.now()-p.disconnectedAt>30000)removePlayer(p);continue;}
  if(r.started&&r.game?.phase!=='finished'){
-  for(const p of r.players.values())if(!p.isBot&&r.game.hp[p.slot]>0&&!p.connected&&p.disconnectedAt&&Date.now()-p.disconnectedAt>15000){if(r.game.market)market.cancelSeller(r,p.slot);if(r.game.auction)auction.playerLeft(r,p.slot);r.game.hp[p.slot]=0;
+  const disconnectedSlots=[];
+  for(const p of r.players.values())if(!p.isBot&&r.game.hp[p.slot]>0&&!p.connected&&p.disconnectedAt&&Date.now()-p.disconnectedAt>15000){if(r.game.market)market.cancelSeller(r,p.slot);if(r.game.auction)auction.playerLeft(r,p.slot);r.game.hp[p.slot]=0;disconnectedSlots.push(p.slot);
     if(r.game.phase==='special'&&r.game.specialType==='selection'&&r.game.selection){const sel=r.game.selection,index=sel.order.indexOf(p.slot);if(index>=0){sel.order.splice(index,1);if(index<sel.wave)sel.wave--;else if(index===sel.wave)r.game.endsAt=sel.wave<sel.order.length?Date.now()+15000:Date.now();}}
     if(r.game.phase==='combat'&&r.game.kind==='pvp'){const pair=(r.game.pairs||[]).find(pair=>pair.a===p.slot||pair.b===p.slot);if(pair){const survivor=pair.a===p.slot?pair.b:pair.a;r.game.pairs=r.game.pairs.filter(x=>x!==pair);if(r.game.hp[survivor]>0){r.game.byeCounts[survivor]=(r.game.byeCounts[survivor]||0)+1;r.game.previousByeSlot=survivor;}}}
     if(r.game.kind==='pvp'&&['prep','augment','augment-sync','intro'].includes(r.game.phase))prepareUpcomingPairs(r);
     if(r.game.phase==='augment'&&r.game.augment&&augment.allChosen(r.game.augment,living(r)))r.game.earlyEndsAt=Date.now()+250;
     if(r.game.phase==='augment-sync'&&r.game.augment&&augment.allDownloaded(r.game.augment,living(r)))r.game.earlyEndsAt=Date.now()+350;
-    r.messages.push({system:true,text:`${p.name} 연결 종료 · 탈락`,at:Date.now()});r.game.version++;broadcast(r)}
+    r.messages.push({system:true,text:`${p.name} 연결 종료 · 탈락`,at:Date.now()});r.game.version++;}
+  if(disconnectedSlots.length){captureResearchResult(r,null,disconnectedSlots);broadcast(r);}
   if(!finishGameIfNeeded(r))advanceRoom(r);
  }
 }catch(e){console.error('room timer:',e)}},250);
