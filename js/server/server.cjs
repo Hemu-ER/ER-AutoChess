@@ -139,7 +139,7 @@ function playerView(r,p){
   const upcoming=g.kind==='pvp'&&['prep','augment','augment-sync','intro'].includes(g.phase);
   const pair=(upcoming?g.nextPairs:g.pairs)?.find(x=>x.a===p.slot||x.b===p.slot);
   g.opponentSlot=pair?(pair.a===p.slot?pair.b:pair.a):null;
-  g.bye=!!(g.kind==='pvp'&&['prep','augment','intro','combat','result'].includes(g.phase)&&!pair&&g.hp[p.slot]>0);
+  g.bye=!!(g.kind==='pvp'&&['prep','augment','augment-sync','intro','combat','result'].includes(g.phase)&&!pair&&g.hp[p.slot]>0);
   if(pair&&!upcoming){
    g.seed=pair.seed;
    const original=pair.battle;
@@ -149,7 +149,7 @@ function playerView(r,p){
   // Each participant receives only their own deterministic PvE seed and loot data remains server-private.
   if(g.pve&&r.game.farmResults){const farm=r.game.farmResults[p.slot];if(farm){g.seed=farm.seed;g.farmKills=farm.killed||0;g.farmWon=!!farm.won;g.augmentEvents=farm.augmentEvents||[];}}
   delete g.farmResults;
-  delete g.pairs;
+  delete g.pairs;delete g.pairPlan;delete g.nextPairPlan;delete g.nextPairReset;
  }
  return {code:r.code,roomId:r.code,training:!!r.training,displayName:r.displayName||'대기실',isPublic:r.isPublic!==false,maxPlayers:r.maxPlayers,hostPlayerId:r.hostPlayerId,revision:r.revision,players:[...r.players.values()].map(x=>({id:x.id,name:x.name,slot:x.slot,ready:x.ready,roundReady:!!x.roundReady,mastery:x.mastery||1,farmDone:!!x.farmDone,connected:x.connected,isBot:!!x.isBot,researcherFinish:x.isBot?null:researcherFinish(x.username),infusionIds:[...(x.augments||[])],...(x.id!==p.id&&g&&g.phase!=='augment'&&g.phase!=='augment-sync'?{scout:{bench:economy.reserveTeam(x.assets),inventory:[...(x.assets?.items||[])],credits:x.assets?.credits||0,purpleChoice:economy.purpleChoices(x),purpleLosses:x.purpleLosses||0,augments:(x.augments||[]).map(augId=>Object.values(augment.CARDS).flat().find(c=>c.id===augId)).filter(Boolean),synergies:{affiliations:[...new Set((x.team||[]).flatMap(e=>m7Roster[e.characterId]?.affiliations||[]))].map(name=>({name,count:new Set((x.team||[]).filter(e=>m7Roster[e.characterId]?.affiliations?.includes(name)).map(e=>e.characterId)).size})),roles:(x.team||[]).map(e=>({name:m7Roster[e.characterId]?.name||e.characterId,role:m7Roster[e.characterId]?.role||''}))}}}:{}),...(x.id===p.id?{assets:x.assets||null,purpleChoice:economy.purpleChoices(x),purpleLosses:x.purpleLosses||0,auctionEffects:(x.auctionEffects||[]).map(a=>({...a,info:auction.EFFECTS.find(e=>e.id===a.id)||null})),augments:(x.augments||[]).map(augId=>{const c=Object.values(augment.CARDS).flat().find(c=>c.id===augId);return c||null}).filter(Boolean)}:{}),eliminated:!!(g&&g.hp[x.slot]<=0),team:x.team,progress:x.progress})),messages:r.messages.slice(-60),started:!!r.started,game:g};
 }
@@ -418,7 +418,8 @@ function refreshEarlyFinish(r){
 function prepareUpcomingPairs(r){
  const g=r.game;if(!g||g.kind!=='pvp'){if(g){g.nextPairs=[];g.nextByeSlot=null;}return;}
  const players=living(r).sort((a,b)=>a.slot-b.slot);
- const {pairs,bye}=pairSurvivors(players,g.hp,Math.random,{byeCounts:g.byeCounts||{},previousByeSlot:g.previousByeSlot,lastOpponents:g.lastOpponents||{}});
+ const {pairs,bye,reset,plan}=pairSurvivors(players,g.hp,Math.random,{byeCounts:g.byeCounts||{},previousByeSlot:g.previousByeSlot,lastOpponents:g.lastOpponents||{},encounters:g.encounters||[],pairPlan:g.pairPlan});
+ g.nextPairReset=reset;g.nextPairPlan=plan||null;
  g.nextPairs=pairs.map(([a,b])=>({a:a.slot,b:b.slot}));g.nextByeSlot=bye?.slot??null;
 }
 // Room-authoritative, variable-population match loop. A PvP phase pairs every living player;
@@ -508,11 +509,11 @@ function advanceRoom(r){
   g.introReady=null;g.introStartedAt=null;
   g.prepNotice=null;
   const pve=g.kind==='farm';g.region=pve?null:pickArenaRegion(r.code,g.round);
-  g.purpleSpent??={};for(const ply of players){if(ply.assets&&ply.augments?.includes('P31')&&g.purpleSpent[ply.slot]===undefined){const spend=Math.min(20,Math.max(0,ply.assets.credits||0));ply.assets.credits-=spend;g.purpleSpent[ply.slot]=spend;}}
+  g.purpleSpent??={};for(const ply of players){if((pve||g.nextPairs?.some(pair=>pair.a===ply.slot||pair.b===ply.slot))&&ply.assets&&ply.augments?.includes('P31')&&g.purpleSpent[ply.slot]===undefined){const spend=Math.min(20,Math.max(0,ply.assets.credits||0));ply.assets.credits-=spend;g.purpleSpent[ply.slot]=spend;}}
   for(const ply of players){
    const ids=new Set((ply.team||[]).map(e=>e.characterId));const affiliations=n=>[...ids].filter(id=>m7Roster[id]?.affiliations?.includes(n)).length;
    if(affiliations('에레보스')>=3&&!ply.progress.bloodMoonGranted){ply.progress.bloodMoonGranted=true;if(ply.assets)economy.giveItem(ply.assets,'혈색반월');}
-   if(!pve&&g.region&&ids.has('silvia')&&!ply.progress.exploration.visited.includes(g.region)){ply.progress.exploration.visited.push(g.region);ply.progress.exploration.stacks=Math.min(10,ply.progress.exploration.stacks+1)}
+   if(!pve&&g.nextPairs?.some(pair=>pair.a===ply.slot||pair.b===ply.slot)&&g.region&&ids.has('silvia')&&!ply.progress.exploration.visited.includes(g.region)){ply.progress.exploration.visited.push(g.region);ply.progress.exploration.stacks=Math.min(10,ply.progress.exploration.stacks+1)}
   }
   g.pairs=[];g.farmResults=null;let duration=pve?60:3;
   if(pve){
@@ -536,14 +537,14 @@ function advanceRoom(r){
     const seed=crypto.randomInt(1,2147483647);let battle;
     try{
      if(!a.team.length||!b.team.length)battle={outcome:!a.team.length&&!b.team.length?'양 팀 패배':!a.team.length?'B팀 승리':'A팀 승리',time:1,auto:true,personaTierA:0,personaTierB:0};
-     else{const engine=new CombatEngine({teamA:a.team,teamB:b.team,masteryA:a.mastery||1,masteryB:b.mastery||1,seed,moveInterval:.5,arenaRegion:g.region,infusions:{A:a.augments||[],B:b.augments||[]},round:g.round,augmentsA:a.augments||[],augmentsB:b.augments||[],reservesA:economy.reserveTeam(a.assets),reservesB:economy.reserveTeam(b.assets),purpleSpent:{A:g.purpleSpent?.[a.slot]||0,B:g.purpleSpent?.[b.slot]||0},purpleCredits:{A:a.assets?.credits||0,B:b.assets?.credits||0},purpleChoices:{A:economy.purpleChoices(a),B:economy.purpleChoices(b)},purpleLosingStreak:{A:a.purpleLosses||0,B:b.purpleLosses||0},persistent:{A:{...a.progress,blueErebosSales:a.assets?.blueErebosSales||0},B:{...b.progress,blueErebosSales:b.assets?.blueErebosSales||0}}});engine.start();const initial=engine.getResult().synergies;research.remember(r,a,initial?.A);research.remember(r,b,initial?.B);const result=engine.run();const damageRanks=side=>(result.units||[]).filter(u=>u.team===side&&u.role!=='소환수').map(u=>({id:u.id,name:u.name,damage:Math.round(Object.values(u.damage||{}).reduce((s,n)=>s+(Number(n)||0),0))})).sort((x,y)=>y.damage-x.damage);
+     else{const engine=new CombatEngine({teamA:a.team,teamB:b.team,masteryA:a.mastery||1,masteryB:b.mastery||1,seed,moveInterval:.5,arenaRegion:g.region,infusions:{A:a.augments||[],B:b.augments||[]},round:g.round,augmentsA:a.augments||[],augmentsB:b.augments||[],reservesA:economy.reserveTeam(a.assets),reservesB:economy.reserveTeam(b.assets),purpleSpent:{A:g.purpleSpent?.[a.slot]||0,B:g.purpleSpent?.[b.slot]||0},purpleCredits:{A:a.assets?.credits||0,B:b.assets?.credits||0},purpleChoices:{A:economy.purpleChoices(a),B:economy.purpleChoices(b)},purpleLosingStreak:{A:a.purpleLosses||0,B:b.purpleLosses||0},persistent:{A:{...a.progress,blueErebosSales:a.assets?.blueErebosSales||0},B:{...b.progress,blueErebosSales:b.assets?.blueErebosSales||0}}});engine.start();const initial=engine.getResult().synergies;research.remember(r,a,initial?.A);research.remember(r,b,initial?.B);const result=engine.run();const damageRanks=side=>{const all=result.units||[],sum=u=>Object.values(u.damage||{}).reduce((s,n)=>s+(Number(n)||0),0);return all.filter(u=>u.team===side&&u.role!=='소환수').map(u=>({id:u.id,name:u.name,damage:Math.round(sum(u)+all.filter(v=>v.team===side&&v.role==='소환수'&&v.ownerId===u.id).reduce((n,v)=>n+sum(v),0))})).sort((x,y)=>y.damage-x.damage)};
      battle={outcome:result.outcome,time:result.time,augmentEvents:result.augmentEvents||[],grayReport:result.grayReport||null,huntSuccessA:!!result.blueHunts?.A,huntSuccessB:!!result.blueHunts?.B,personaTierA:result.synergies?.A?.affiliations?.['페르소나']?.tier||0,personaTierB:result.synergies?.B?.affiliations?.['페르소나']?.tier||0,damageA:damageRanks('A'),damageB:damageRanks('B')}}
     }catch(e){battle={outcome:'무승부',time:0,error:String(e.message)}}
     if(battle.error||!Number.isFinite(battle.time)||battle.time<=0){g.endsAt=Date.now()+10000;g.prepNotice='전투 계산 재시도 대기 · 서버 전투 오류';g.earlyEndsAt=null;g.version++;console.warn('[M8-01] PvP invalid',{room:r.code,round:g.round,a:a.slot,b:b.slot,battle});broadcast(r);return}
     duration=Math.max(duration,Math.min(60,Math.ceil(battle.time)+2));g.pairs.push({a:a.slot,b:b.slot,seed,battle});
-     g.lastOpponents[a.slot]=b.slot;g.lastOpponents[b.slot]=a.slot;
    }
   }
+  if(!pve){if(g.nextPairReset)g.encounters=[];g.encounters??=[];g.pairPlan=g.nextPairPlan;for(const {a,b} of g.pairs){g.lastOpponents[a]=b;g.lastOpponents[b]=a;const key=a<b?`${a}:${b}`:`${b}:${a}`;if(!g.encounters.includes(key))g.encounters.push(key);}}
   if(!pve&&g.byeSlot!==null){g.byeCounts[g.byeSlot]=(g.byeCounts[g.byeSlot]||0)+1;g.previousByeSlot=g.byeSlot;}
    g.phase='combat';g.combatStartedAt=Date.now();g.pve=pve;g.battle=players.length===2?g.pairs[0]?.battle||null:null;g.seed=players.length===2?g.pairs[0]?.seed||0:0;g.earlyEndsAt=null;for(const member of players)member.farmDone=false;g.endsAt=Date.now()+duration*1000;g.version++;broadcast(r);return;
  }
@@ -585,7 +586,6 @@ function advanceRoom(r){
     }
    }
   }
-  for(const ply of living(r)){const ids=new Set((ply.team||[]).map(e=>e.characterId));const count=[...ids].filter(id=>m7Roster[id]?.affiliations?.includes('에레보스')).length;ply.progress.infiltration+=count;while(ply.progress.infiltration>=5){ply.progress.infiltration-=5;ply.progress.infiltrationRewards++;if(ply.assets)economy.grant(ply.assets,{type:'basic',value:crypto.randomInt(7)},`infiltration:${ply.slot}:${ply.progress.infiltrationRewards}`)}}
   if(!g.pve){
    const damage=pvpHpDamage(g.round);
    const hpPenalty=(slot,amount)=>{const subject=[...r.players.values()].find(x=>x.slot===slot);return subject?.augments?.includes('P36')?Math.ceil(amount*.65):amount};
@@ -603,6 +603,7 @@ function advanceRoom(r){
   g.phase='result';g.earlyEndsAt=null;g.endsAt=Date.now()+4000;g.version++;broadcast(r);return;
  }
  if(g.phase==='result'){
+  if(g.infiltrationSettledRound!==g.round){g.infiltrationSettledRound=g.round;for(const ply of living(r)){const ids=new Set((ply.team||[]).map(e=>e.characterId));const count=[...ids].filter(id=>m7Roster[id]?.affiliations?.includes('에레보스')).length;ply.progress.infiltration+=count;while(ply.progress.infiltration>=5){ply.progress.infiltration-=5;ply.progress.infiltrationRewards++;if(ply.assets)economy.grant(ply.assets,{type:'basic',value:crypto.randomInt(7)},`infiltration:${ply.slot}:${ply.progress.infiltrationRewards}`)}}}
   if(r.training&&g.round>=2){g.phase='finished';g.endReason='training_complete';g.winnerSlot=null;g.endsAt=Date.now();g.earlyEndsAt=null;g.version++;broadcast(r);return;}
   if(finishGameIfNeeded(r))return;
   g.round++;for(const player of living(r))if(player.assets){player.assets.augmentIds=[...(player.augments||[])];economy.roundIncome(player.assets,g.round);auction.onRoundIncome(player);player.mastery=player.assets.level;player.team=economy.ownTeam(player.assets)}g.kind=roundKind(g.round,g.schedule);prepareUpcomingPairs(r);const augmentRound=augment.ROUNDS.includes(g.round);g.phase='prep';g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+60000;g.battle=null;g.pairs=[];g.seed=0;g.pve=false;g.region=null;g.earlyEndsAt=null;g.specialType=null;g.specialNotice=null;g.introReady=null;g.introStartedAt=null;g.supplyOptions=null;g.supplyResolved=null;g.farmResults=null;g.selection=null;g.market=null;g.auction=null;g.boss=null;g.purpleSpent=null;g.augment=augmentRound?augment.open(living(r),g.round):null;g.missingTeamGraceStartedAt=null;for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}

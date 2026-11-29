@@ -16,7 +16,7 @@ const POOL_CAP={1:18,2:15,3:12};
 const pick=arr=>arr[crypto.randomInt(arr.length)];
 const copyValue=o=>3**(o.star-1);
 const isValidItem=id=>typeof id==='string'&&!!items.all[id];
-const itemSellPrice=id=>isValidItem(id)?(items.all[id].basic?2:5):0;
+const itemSellPrice=id=>isValidItem(id)&&id!==items.REMOVER?(items.all[id].basic?2:5):0;
 const costOf=id=>byId.get(id)?.cost||0;
 const saleUnitValue=o=>o.star===1?costOf(o.characterId):Math.ceil(costOf(o.characterId)*copyValue(o)/2);
 const blank=()=>({credits:5,level:1,exp:0,shop:[],locked:false,owned:[],items:[],overflowItems:[],pendingUnits:[],nextUid:1,lastIncomeRound:1,settled:[],earned:[],augmentIds:[],purpleShopCount:0,purplePaidRerolls:0,purpleTarget:null,purpleShopRoundCount:0,purpleForgeCount:0});
@@ -37,7 +37,7 @@ function eligible(a){
 }
 function weightedInfusionPick(pool,ids){
  const active=(ids||[]).map(id=>CARDS.blue.find(c=>c.id===id)).filter(Boolean);
- const weights=pool.map(u=>Math.min(2,active.reduce((w,c)=>w*((c.targetType==='role'?u.role===c.target:u.affiliations.includes(c.target))?1.5:1),1)));
+ const weights=pool.map(u=>Math.min(2,active.reduce((w,c)=>w*((c.targetType==='role'?u.role===c.target:u.affiliations.includes(c.target))?1.1:1),1)));
  const total=weights.reduce((sum,w)=>sum+w,0);let roll=crypto.randomInt(1000000)/1000000*total;
  for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<0)return pool[i]}
  return pool.at(-1);
@@ -125,7 +125,7 @@ function acceptPending(a){
 }
 function grantUnit(a,id,star=1,gear=[]){
  if(!byId.has(id)||![1,2,3].includes(star))throw Error('잘못된 실험체 보상');
- if(!Array.isArray(gear)||gear.length>3||gear.some(x=>!isValidItem(x)))throw Error('잘못된 장비 보상');
+ if(!Array.isArray(gear)||gear.length>3||gear.some(x=>!isValidItem(x)||x===items.REMOVER))throw Error('잘못된 장비 보상');
  const o={uid:a.nextUid++,characterId:id,star,location:'bench',x:null,y:null,items:[...gear]};
  a.pendingUnits.push(o);acceptPending(a);
  return o.uid;
@@ -167,6 +167,7 @@ function roundIncome(a,round){
  a.credits+=5+interest;const oldLevel=a.level;addExp(a,4);if(extraExp&&a.level===oldLevel){gray.ensure(a).noLevelRounds=0;addExp(a,extraExp);}
  if(!a.locked)refreshShop(a,true);
  if(a.augmentIds?.includes('P09')){a.purpleShopRoundCount=(a.purpleShopRoundCount||0)+1;if(a.purpleShopRoundCount%2===0){const made=items.recipes[crypto.randomInt(items.recipes.length)]?.[0];if(made)giveItem(a,made);}}
+ if(round%5===0)giveItem(a,items.REMOVER);
  a.lastIncomeRound=round;gray.afterIncome(a,round,interest);acceptPending(a);
  return true;
 }
@@ -251,7 +252,7 @@ function action(a,cmd,body={}){
   acceptPending(a);
  }else if(cmd==='sell-item'){
   const i=Number(body.index);if(!Number.isInteger(i)||i<0||i>=a.items.length)throw Error('아이템 위치 오류');
-  const item=a.items[i];a.credits+=itemSellPrice(item);if((a.infusionIds||[]).includes('B013')){a.credits+=1;a.blueErebosSales=Math.min(10,(a.blueErebosSales||0)+1)}a.items.splice(i,1);flushOverflow(a);
+  const item=a.items[i];if(item===items.REMOVER)throw Error('장비 분리기는 판매할 수 없습니다.');a.credits+=itemSellPrice(item);if((a.infusionIds||[]).includes('B013')){a.credits+=1;a.blueErebosSales=Math.min(10,(a.blueErebosSales||0)+1)}a.items.splice(i,1);flushOverflow(a);
  }else if(cmd==='craft'){
   const i=Number(body.index),j=Number(body.otherIndex);
   if(!Number.isInteger(i)||!Number.isInteger(j)||i===j||i<0||j<0||i>=a.items.length||j>=a.items.length)throw Error('조합 선택 오류');
@@ -263,20 +264,21 @@ function action(a,cmd,body={}){
   if((a.purpleForgeCount||0)>=2)throw Error('초월 장비는 게임당 최대 2개까지 제작할 수 있습니다.');
   const i=Number(body.index),j=Number(body.otherIndex),kind=['공격','주문','수호'].includes(body.kind)?body.kind:'공격';
   if(!Number.isInteger(i)||!Number.isInteger(j)||i===j||i<0||j<0||i>=a.items.length||j>=a.items.length)throw Error('대장간 재료 위치 오류');
-  const first=a.items[i],second=a.items[j];if(items.all[first]?.basic||items.all[second]?.basic||!items.all[first]||!items.all[second]||first.startsWith('초월:')||second.startsWith('초월:'))throw Error('완성 아이템 2개가 필요합니다.');
+  const first=a.items[i],second=a.items[j];if(first===items.REMOVER||second===items.REMOVER||items.all[first]?.basic||items.all[second]?.basic||!items.all[first]||!items.all[second]||first.startsWith('초월:')||second.startsWith('초월:'))throw Error('완성 아이템 2개가 필요합니다.');
   const made='초월:'+kind;
   for(const index of [i,j].sort((x,y)=>y-x))a.items.splice(index,1);
   giveItem(a,made);a.purpleForgeCount++;flushOverflow(a);
  }else if(cmd==='equip-soldier'){
   if(!a.augmentIds?.includes('P10'))throw Error('제왕의 군대 인퓨전이 필요합니다.');
   const x=body.x,y=body.y,i=body.index,key=`${x},${y}`,name=a.items[i];
-  if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<3)||!Number.isInteger(i)||!isValidItem(name)||items.bloodInfo?.(name))throw Error('병사 장비 또는 위치가 잘못되었습니다.');
+  if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<3)||!Number.isInteger(i)||!isValidItem(name)||name===items.REMOVER||items.bloodInfo?.(name))throw Error('병사 장비 또는 위치가 잘못되었습니다.');
   if(a.owned.some(o=>o.location==='board'&&o.x===x&&o.y===y))throw Error('빈 칸에만 병사 장비를 지정할 수 있습니다.');
   a.soldierItems??={};if(a.soldierItems[key])throw Error('병사 장비는 한 칸만 가능합니다.');
   a.soldierItems[key]=name;a.items.splice(i,1);flushOverflow(a);
  }else if(cmd==='equip'){
   const u=locate(),i=Number(body.index),name=a.items[i];
   if(!Number.isInteger(i)||!isValidItem(name))throw Error('장비가 없습니다');
+  if(name===items.REMOVER){const removable=u.items.filter(n=>!items.bloodInfo?.(n));if(!removable.length)throw Error('회수할 장비가 없습니다.');a.items.splice(i,1);u.items=u.items.filter(n=>items.bloodInfo?.(n));for(const n of removable)giveItem(a,n);flushOverflow(a);return a;}
   if(items.bloodInfo?.(name)&&u.characterId!=='justina')throw Error('혈색반월은 유스티나 전용');
   if(a.augmentIds?.includes('P01')&&u.location==='board'&&a.owned.filter(o=>o.location==='board').indexOf(u)>=3)throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
   const eq=u.items, blood=eq.findIndex(n=>items.bloodInfo?.(n));

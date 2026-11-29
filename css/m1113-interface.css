@@ -20,3 +20,22 @@
 #m1113TrainingGuide.over-augment{top:8px;left:12px;max-width:280px;}
 #m1113TrainingGuide [hidden]{display:none!important;}
 @media(max-width:760px){#m1113TrainingGuide{top:39%;width:min(220px,34vw);font-size:11px;padding:6px;}#m1113TrainingGuide h2{font-size:14px;}#liveAugmentPanel .m902-emblem{width:64px;height:64px;}#m1113TrainingGuide.over-augment{top:4px;left:4px;}}
+
+/* M11-14 targeted presentation fixes */
+#board.live-perspective .unit-hud.compact-hud{grid-template-columns:max-content minmax(0,1fr);gap:4px;overflow:visible;}
+#board.live-perspective .hud-star{display:inline-flex!important;visibility:visible!important;opacity:1!important;gap:1px;align-items:center;filter:drop-shadow(0 1px 1px #000);}
+.m1114-star{display:block;width:10px;height:10px;background:currentColor;clip-path:polygon(50% 0%,64% 34%,100% 38%,73% 63%,81% 100%,50% 80%,19% 100%,27% 63%,0% 38%,36% 34%);}
+#gameBottomDock .dock-mastery .mastery-line b{font-size:clamp(18px,1.6vw,25px)!important;color:#d0f5ff!important;line-height:1.1;}
+#gameBottomDock .dock-mastery .mastery-track{height:8px!important;border:1px solid #5b8799;background:#07141e!important;}
+#gameBottomDock .dock-mastery .mastery-track i{background:#8dd6e6!important;}
+#gameBottomDock .dock-mastery>small{color:#d3e7f0!important;font-size:12px!important;opacity:1!important;}
+#liveItemCursorTip .m1114-recipes{display:grid;gap:3px;margin-top:8px;border-top:1px solid #65838e;padding-top:6px;}
+.m1114-recipes>div{display:flex;gap:5px;align-items:center;font-size:12px;}.m1114-recipes img{width:24px!important;height:24px!important;object-fit:contain;}
+.m1114-focus-units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;}.m1114-focus-units>div{display:flex;align-items:center;gap:5px;font-size:12px;}.m1114-focus-portrait{display:block;position:relative;width:30px;height:36px;overflow:hidden;flex:none;}.m1114-focus-portrait img{width:100%;height:100%;object-fit:contain;}
+#liveSelectionPanel .live-selection-card{width:min(1190px,96vw);max-height:96dvh;overflow:auto!important;padding:clamp(8px,1.4vh,16px)!important;}
+#liveSelectionPanel .live-selection-options{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px;}
+#liveSelectionPanel .live-selection-option{min-height:0!important;padding:5px!important;gap:3px!important;}
+#liveSelectionPanel .live-selection-unit{height:clamp(38px,11vh,92px)!important;}
+#liveSelectionPanel .live-selection-loot{min-height:0;padding:3px;}.live-selection-loot>span img{width:32px!important;height:32px!important;}.live-selection-pick-label{padding:3px!important;}
+#liveSelectionPanel .live-selection-identity small,#liveSelectionPanel .live-selection-loot small{font-size:11px!important;line-height:1.15;}
+@media(max-width:650px){#liveSelectionPanel .live-selection-options{grid-template-columns:repeat(2,minmax(0,1fr));}#liveSelectionPanel .live-selection-card{overflow-y:auto!important;}}

@@ -9,27 +9,27 @@ function shuffle(values,rng=Math.random){const out=[...values];for(let i=out.len
 function createSchedule(rng=Math.random){return shuffle(MIDGAME_POOL,rng)}
 function roundKind(round,order){if(!Number.isInteger(round)||round<1)throw Error('잘못된 라운드');if(round===1||round===3||round===10)return 'farm';if(round===5)return 'supply';if(round<=6||round>=16||round%2===0)return 'pvp';const kind=order?.[(round-7)/2];return SPECIALS.includes(kind)?kind:'pvp'}
 function pvpHpDamage(round){const table={2:8,4:11,6:11,7:12,8:14,9:15,11:16,12:17,13:19,14:20,15:22,16:23};return table[round]??Math.min(35,23+Math.max(0,Math.floor((round-16)/2))*3)}
+// M11-14: exhaustive matching over at most eight slots. History is committed only
+// after every battle computes successfully. Stable rosters use a circle schedule.
+const edge=(a,b)=>a<b?`${a}:${b}`:`${b}:${a}`;
+function circleRounds(slots){const row=[...slots];if(row.length%2)row.push(-1);const rounds=[];for(let k=0;k<row.length-1;k++){const pairs=[];for(let i=0;i<row.length/2;i++)pairs.push([row[i],row[row.length-1-i]]);rounds.push(pairs);row.splice(1,0,row.pop());}return rounds;}
 function pairSurvivors(players,hp,rng=Math.random,history=null){
- const active=shuffle(players.filter(p=>(hp[p.slot]??0)>0),rng);
- const counts=history?.byeCounts||{},previous=history?.previousByeSlot??null,lastOpp=history?.lastOpponents||{};
- let bye=null;
- if(active.length%2===1){
-  const fewest=Math.min(...active.map(p=>counts[p.slot]||0));
-  let eligible=active.filter(p=>(counts[p.slot]||0)===fewest);
-  if(eligible.length>1&&eligible.some(p=>p.slot!==previous))eligible=eligible.filter(p=>p.slot!==previous);
-  bye=eligible[Math.floor(rng()*eligible.length)];
-  active.splice(active.indexOf(bye),1);
- }
- const pairs=[];
- while(active.length>1){
-  const a=active.shift();
-  let candidates=active.filter(b=>lastOpp[a.slot]!==b.slot&&lastOpp[b.slot]!==a.slot);
-  if(!candidates.length)candidates=active;
-  const b=candidates[Math.floor(rng()*candidates.length)];
-  active.splice(active.indexOf(b),1);
-  pairs.push([a,b]);
- }
- return {pairs,bye};
+ const active=shuffle(players.filter(p=>(hp[p.slot]??0)>0),rng),slots=active.map(p=>p.slot),lookup=new Map(active.map(p=>[p.slot,p]));
+ const last=history?.lastOpponents||{},counts=history?.byeCounts||{},seen=new Set(history?.encounters||[]);
+ const all=slots.flatMap((a,i)=>slots.slice(i+1).map(b=>edge(a,b)));const reset=all.length>0&&all.every(k=>seen.has(k));if(reset)seen.clear();
+ if(slots.length<2)return {pairs:[],bye:active[0]||null,reset};
+ // A circle round is always completable for an unchanged full roster. Prefer
+ // saved schedule when possible; recompute against remaining encounters on elimination.
+ const signature=[...slots].sort((a,b)=>a-b).join(',');
+ let schedule=history?.pairPlan?.signature===signature&&!reset?history.pairPlan.rounds:null;
+ if(!schedule&&(seen.size===0||reset))schedule=circleRounds(slots);
+ const decode=rows=>({pairs:rows.filter(([a,b])=>a!==-1&&b!==-1).map(([a,b])=>[lookup.get(a),lookup.get(b)]),bye:lookup.get(rows.find(x=>x.includes(-1))?.find(x=>x!==-1))||null,reset});
+ if(schedule){const remaining=schedule.filter(rows=>rows.some(([a,b])=>a!==-1&&b!==-1&&!seen.has(edge(a,b))));if(remaining.length){const rows=remaining[0];return {...decode(rows),plan:{signature,rounds:schedule}};}}
+ // Mid-cycle elimination: maximize previously unseen pairs, then minimize bye
+ // imbalance and immediate rematches. Enumerate complete global matchings.
+ let best=null,bestScore=-Infinity;const candidates=slots.length%2?[...slots,-1]:slots;
+ function walk(left,pairs){if(!left.length){let score=0;for(const [a,b] of pairs){if(a===-1||b===-1){const v=a===-1?b:a;score-=20*(counts[v]||0)+(v===history?.previousByeSlot?5:0);}else score+=(seen.has(edge(a,b))?0:1000)-(last[a]===b?10:0);}if(score>bestScore){bestScore=score;best=pairs;}return;}const [a,...rest]=left;for(let i=0;i<rest.length;i++)walk(rest.filter((_,j)=>j!==i),[...pairs,[a,rest[i]]]);}
+ walk(candidates,[]);return decode(best||[]);
 }
 function draftOrder(players,hp){return [...players].filter(p=>(hp[p.slot]??0)>0).sort((a,b)=>(hp[a.slot]-hp[b.slot])||(a.slot-b.slot)).map(p=>p.slot)}
 function selectionCandidates(count,rng=Math.random){if(count<2||count>8)throw Error('2~8인만 지원');return count+2}

@@ -44,7 +44,7 @@ function takeUnit(assets,uid){
 function takeItem(assets,index){
  if(!Number.isSafeInteger(index)||index<0||index>=assets.items.length)throw Error('아이템 위치가 잘못되었습니다.');
  const item=assets.items[index];
- if(!items.all[item])throw Error('거래할 수 없는 아이템입니다.');
+ if(!items.all[item]||item===items.REMOVER)throw Error('거래할 수 없는 아이템입니다.');
  assets.items.splice(index,1);
  // Already-owned overflow automatically becomes available, without copying the listed item.
  while(assets.items.length<12&&assets.overflowItems.length)assets.items.push(assets.overflowItems.shift());

@@ -218,10 +218,10 @@ P49:"적 장비 1개 효과·능력치를 전투 중 봉인하고 최고 성급 
 function summary(card){
  if(!card)return '';
  const body=SHORT[card.id]||clean(card.description||explain(card));
- return card.tier==='blue'?body+' 관련 소속·역할 실험체의 상점 출현 가중치 ×1.5.':body;
+ return card.tier==='blue'?body+' 관련 소속·역할 실험체의 상점 출현 가중치 ×1.1.':body;
 }
 const stage=t=>({gray:'1단계',blue:'2단계',purple:'3단계'}[t]||t);
-function clean(text){return String(text||'').replace(/\bATK\b/g,'공격력').replace(/\bAMP\b/g,'스킬 증폭').replace(/\bAS\b/g,'공격속도').replace(/\bDEF\b/g,'방어력').replace(/\bHP\b/g,'체력').replace(/\bEXP\b/g,'경험치').replace(/\bCC\b/g,'행동불능').replace(/\bCD\b/g,'재사용 대기시간').replace(/\s+·\s+관련 실험체 상점 가중치 ×1\.5\s*/g,'').trim()}
-function explain(card){if(!card)return '';let n=Number(String(card.id||'').slice(1)),d=card.tier==='purple'?PURPLE[card.id]:card.tier==='blue'?BLUE[n-1]:null;if(!d){const raw=clean(card.description);return raw.endsWith('.')?raw:raw+'.'}if(card.tier==='blue')d+=' 또한 해당 소속 또는 역할의 실험체가 상점에 등장하는 가중치가 1.5배로 증가합니다.';return clean(d)}
+function clean(text){return String(text||'').replace(/\bATK\b/g,'공격력').replace(/\bAMP\b/g,'스킬 증폭').replace(/\bAS\b/g,'공격속도').replace(/\bDEF\b/g,'방어력').replace(/\bHP\b/g,'체력').replace(/\bEXP\b/g,'경험치').replace(/\bCC\b/g,'행동불능').replace(/\bCD\b/g,'재사용 대기시간').replace(/\s+·\s+관련 실험체 상점 가중치 ×1\.1\s*/g,'').trim()}
+function explain(card){if(!card)return '';let n=Number(String(card.id||'').slice(1)),d=card.tier==='purple'?PURPLE[card.id]:card.tier==='blue'?BLUE[n-1]:null;if(!d){const raw=clean(card.description);return raw.endsWith('.')?raw:raw+'.'}if(card.tier==='blue')d+=' 또한 해당 소속 또는 역할의 실험체가 상점에 등장하는 가중치가 1.1배로 증가합니다.';return clean(d)}
 root.LIVEInfusionText=Object.freeze({stage,explain,clean,summary,summaries:SHORT});
 })(globalThis);

@@ -12,7 +12,7 @@ function unitMarkup(u,time){
   <div class="sd-slot" data-asset="${esc(r.asset?.sd||"")}">${visual}</div>
   <div class="target-marker"></div><div class="hit-vfx"></div><div class="skill-vfx"></div>
   <div class="unit-hud compact-hud">
-   <span class="hud-star star-${u.star}" aria-label="${u.star}성">${m904StarBadge(u.star)}</span>
+   <span class="hud-star star-${u.star}" aria-label="${u.star}성">${Array.from({length:Math.max(1,Math.min(3,u.star||1))},()=>'<i class="m1114-star" aria-hidden="true"></i>').join('')}</span>
    <div class="hpbar ${low?"low":""} ${(u.skill?.invulnUntil>time||u.skill?.immortalUntil>time)?"invincible-hp":""}" title="${shield>0?`체력 ${Math.ceil(u.hp)} / ${Math.ceil(u.maxHp)} · 보호막 ${Math.ceil(shield)}`:`체력 ${Math.ceil(u.hp)} / ${Math.ceil(u.maxHp)}`}"><i style="width:${hp}%"></i>${shield>0?`<em class="shield-overlay" style="left:${hp}%;width:${shieldPct}%"></em>`:""}</div>
   </div>${m7UnitStatus(u)}`;
 }
@@ -48,6 +48,7 @@ function render(model){
    e.classList.toggle('cc',u.ccUntil>time);
    const states=m7UnitStatus(u),prev=e.querySelector('.m7-unit-states');if(states!==e._states){prev?.remove();if(states)e.insertAdjacentHTML('beforeend',states);e._states=states;}
   }
+  const star=e.querySelector('.hud-star');if(star&&star.getAttribute('aria-label')!==`${u.star}성`){star.className=`hud-star star-${u.star}`;star.setAttribute('aria-label',`${u.star}성`);star.innerHTML=Array.from({length:Math.max(1,Math.min(3,u.star||1))},()=>'<i class="m1114-star" aria-hidden="true"></i>').join('');}
   e._liveUnit=u;
   if(placementUid!=null)m1015AnimatePlacement(e,placementUid,'board');
   updateTooltip(u);
