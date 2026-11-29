@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- if(['combat','round'].includes(new URLSearchParams(location.search).get('qa')))return;
+
  // Return from local training without playing the opening a second time.
  try{if(sessionStorage.getItem('live_training_return')==='1'){sessionStorage.removeItem('live_training_return');document.body.classList.add('m611-intro-cleared');return;}}catch{}
  const root=document.createElement('section');root.id='live-intro';root.tabIndex=0;root.setAttribute('role','button');root.setAttribute('aria-label','LIVE 시작 화면. 클릭하여 연출을 생략하거나 접속할 수 있습니다.');

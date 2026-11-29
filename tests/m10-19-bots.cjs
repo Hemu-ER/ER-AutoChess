@@ -19,7 +19,7 @@ async function main(){
   for(let i=0;i<60;i++){try{const r=await fetch(base+'/health');if(r.ok)break;}catch{}await sleep(100);if(i===59)throw Error('server startup timeout '+out);}
   const user=await api('register',{username:'bot_qa_host',password:'qa-password-123',nickname:'테스트방장'});assert.equal(user.status,200,JSON.stringify(user));
   const created=await api('create',{roomName:'AI 봇 검증',maxPlayers:4},'',user.session);assert.equal(created.status,200,JSON.stringify(created));
-  const hostToken=created.token,roomId=created.room.roomId;
+  assert.equal(created.room.maxPlayers,8);const hostToken=created.token,roomId=created.room.roomId;
   const added=await api('bot-add',{},hostToken);assert.equal(added.status,200);
   let joined=await api('rejoin',{},'',user.session);assert.equal(joined.room.players.filter(p=>p.isBot).length,1);
   assert.equal(joined.room.players.filter(p=>p.isBot)[0].connected,true);
@@ -30,7 +30,9 @@ async function main(){
   assert.equal((await api('bot-add',{},hostToken)).status,200);
   assert.equal((await api('bot-add',{},hostToken)).status,200);
   assert.equal((await api('bot-add',{},hostToken)).status,200);
+  for(let i=0;i<4;i++)assert.equal((await api('bot-add',{},hostToken)).status,200);
   assert.equal((await api('bot-add',{},hostToken)).status,409,'room capacity enforced');
+  const full=await api('rejoin',{},'',user.session);for(const extra of full.room.players.filter(p=>p.isBot).slice(3))assert.equal((await api('bot-remove',{botId:extra.id},hostToken)).status,200);
   const sse=await connect(hostToken);
   assert.equal((await api('ready',{ready:true},hostToken)).status,200);
   const started=await api('start',{},hostToken);assert.equal(started.status,200,JSON.stringify(started));

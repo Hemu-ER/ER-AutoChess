@@ -1,8 +1,6 @@
 'use strict';
 // M8-01: account -> 2~8 player room -> server-controlled combat round and special scheduling.
 (()=>{
-  // QA 전투 / 로컬 라운드 테스트는 계정·방 API와 완전히 분리된다.
-  if(['combat','round'].includes(new URLSearchParams(location.search).get('qa')))return;
   // Lobby styles are bundled into css/lobby.css and loaded by index.html.
   let lastFarmReportRound=0,roomTab='create',roomFilter='all',roomDirectory=[],pendingPrivateRoom=null;
   let session=sessionStorage.getItem('live_session')||'',username='',nickname='',token='',playerId='',room=null,events=null,poller=null,lastTeam='',openedGame=false,clock=null,lastGameVersion=0;
@@ -18,8 +16,8 @@
 </div></div><div class="m1009-panel" hidden="" id="liveRooms"><div class="m11-shell"><main class="m11-main"><div class="m11-heading"><div><button id="m11Home" type="button" hidden>‹ 연구실 복귀</button><h1 id="m11PageTitle">개인 연구실</h1></div><span class="m11-status">● 연구원 접속 중</span></div><div class="m11-home-grid"><div class="m1110-identity"><span class="m1110-avatar" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="21" r="12" fill="currentColor"/><path d="M8 58v-6a24 24 0 0 1 48 0v6Z" fill="currentColor"/></svg></span><div><strong id="idDisplayName"></strong><small>연구원</small></div></div><section class="m1108-subject" aria-label="대표 실험체 미지정" data-empty="true"><div class="m1109-depth" aria-hidden="true"></div><div class="m1108-subject-halo" aria-hidden="true"></div><div class="m1108-subject-platform" aria-hidden="true"><i></i></div><img class="m1108-subject-art" alt="대표 실험체" hidden draggable="false"><div class="m1108-subject-caption"><div class="m1108-subject-name"></div><div class="m1108-subject-type">대표 실험체</div></div></section><section class="m11-hero m1110-terminal" aria-label="연구실 메뉴"><div class="m1110-menu"><button type="button" class="live-primary m1110-tile m1110-start" id="m11Create"><span>실험 개시</span><i aria-hidden="true">↗</i><small>실험실 개설</small></button><button type="button" class="m1110-tile m1110-join" id="m11Join"><span>실험실 참가</span><i aria-hidden="true">→</i></button><button type="button" class="m1110-tile" id="m1110Profile"><span>프로필</span><i aria-hidden="true">◉</i></button><button type="button" class="m1110-tile" id="m1110Record"><span>연구 기록</span><i aria-hidden="true">▤</i></button><button type="button" class="m1110-tile" id="m1112Training"><span>튜토리얼</span><small>기본 조작 훈련</small></button><button type="button" class="m1110-tile m1110-future" disabled><span>업적 · 수집품</span><small>개발 예정</small></button></div></section></div><section class="m11-panel m11-work" id="m11Work"><section id="m1110ProfilePage" class="m1110-detail" hidden><div class="m1110-profile-head"><span class="m1110-avatar" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="21" r="12" fill="currentColor"/><path d="M8 58v-6a24 24 0 0 1 48 0v6Z" fill="currentColor"/></svg></span><div><h2 id="liveAccount"></h2><p>연구원</p><button disabled>프로필 사진 변경 · 개발 예정</button></div></div><div class="m1009-nickname-row"><label class="m1009-field">닉네임<input aria-label="닉네임 변경" id="liveNickname" maxlength="16" placeholder="닉네임 변경 (2~16자)"/></label><button id="liveNicknameSave">변경</button></div><div class="m1110-profile-future"><button disabled>연구원 성장 <small>개발 예정</small></button><details class="m1112-subject-select"><summary>대표 실험체 변경 · <b id="m1112RepresentativeLabel">미지정</b></summary><input class="m1112-subject-search" id="m1112SubjectSearch" type="search" placeholder="실험체 검색" aria-label="실험체 검색"><div id="m1112SubjectChoices" class="m1112-subject-choices"></div></details></div><button id="liveLogout" type="button">로그아웃</button></section><section id="m1110RecordPage" class="m1110-detail" hidden><div class="research-stats"><div>완료한 실험 <b id="researchMatches">—</b></div><div>승리 <b id="researchWins">—</b></div></div><h2>최근 연구 기록</h2><div id="researchHistory" class="research-history" aria-live="polite"></div></section><div id="m11Forms"><section aria-label="실험실 개설" id="m1009CreatePanel">
 <div class="m1112-create-head"><h2>실험 조건 설정</h2><small>최대 8명</small></div>
 <div class="m1112-create-group"><label class="m1009-field">방 제목<input id="liveRoomTitle" maxlength="32" placeholder="방 제목 (최대 32자)"/></label>
-<label class="m1009-field m1112-native">최대 참가 인원<select aria-label="최대 경기 인원" id="liveMaxPlayers"><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option><option value="6">6명</option><option value="7">7명</option><option selected="" value="8">8명</option></select></label></div>
-<div class="m1112-create-group"><label>참가 정원</label><div class="m1112-create-options" id="m1112CapacityChoices"></div></div>
+</div>
+<div class="m1112-create-group"><label>참가 정원</label><p class="m1113-room-capacity">최대 8명 · 2명 이상부터 시작 · 빈 슬롯에 AI 추가 가능</p></div>
 <label class="m1009-field m1112-native">방 공개 방식<select id="liveRoomAccess"><option value="public">공개 방 · 비밀번호 없이 입장</option><option value="private">비밀번호 방 · 비밀번호를 알아야 입장</option></select></label>
 <div class="m1112-create-group"><label>접속 권한</label><div class="m1112-access-options" id="m1112AccessChoices"><button type="button" data-access="public" aria-pressed="true">공개 실험실</button><button type="button" data-access="private" aria-pressed="false">비밀번호 실험실</button></div></div>
 <label class="m1009-field" hidden="" id="livePrivateCreateFields">방 비밀번호<input autocomplete="new-password" id="liveRoomPassword" maxlength="12" minlength="4" placeholder="비밀번호 4~12자" type="password"/></label>
@@ -57,12 +55,12 @@
   document.body.appendChild(endScreen);
   $('#liveEndLeave').onclick=async()=>{
    await api('leave').catch(()=>{});disconnect();openedGame=false;
-   if(typeof returnToModeStart==='function')returnToModeStart();
+   if(typeof returnToLobbyScene==='function')returnToLobbyScene();
    endScreen.hidden=true;document.body.classList.add('live-gated');gate.hidden=false;
    display('rooms');notice('게임이 종료되었습니다. 새 방을 만들거나 참가할 수 있습니다.');
   };
   function showMatchEnd(g){
-   if(!g||g.phase!=='finished'||!openedGame){endScreen.hidden=true;return;}
+   if(room?.training||!g||g.phase!=='finished'||!openedGame){endScreen.hidden=true;return;}
    const slot=room?.players.find(p=>p.id===playerId)?.slot;
    const winner=Number.isInteger(g.winnerSlot)?g.winnerSlot:null;
    const draw=winner===null;
@@ -78,7 +76,8 @@
   };
   function m11Page(page){const previous=gate.dataset.page;gate.dataset.page=page;$('#m11PageTitle').textContent=({home:'개인 연구실',create:'실험실 개설',browse:'실험실 목록',profile:'프로필',record:'연구 기록'})[page];$('#m11Home').hidden=page==='home';$('#m11Forms').hidden=!['create','browse'].includes(page);$('#m1110ProfilePage').hidden=page!=='profile';$('#m1110RecordPage').hidden=page!=='record';if(page==='record'||page==='profile')refreshProfile();if(previous!==page&&document.body.dataset.liveMotion!=='reduce'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const el=$(page==='home'?'.m11-home-grid':'.m11-work');el?._m1112Nav?.cancel();if(el?.animate)el._m1112Nav=el.animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});}}
   $('#m11Home').onclick=()=>m11Page('home');$('#m11Create').onclick=()=>{m11Page('create');showRoomTab('create')};$('#m11Join').onclick=()=>{m11Page('browse');showRoomTab('browse')};
-  $('#m1112Training').onclick=()=>{if(room||!session)return;try{sessionStorage.setItem('live_training_account',username);}catch{}const url=new URL(location.href);url.search='?qa=round&tutorial=1';location.assign(url.href);};
+  async function startTraining(){if(room||!session)return;const b=$('#m1112Training');if(b.disabled)return;b.disabled=true;try{connectMatch(await api('training-create'));}catch(e){notice(e.message);}finally{b.disabled=false;}}
+  $('#m1112Training').onclick=startTraining;
   $('#m1110Profile').onclick=()=>m11Page('profile');$('#m1110Record').onclick=()=>m11Page('record');
   $('#m11Settings').onclick=()=>{if(typeof window.LIVEOpenSettings==='function')window.LIVEOpenSettings();else notice('게임 환경설정은 실제 클라이언트에서 확인할 수 있습니다.');};
   function showRoomTab(tab){
@@ -102,12 +101,9 @@
   $('#m1009JoinPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('#m1009ConfirmPassword').click()});
   $('#liveRoomAccess').addEventListener('change',()=>{const privateRoom=$('#liveRoomAccess').value==='private';$('#livePrivateCreateFields').hidden=!privateRoom;$('#liveRoomPassword').required=privateRoom;if(!privateRoom)$('#liveRoomPassword').value='';});
 
-  const capacity=$('#liveMaxPlayers'),capButtons=$('#m1112CapacityChoices');
-  for(const option of capacity.options){const button=document.createElement('button');button.type='button';button.textContent=option.textContent;button.dataset.capacity=option.value;capButtons.append(button);}
-  function syncCreate(){capButtons.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.capacity===capacity.value)));const access=$('#liveRoomAccess').value;$('#m1112AccessChoices').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.access===access)));$('#m1112AccessHint').textContent=access==='private'?'목록에는 잠금 표시가 나타나며 비밀번호를 입력해야 참가할 수 있습니다.':'연구원 누구나 목록에서 참가할 수 있습니다.';}
-  capButtons.onclick=e=>{const b=e.target.closest('[data-capacity]');if(b){capacity.value=b.dataset.capacity;syncCreate();}};
+  function syncCreate(){const access=$('#liveRoomAccess').value;$('#m1112AccessChoices').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.access===access)));$('#m1112AccessHint').textContent=access==='private'?'목록에는 잠금 표시가 나타나며 비밀번호를 입력해야 참가할 수 있습니다.':'연구원 누구나 목록에서 참가할 수 있습니다.';}
   $('#m1112AccessChoices').onclick=e=>{const b=e.target.closest('[data-access]');if(b){$('#liveRoomAccess').value=b.dataset.access;$('#liveRoomAccess').dispatchEvent(new Event('change'));}};
-  capacity.addEventListener('change',syncCreate);$('#liveRoomAccess').addEventListener('change',syncCreate);syncCreate();
+  $('#liveRoomAccess').addEventListener('change',syncCreate);syncCreate();
   let roomListBusy=false;
   async function refreshPublicRooms(){
    if(roomListBusy||!session||$('#liveRooms').hidden||roomTab!=='browse')return;
@@ -171,10 +167,9 @@
   $('#m1019AddBot').onclick=async()=>{try{await api('bot-add')}catch(e){notice(e.message)}};
   $('#liveMemberList').addEventListener('click',async e=>{const button=e.target.closest('[data-bot-remove]');if(!button)return;try{await api('bot-remove',{botId:button.dataset.botRemove})}catch(err){notice(err.message)}});
   function drawChat(){if(!room)return;$('#liveGameMembers').textContent=room.players.length+'/'+room.maxPlayers;const log=$('#liveMessages'),atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<24,oldTop=log.scrollTop;log.innerHTML=room.messages.map(m=>`<div>${m.system?'<i>시스템</i>':`<b>${safe(m.name)}</b>`}: ${safe(m.text)}</div>`).join('');log.scrollTop=atEnd?log.scrollHeight:oldTop;}
-  function openGame(){if(openedGame)return;openedGame=true;document.body.classList.add('m1016-game-open');document.body.classList.remove('live-gated');gate.hidden=true;dock.hidden=false;drawTeamChat();$('#devExit')?.setAttribute('hidden','');if(typeof enterAppMode==='function')enterAppMode('game');$('#devExit')?.setAttribute('hidden','');drawChat();lastTeam='';poller=setInterval(pushTeam,700);clock=setInterval(()=>{if(room?.game&&typeof window.LIVEApplyGame==='function')window.LIVEApplyGame(room.game,room.players.find(p=>p.id===playerId)?.slot||0,room.players);},250);pushTeam();}
-  async function pushTeam(){if(!token||!room||!openedGame||room.game?.phase!=='prep'||room.game?.hp?.[room.players.find(p=>p.id===playerId)?.slot]<=0||typeof teams==='undefined'||!Array.isArray(teams.A))return;const team=teams.A.slice(0,3).map(x=>({ownedId:x.ownedId,characterId:x.characterId,x:x.x,y:x.y,star:x.star,items:[...(gameState.owned.find(o=>o.uid===x.ownedId)?.equipment||[])]}));const str=JSON.stringify([team,gameState.masteryLevel]);if(str===lastTeam)return;lastTeam=str;try{await api('team',{team,mastery:gameState.masteryLevel})}catch(e){lastTeam='';console.warn('배치 공유 실패',e)}}
-  function disconnect(){document.body.classList.remove('m1016-game-open');window.LIVECombatVFX?.clear?.();endScreen.hidden=true;dock.hidden=true;teamDock.hidden=true;if(poller)clearInterval(poller);if(clock)clearInterval(clock);clock=null;poller=null;events?.close();events=null;token='';playerId='';room=null;lastTeam='';window.LIVEClient?.syncGuard();}
-  function connectMatch(j){token=j.token;playerId=j.playerId;room=j.room;{const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url.pathname+url.search+url.hash);}showRoom();events=new EventSource('/api/events?token='+encodeURIComponent(token));events.addEventListener('state',e=>{room=JSON.parse(e.data);window.LIVEClient?.syncGuard();if(openedGame){drawChat();drawTeamChat();if(room.game&&typeof window.LIVEApplyGame==='function')window.LIVEApplyGame(room.game,room.players.find(p=>p.id===playerId)?.slot||0,room.players);showMatchEnd(room.game)}else showRoom()});events.onerror=()=>notice('서버 연결 재시도 중…');}
+  function openGame(){if(openedGame)return;openedGame=true;lastFarmReportRound=0;lastGameVersion=0;document.body.classList.add('m1016-game-open');document.body.classList.remove('live-gated');gate.hidden=true;dock.hidden=false;drawTeamChat();if(typeof enterAppMode==='function')enterAppMode('game');drawChat();const apply=()=>{if(room?.game&&typeof window.LIVEApplyGame==='function')window.LIVEApplyGame(room.game,room.players.find(p=>p.id===playerId)?.slot||0,room.players);window.LIVETraining?.update(room,playerId);};apply();clock=setInterval(apply,250);}
+  function disconnect(){window.LIVETraining?.close();lastFarmReportRound=0;lastGameVersion=0;document.body.classList.remove('m1016-game-open');window.LIVECombatVFX?.clear?.();endScreen.hidden=true;dock.hidden=true;teamDock.hidden=true;if(poller)clearInterval(poller);if(clock)clearInterval(clock);clock=null;poller=null;events?.close();events=null;token='';playerId='';room=null;lastTeam='';window.LIVEClient?.syncGuard();}
+  function connectMatch(j){token=j.token;playerId=j.playerId;room=j.room;{const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url.pathname+url.search+url.hash);}showRoom();events=new EventSource('/api/events?token='+encodeURIComponent(token));const connection=events;events.addEventListener('state',e=>{if(events!==connection)return;const incoming=JSON.parse(e.data);if(incoming.roomId!==room?.roomId||incoming.revision<room.revision)return;room=incoming;window.LIVEClient?.syncGuard();if(openedGame){drawChat();drawTeamChat();if(room.game&&typeof window.LIVEApplyGame==='function')window.LIVEApplyGame(room.game,room.players.find(p=>p.id===playerId)?.slot||0,room.players);window.LIVETraining?.update(room,playerId);showMatchEnd(room.game)}else showRoom()});events.onerror=()=>notice('서버 연결 재시도 중…');}
   async function join(action,payload){try{connectMatch(await api(action,payload));}catch(e){notice(e.message)}}
   async function recoverMatch(){try{const r=await api('rejoin');connectMatch(r);}catch(e){if(e.message!=='복귀할 참가 중인 방이 없습니다.')console.warn('경기 복귀 실패:',e.message)}}
 
@@ -185,7 +180,7 @@
   $('#liveCreate').onclick=()=>{
    const isPublic=$('#liveRoomAccess').value==='public',password=$('#liveRoomPassword').value;
    if(!isPublic&&(password.length<4||password.length>12)){notice('비밀번호 방은 4~12자 비밀번호를 설정해야 합니다.');$('#liveRoomPassword').focus();return;}
-   join('create',{maxPlayers:Number($('#liveMaxPlayers').value),roomName:$('#liveRoomTitle').value,isPublic,...(!isPublic?{password}:{})});
+   join('create',{maxPlayers:8,roomName:$('#liveRoomTitle').value,isPublic,...(!isPublic?{password}:{})});
   };
   $('#liveReady').onclick=async()=>{try{const own=room.players.find(p=>p.id===playerId);await api('ready',{ready:!own?.ready})}catch(e){notice(e.message)}};
   $('#liveStart').onclick=async()=>{try{await api('start')}catch(e){notice(e.message)}};
@@ -196,14 +191,15 @@
   // M10-17: release first-paint login guard only after the account UI and handlers exist.
   document.documentElement.classList.add('m1017-gate-ready');
   async function quitToLobby(){
+   const training=!!room?.training,completed=room?.game?.endReason==='training_complete';
    if(!openedGame||!token||!room)throw Error('진행 중인 경기가 없습니다.');
    await api('leave'); // server eliminates only this player and broadcasts to the others
    disconnect();openedGame=false;lastFarmReportRound=0;lastGameVersion=0;
-   if(typeof returnToModeStart==='function')returnToModeStart();
+   if(typeof returnToLobbyScene==='function')returnToLobbyScene();
    document.body.classList.add('live-gated');gate.hidden=false;display('rooms');
-   notice('경기를 포기하고 로비로 돌아왔습니다.');
+   if(training){try{localStorage.setItem('live_training_seen:'+username,completed?'complete':'skip');}catch{}notice('훈련을 종료했습니다.');}else notice('경기를 포기하고 로비로 돌아왔습니다.');
   }
-  window.LIVEMultiplayer={quitToLobby,getRoom:()=>room,getPlayerId:()=>playerId,getToken:()=>token,economy:(cmd,payload={})=>api('economy',{cmd,...payload}),market:(cmd,payload={})=>api('market',{cmd,...payload}),auction:amount=>api('auction',{amount}),auctionChooseUnit:(choiceId,characterId)=>api('auction-unit-choice',{choiceId,characterId}),augmentPick:(round,choice)=>api('augment-pick',{round,choice}),augmentReroll:(round,choice)=>api('augment-reroll',{round,choice}),augmentAssetsReady:round=>api('augment-assets-ready',{round}),purpleConfig:(kind,value)=>api('purple-config',{kind,value}),introComplete:round=>api('intro-complete',{round}).catch(e=>console.warn('연출 완료 보고 실패',e.message)), setRoundReady:async ready=>api('round-ready',{ready}), reportBossDone:async round=>{try{await api('boss-done',{round})}catch(e){console.warn('보스 완료 보고 실패:',e.message)}},reportFarmDone:async round=>{
+  window.LIVEMultiplayer={quitToLobby,startTraining,getRoom:()=>room,getPlayerId:()=>playerId,getToken:()=>token,economy:(cmd,payload={})=>api('economy',{cmd,round:room?.game?.round,...payload}),market:(cmd,payload={})=>api('market',{cmd,...payload}),auction:amount=>api('auction',{amount}),auctionChooseUnit:(choiceId,characterId)=>api('auction-unit-choice',{choiceId,characterId}),augmentPick:(round,choice)=>api('augment-pick',{round,choice}),augmentReroll:(round,choice)=>api('augment-reroll',{round,choice}),augmentAssetsReady:round=>api('augment-assets-ready',{round}),purpleConfig:(kind,value)=>api('purple-config',{kind,value}),introComplete:round=>api('intro-complete',{round}).catch(e=>console.warn('연출 완료 보고 실패',e.message)), setRoundReady:async ready=>api('round-ready',{ready}), reportBossDone:async round=>{try{await api('boss-done',{round})}catch(e){console.warn('보스 완료 보고 실패:',e.message)}},reportFarmDone:async round=>{
    if(lastFarmReportRound===round)return;
    lastFarmReportRound=round;
    const retry=async()=>{

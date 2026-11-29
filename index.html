@@ -15,20 +15,17 @@
 <link rel="stylesheet" href="css/battle.css" />
 
 <style id="m1016-boot-guard">
-/* Don't paint the legacy combat laboratory until a match is really opened.
-   Standalone QA ?qa=combat|round bypasses this entirely. */
-html:not(.m611-qa) body:not(.m1016-game-open) .app,
-html:not(.m611-qa) body:not(.m1016-game-open) #roundModePanel,
-html:not(.m611-qa) body:not(.m1016-game-open) #gameBottomDock,
-html:not(.m611-qa) body:not(.m1016-game-open) #devExit,
-html:not(.m611-qa) body:not(.m1016-game-open) #appModeStart{visibility:hidden!important;pointer-events:none!important}
-/* Keep both the obsolete login skin and modern gate out of the first paint until auth JS is wired. */
-html:not(.m611-qa):not(.m1017-gate-ready) #liveGate{visibility:hidden!important;pointer-events:none!important}
+/* Hide the game scene until an authenticated match is opened. */
+html body:not(.m1016-game-open) .app,
+html body:not(.m1016-game-open) #roundModePanel,
+html body:not(.m1016-game-open) #gameBottomDock{visibility:hidden!important;pointer-events:none!important}
+/* Keep the lobby out of the first paint until auth JS is wired. */
+html:not(.m1017-gate-ready) #liveGate{visibility:hidden!important;pointer-events:none!important}
 </style>
 <script id="m1016-startup-fallback">
 // If the account/intro bootstrap fails entirely, don't leave a silent blank page.
 window.addEventListener('load',()=>setTimeout(()=>{
- if(document.documentElement.classList.contains('m611-qa')||document.documentElement.classList.contains('m1017-gate-ready'))return;
+ if(document.documentElement.classList.contains('m1017-gate-ready'))return;
  const notice=document.createElement('div');notice.id='m1016BootFailure';
  notice.style.cssText='position:fixed;z-index:100200;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#030607;color:#d9e9e3;font:calc(14px + 2pt)/1.6 system-ui,sans-serif';
  const message=document.createElement('strong');message.textContent='LIVE 초기화에 실패했습니다. 새로고침 후 다시 시도해 주세요.';
@@ -41,9 +38,9 @@ window.addEventListener('load',()=>setTimeout(()=>{
 body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::before{content:"";position:fixed;inset:0;z-index:99999;background:#030607;pointer-events:none;}
 </style>
 <script>
-(function(){if(['combat','round'].includes(new URLSearchParams(location.search).get('qa'))){document.documentElement.classList.add('m611-qa');return;}window.addEventListener('DOMContentLoaded',()=>{let tries=0;const check=()=>{const intro=document.getElementById('live-intro');if(intro&&!intro.classList.contains('live-exit')){document.body.classList.add('m611-intro-cleared');return;}if(++tries<80)setTimeout(check,50);else document.body.classList.add('m611-intro-cleared');};check();});})();
+(function(){window.addEventListener('DOMContentLoaded',()=>{let tries=0;const check=()=>{const intro=document.getElementById('live-intro');if(intro&&!intro.classList.contains('live-exit')){document.body.classList.add('m611-intro-cleared');return;}if(++tries<80)setTimeout(check,50);else document.body.classList.add('m611-intro-cleared');};check();});})();
 </script>
-<style>html.m611-qa body::before{display:none!important}</style>
+
 
 <style id="m8-07-combat-ui">
 /* M8-07 provisional online combat loading and per-hit readout. */
@@ -90,21 +87,9 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
     <div class="brand">
       
       <h1>LIVE</h1>
-      <span class="version">LIVE M11-12</span>
-    </div>
-    <div class="controls">
-      <button id="start" class="primary">▶ 전투 시작</button>
-      <button id="pause">Ⅱ 일시정지</button>
-      <button id="step">+0.1초</button>
-      <button id="reset">↻ 초기화</button>
-      <select id="speed" aria-label="전투 속도"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select>
+      <span class="version">LIVE M11-13</span>
     </div>
   </header>
-
-  <section class="team-builder" aria-label="자유 팀 편성">
-    <div id="teamA" class="team-panel team-a"></div>
-    <div id="teamB" class="team-panel team-b"></div>
-  </section>
 
   <main>
     <section class="arena-card">
@@ -115,22 +100,10 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
       <div class="board-shell">
         <div id="board" class="board"></div>
       </div>
-      <p class="hint">팀별 3×3 배치 · 전투 시 3×6 결합 · 행 = same y / 열 = same x</p>
+      <p class="hint">실험체 배치</p>
     </section>
 
     <aside class="dev-rail">
-      <details class="panel" open>
-        <summary>개발·검증 제어</summary>
-        <div class="panel-body">
-          <label>숙련도 A <input id="masteryA" type="number" min="1" max="20" value="8"></label>
-          <label>숙련도 B <input id="masteryB" type="number" min="1" max="20" value="8"></label>
-          <label>이동 간격 <input id="moveInterval" type="number" min="0.1" step="0.1" value="0.5"></label>
-          <label class="check"><input id="fixedSeed" type="checkbox" checked> RNG seed 고정</label>
-          <label>Seed <input id="seed" type="number" value="24004"></label>
-          <button id="batch">100회 자동전투</button><p><a href="qa-combat.html" style="color:inherit;text-decoration:underline;font-size:calc(.83rem + 2pt)">전투 QA · 고급 편성/분석 ↗</a></p>
-          <div id="batchResult" class="result">아직 실행 안 함</div>
-        </div>
-      </details>
       <details class="panel" open>
         <summary>참가자 체력</summary>
         <div id="liveHpStandings" class="live-hp-standings" aria-live="polite"><span>플레이어 정보를 기다리는 중…</span></div>
@@ -204,19 +177,10 @@ try {
 <link rel="stylesheet" href="css/m1111-combat-interface.css">
 <link rel="stylesheet" href="css/m1112-unified.css">
 <script src="js/client/m1111-camera.js"></script>
-<script src="js/client/m1112-tutorial.js"></script>
+<script src="js/client/m1113-tutorial.js"></script>
+<link rel="stylesheet" href="css/m1113-interface.css">
 <div id="m1112Bezel" aria-hidden="true"></div>
 <script src="js/client/m1109-client.js"></script>
-<script>
-/* Restored M6-07 development QA shortcut; respects authentication for game mode. */
-(()=>{
- const query=new URLSearchParams(location.search);
- if(query.get('devqa')!=='1')return; // QA shortcut only when explicitly requested; never during normal gameplay.
- const a=document.createElement('a');a.href='qa-combat.html';a.textContent='⚒ 전투 QA 바로가기';
- a.setAttribute('aria-label','전투 QA 실험실 열기');
- a.style.cssText='position:fixed;right:16px;bottom:16px;z-index:100020;padding:11px 16px;border:1px solid #83d9e4;border-radius:9px;background:#0b1b26f2;color:#d7faff;font:700 calc(13px + 2pt) system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 24px #000b';
- document.body.appendChild(a);
-})();
-</script>
+
 </body>
 </html>

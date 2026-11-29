@@ -1,7 +1,7 @@
 'use strict';
 /* M11-09: native viewport and opt-in install. Do not replace the battle's coordinate system. */
 (()=>{
- if(['combat','round'].includes(new URLSearchParams(location.search).get('qa')))return;
+
  document.documentElement.classList.add('live-client');
  const $=s=>document.querySelector(s);
  let listening=false,allowOnce=false,installPrompt=null,priorFocus=null;

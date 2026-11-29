@@ -19,7 +19,7 @@ const nextAction = (r,p,blocked=()=>false)=>{
    if(board.length<3&&a.owned.length<8){
     const list=a.shop.map((id,i)=>({id,i})).filter(x=>x.id);
     const buy=list.find(o=>!blocked('buy',o.i));
-    if(a.credits>=2&&buy)return ['economy',{cmd:'buy',index:buy.i}];
+    if(a.credits>=2&&buy)return ['economy',{cmd:'buy',index:buy.i,characterId:buy.id}];
    }
    if(a.items.length){const target=board.find(u=>u.items.length<3);
     if(target&&!blocked('equip',target.uid))return ['economy',{cmd:'equip',uid:target.uid,index:0}];}

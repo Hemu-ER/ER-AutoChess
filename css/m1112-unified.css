@@ -59,11 +59,3 @@ body[data-app-mode=game] #gameBottomDock .shop-meta-label>small{font-size:clamp(
 @media(max-width:600px){#liveGate .m1112-match summary{grid-template-columns:60px 1fr auto;}#liveGate .m1112-match summary .m1112-lineup{grid-column:1/-1;grid-row:2;}#liveGate .m1112-unit{width:62px;}#liveGate .m1112-create-options{grid-template-columns:repeat(4,1fr);}}
 @media(prefers-reduced-motion:reduce){#live-intro *{animation:none!important;transition:none!important;}#live-intro.live-ready .live-enter{opacity:1;}}
 html[data-live-motion=reduce] #live-intro *{animation:none!important;transition:none!important;}html[data-live-motion=reduce] #live-intro.live-ready .live-enter{opacity:1;}
-#m1112TrainingGuide{position:fixed;z-index:10020;top:8px;left:8px;width:clamp(220px,26vw,360px);max-height:54dvh;overflow:auto;padding:12px;background:#102935f5;color:#e2edf1;border:1px solid #9cc5d2;box-shadow:0 6px 22px #0008;display:grid;gap:7px;}
-#m1112TrainingGuide header,#m1112TrainingGuide .m1112-training-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#a4c5ce;font-size:12px;}#m1112TrainingGuide h2{font-size:19px;margin:0;color:#d9edf0;}#m1112TrainingGuide p{font-size:13px;line-height:1.5;margin:0;}
-#m1112TrainingGuide button{padding:6px 9px;background:#213e4c;color:#dcecf0;border:1px solid #7098a6;border-radius:0;cursor:pointer;font-size:12px;}
-#m1112TrainingGuide .m1112-training-start{background:#b1d9df;color:#13313d;font-weight:800;padding:9px;}#m1112TrainingGuide .m1112-training-offers{display:grid;gap:5px;}#m1112TrainingGuide .m1112-training-offers button{display:grid;gap:3px;text-align:left;}#m1112TrainingGuide .m1112-training-offers small{font-size:11px;color:#bad3dc;line-height:1.4;}
-.m1112-training-target{outline:2px solid #ffe3a0!important;outline-offset:2px!important;}
-body.m1112-training #m11Identity,body.m1112-training #devExit{display:none!important;}
-body.m1112-training #roundModePanel .m11-round-time{font-size:22px!important;}
-@media(max-width:760px){#m1112TrainingGuide{width:min(220px,42vw);max-height:45dvh;padding:7px;top:5px;left:5px;gap:4px;}#m1112TrainingGuide p{font-size:11px;}#m1112TrainingGuide h2{font-size:14px;}#m1112TrainingGuide header,#m1112TrainingGuide .m1112-training-footer{font-size:10px;}}

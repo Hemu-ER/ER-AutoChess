@@ -2,7 +2,7 @@
 /* M10-11 · In-game Escape menu. No server-side timer mutation: forfeiture only
  * submits /api/leave after a cancellable 5-second grace period. */
 (() => {
-  if (['combat','round'].includes(new URLSearchParams(location.search).get('qa'))) return;
+
   const STORAGE_KEY='live_m1011_settings_v1';
   const defaults={volume:100,muted:false,uiScale:100};
   let saved={};

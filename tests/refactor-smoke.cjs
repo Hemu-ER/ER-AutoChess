@@ -38,7 +38,7 @@ const {CombatEngine}=require('../js/shared/combat-engine.js');
 ok(typeof CombatEngine==='function','combat engine commonjs');
 const p=path.join(root,'js/server/server.cjs');
 ok(fs.statSync(p).size>10000,'live server not blank');
-for(const page of ['index.html','qa.html','qa-combat.html']){
+for(const page of ['index.html']){
  const s=text(page);
  for(const [,u] of s.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)){
   if(/^(?:https?:|\/\/|data:)/.test(u))continue;
@@ -54,7 +54,7 @@ for(const page of ['index.html','qa.html','qa-combat.html']){
   ok(server.listening,'server listening');
   const url=`http://127.0.0.1:${server.address().port}`;
   const get=async p=>fetch(url+p);
-  for(const file of ['/', '/health','/js/client/game.js','/js/client/m1007-client.js','/css/base.css','/css/formation.css','/css/lobby.css','/css/skins/industrial.css','/assets/m10/ui/m1007-board-engraving.svg','/qa-combat.html']){
+  for(const file of ['/', '/health','/js/client/game.js','/js/client/m1007-client.js','/css/base.css','/css/formation.css','/css/lobby.css','/css/skins/industrial.css','/assets/m10/ui/m1007-board-engraving.svg']){
    const r=await get(file);ok(r.ok,`GET ${file} ${r.status}`);await r.arrayBuffer();
   }
   const post=async (endpoint,body,session='')=>{
