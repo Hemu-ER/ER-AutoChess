@@ -71,14 +71,14 @@
       curtain = document.createElement('div');
       curtain.id = 'liveArenaTransition';
       curtain.setAttribute('aria-hidden', 'true');
-      curtain.innerHTML = '<div class="live-arena-title"><span class="live-arena-kicker">AGLAIA / L.I.V.E.</span><strong></strong><small></small></div>';
+      curtain.innerHTML = '<div class="live-arena-title"><strong></strong><small></small></div>';
       document.body.appendChild(curtain);
       curtain.addEventListener('animationend', ev => {
         if (ev.target === curtain) curtain.classList.remove('live-animating');
       });
     }
     const token = ++curtainRequest;
-    curtain.querySelector('strong').textContent = `ROUND ${round} · ${kind}`;
+    curtain.querySelector('strong').textContent = `${round}라운드 · ${kind}`;
     curtain.querySelector('small').textContent = kind === '보급' ? '지원 물자 도착' : `${zones.find(z => z[0] === key)?.[1] || ''} 전장 진입`;
     curtain.classList.remove('live-animating');
     void curtain.offsetWidth;

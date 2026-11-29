@@ -182,7 +182,7 @@ function buyToBoard(a,body){
  const draft=structuredClone(a),i=body.index,{x,y}=body;
  if(!Number.isInteger(i)||i<0||i>=draft.shop.length||!Number.isInteger(x)||x<0||x>2||!Number.isInteger(y)||y<0||y>2)throw Error('상점 또는 배치 위치 오류');
  const id=draft.shop[i],base=costOf(id);
- if(!id||!base||id!==body.characterId)throw Error('상점 상품이 변경되었어.');
+ if(!id||!base||id!==body.characterId)throw Error('상점 상품이 변경되었습니다.');
  const cost=gray.buyCost(draft,id,i,base);
  if(draft.credits<cost)throw Error('크레딧 부족');
  const merge=draft.owned.filter(o=>o.characterId===id&&o.star===1).length>=2;
@@ -196,7 +196,7 @@ function buyToBoard(a,body){
   const uid=draft.nextUid++;
   draft.owned.push({uid,characterId:id,star:1,location:'board',x,y,items:[]});
   const fourth=draft.augmentIds?.includes('P01')?draft.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth?.items.length)throw Error('네 번째 실험체는 장비를 착용할 수 없어.');
+  if(fourth?.items.length)throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
   draft.credits-=cost;draft.shop[i]=null;gray.afterBuy(draft,uid,cost);
   tryMerge(draft);acceptPending(draft);
  }
@@ -229,13 +229,13 @@ function action(a,cmd,body={}){
   if(!Number.isInteger(x)||x<0||x>2||!Number.isInteger(y)||y<0||y>2)throw Error('좌표 오류');
   const existing=a.owned.find(o=>o!==u&&o.location==='board'&&o.x===x&&o.y===y);
   if(u.location!=='board'&&a.owned.filter(o=>o.location==='board').length>=(a.augmentIds?.includes('P01')?4:3)&&!existing)throw Error('출전 인원 제한');
-  if(u.location!=='board'&&a.owned.filter(o=>o.location==='board').length===3&&!existing&&a.augmentIds?.includes('P01')&&u.items.length)throw Error('네 번째 실험체는 장비를 착용할 수 없어.');
+  if(u.location!=='board'&&a.owned.filter(o=>o.location==='board').length===3&&!existing&&a.augmentIds?.includes('P01')&&u.items.length)throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
   const beforeU={location:u.location,x:u.x,y:u.y},beforeOther=existing?{location:existing.location,x:existing.x,y:existing.y}:null;
   if(existing){existing.location='bench';existing.x=null;existing.y=null}
   u.location='board';u.x=x;u.y=y;
   // P01: the final (fourth) deployed unit must never retain equipment, regardless of how it moved.
   const fourth=a.augmentIds?.includes('P01')?a.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth?.items.length){Object.assign(u,beforeU);if(existing)Object.assign(existing,beforeOther);throw Error('네 번째 실험체는 장비를 착용할 수 없어.')}
+  if(fourth?.items.length){Object.assign(u,beforeU);if(existing)Object.assign(existing,beforeOther);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
   acceptPending(a);
  }else if(cmd==='recall'){
   const u=locate();if(u.location!=='board')throw Error('배치되지 않은 유닛');
@@ -243,11 +243,11 @@ function action(a,cmd,body={}){
   u.location='bench';u.x=null;u.y=null;acceptPending(a);
  }else if(cmd==='swap'){
   const a1=locate(),b1=a.owned.find(o=>o.uid===Number(body.otherUid));
-  if(!b1)throw Error('다른 실험체를 찾을 수 없어');
+  if(!b1)throw Error('다른 실험체를 찾을 수 없습니다');
   const pos1={location:a1.location,x:a1.x,y:a1.y},pos2={location:b1.location,x:b1.x,y:b1.y};
   Object.assign(a1,pos2);Object.assign(b1,pos1);
   const fourth=a.augmentIds?.includes('P01')?a.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth?.items.length){Object.assign(a1,pos1);Object.assign(b1,pos2);throw Error('네 번째 실험체는 장비를 착용할 수 없어.')}
+  if(fourth?.items.length){Object.assign(a1,pos1);Object.assign(b1,pos2);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
   acceptPending(a);
  }else if(cmd==='sell-item'){
   const i=Number(body.index);if(!Number.isInteger(i)||i<0||i>=a.items.length)throw Error('아이템 위치 오류');
@@ -259,11 +259,11 @@ function action(a,cmd,body={}){
   for(const index of [i,j].sort((x,y)=>y-x))a.items.splice(index,1);
   giveItem(a,combined);gray.afterCraft(a);flushOverflow(a);
  }else if(cmd==='forge'){
-  if(!a.augmentIds?.includes('P19'))throw Error('초월의 대장간 인퓨전이 필요해.');
-  if((a.purpleForgeCount||0)>=2)throw Error('초월 장비는 게임당 최대 2개까지 제작할 수 있어.');
+  if(!a.augmentIds?.includes('P19'))throw Error('초월의 대장간 인퓨전이 필요합니다.');
+  if((a.purpleForgeCount||0)>=2)throw Error('초월 장비는 게임당 최대 2개까지 제작할 수 있습니다.');
   const i=Number(body.index),j=Number(body.otherIndex),kind=['공격','주문','수호'].includes(body.kind)?body.kind:'공격';
   if(!Number.isInteger(i)||!Number.isInteger(j)||i===j||i<0||j<0||i>=a.items.length||j>=a.items.length)throw Error('대장간 재료 위치 오류');
-  const first=a.items[i],second=a.items[j];if(items.all[first]?.basic||items.all[second]?.basic||!items.all[first]||!items.all[second]||first.startsWith('초월:')||second.startsWith('초월:'))throw Error('완성 아이템 2개가 필요해.');
+  const first=a.items[i],second=a.items[j];if(items.all[first]?.basic||items.all[second]?.basic||!items.all[first]||!items.all[second]||first.startsWith('초월:')||second.startsWith('초월:'))throw Error('완성 아이템 2개가 필요합니다.');
   const made='초월:'+kind;
   for(const index of [i,j].sort((x,y)=>y-x))a.items.splice(index,1);
   giveItem(a,made);a.purpleForgeCount++;flushOverflow(a);
@@ -276,9 +276,9 @@ function action(a,cmd,body={}){
   a.soldierItems[key]=name;a.items.splice(i,1);flushOverflow(a);
  }else if(cmd==='equip'){
   const u=locate(),i=Number(body.index),name=a.items[i];
-  if(!Number.isInteger(i)||!isValidItem(name))throw Error('장비가 없어');
+  if(!Number.isInteger(i)||!isValidItem(name))throw Error('장비가 없습니다');
   if(items.bloodInfo?.(name)&&u.characterId!=='justina')throw Error('혈색반월은 유스티나 전용');
-  if(a.augmentIds?.includes('P01')&&u.location==='board'&&a.owned.filter(o=>o.location==='board').indexOf(u)>=3)throw Error('네 번째 실험체는 장비를 착용할 수 없어.');
+  if(a.augmentIds?.includes('P01')&&u.location==='board'&&a.owned.filter(o=>o.location==='board').indexOf(u)>=3)throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
   const eq=u.items, blood=eq.findIndex(n=>items.bloodInfo?.(n));
   if(blood>=0){
    const absorb=items.craft(eq[blood],name);

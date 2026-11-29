@@ -12,14 +12,14 @@ function open(){
  return {nextId:1,listings:[],ready:{},lastTrade:null,revision:1};
 }
 function getListing(market,id){
- if(!Number.isSafeInteger(id)||id<1)throw Error('매물 번호가 올바르지 않아.');
+ if(!Number.isSafeInteger(id)||id<1)throw Error('매물 번호가 올바르지 않습니다.');
  const listing=market.listings.find(x=>x.id===id);
- if(!listing||listing.status!=='active')throw Error('이미 거래가 끝난 매물이야.');
+ if(!listing||listing.status!=='active')throw Error('이미 거래가 끝난 매물입니다.');
  return listing;
 }
 function priceOf(input){
  // No arbitrary game-price cap. JS safe integers are required to avoid rounding/transferring phantom credits.
- if(typeof input!=='number'||!Number.isSafeInteger(input)||input<1)throw Error('가격은 1 이상의 정확한 정수 크레딧이어야 해.');
+ if(typeof input!=='number'||!Number.isSafeInteger(input)||input<1)throw Error('가격은 1 이상의 정확한 정수 크레딧이어야 합니다.');
  return input;
 }
 function publicView(market){
@@ -33,18 +33,18 @@ function publicView(market){
   }))};
 }
 function takeUnit(assets,uid){
- if(!Number.isSafeInteger(uid)||uid<1)throw Error('실험체 번호가 올바르지 않아.');
+ if(!Number.isSafeInteger(uid)||uid<1)throw Error('실험체 번호가 올바르지 않습니다.');
  const i=assets.owned.findIndex(o=>o.uid===uid);
- if(i<0)throw Error('이 실험체를 소유하고 있지 않아.');
+ if(i<0)throw Error('이 실험체를 소유하고 있지 않습니다.');
  const unit=assets.owned[i];
- if(!byId.has(unit.characterId)||![1,2,3].includes(unit.star)||unit.items.some(x=>!items.all[x]))throw Error('거래할 수 없는 실험체야.');
+ if(!byId.has(unit.characterId)||![1,2,3].includes(unit.star)||unit.items.some(x=>!items.all[x]))throw Error('거래할 수 없는 실험체입니다.');
  assets.owned.splice(i,1);
  return structuredClone(unit);
 }
 function takeItem(assets,index){
- if(!Number.isSafeInteger(index)||index<0||index>=assets.items.length)throw Error('아이템 위치가 잘못됐어.');
+ if(!Number.isSafeInteger(index)||index<0||index>=assets.items.length)throw Error('아이템 위치가 잘못되었습니다.');
  const item=assets.items[index];
- if(!items.all[item])throw Error('거래할 수 없는 아이템이야.');
+ if(!items.all[item])throw Error('거래할 수 없는 아이템입니다.');
  assets.items.splice(index,1);
  // Already-owned overflow automatically becomes available, without copying the listed item.
  while(assets.items.length<12&&assets.overflowItems.length)assets.items.push(assets.overflowItems.shift());
@@ -97,9 +97,9 @@ function allReady(room){
 }
 function act(room,actor,cmd,data={}){
  const g=room.game,m=g?.market;
- if(!g||g.phase!=='special'||g.specialType!=='shop'||!m||m.closed)throw Error('거래 상점 시간이 아니야.');
- if(Date.now()>=Math.min(g.endsAt,g.earlyEndsAt||Infinity))throw Error('거래 시간이 끝났어.');
- if(!(g.hp[actor.slot]>0)||!actor.assets)throw Error('탈락자는 거래할 수 없어.');
+ if(!g||g.phase!=='special'||g.specialType!=='shop'||!m||m.closed)throw Error('거래 상점 시간이 아닙니다.');
+ if(Date.now()>=Math.min(g.endsAt,g.earlyEndsAt||Infinity))throw Error('거래 시간이 종료되었습니다.');
+ if(!(g.hp[actor.slot]>0)||!actor.assets)throw Error('탈락자는 거래할 수 없습니다.');
  if(cmd==='ready'){
   m.ready[actor.slot]=!!data.ready;
   m.revision++;
@@ -107,8 +107,8 @@ function act(room,actor,cmd,data={}){
  }
  if(cmd==='list'){
   const price=priceOf(data.price);
-  if(m.listings.filter(l=>l.status==='active').length>=256)throw Error('동시 거래 매물 수 한도에 도달했어.');
-  if(!['unit','item'].includes(data.kind))throw Error('매물 종류가 올바르지 않아.');
+  if(m.listings.filter(l=>l.status==='active').length>=256)throw Error('동시 거래 매물 수 한도에 도달했습니다.');
+  if(!['unit','item'].includes(data.kind))throw Error('매물 종류가 올바르지 않습니다.');
   const next=structuredClone(actor.assets);
   const obj=data.kind==='unit'?{unit:takeUnit(next,data.uid)}:{item:takeItem(next,data.index)};
   const listing={id:m.nextId++,sellerSlot:actor.slot,kind:data.kind,price,status:'active',...obj};
@@ -118,16 +118,16 @@ function act(room,actor,cmd,data={}){
  }
  if(cmd==='cancel'){
   const l=getListing(m,Number(data.listingId));
-  if(l.sellerSlot!==actor.slot)throw Error('내 매물만 취소할 수 있어.');
+  if(l.sellerSlot!==actor.slot)throw Error('내 매물만 취소할 수 있습니다.');
   cancelOne(room,l);m.ready={};
   return {canceled:l.id};
  }
  if(cmd==='buy'){
   const l=getListing(m,Number(data.listingId));
-  if(l.sellerSlot===actor.slot)throw Error('자기 매물은 구매할 수 없어.');
+  if(l.sellerSlot===actor.slot)throw Error('자기 매물은 구매할 수 없습니다.');
   const seller=participant(room,l.sellerSlot);
-  if(!seller?.assets||!(g.hp[seller.slot]>0))throw Error('판매자가 더 이상 거래에 참여하지 않아.');
-  if(actor.assets.credits<l.price)throw Error('크레딧이 부족해.');
+  if(!seller?.assets||!(g.hp[seller.slot]>0))throw Error('판매자가 더 이상 거래에 참여하지 않습니다.');
+  if(actor.assets.credits<l.price)throw Error('크레딧이 부족합니다.');
   // Stage all asset mutations, commit only after both sides have passed validation.
   const buyerAssets=structuredClone(actor.assets),sellerAssets=structuredClone(seller.assets);
   if(l.kind==='item')economy.giveItem(buyerAssets,l.item);
@@ -142,6 +142,6 @@ function act(room,actor,cmd,data={}){
   m.ready={};m.revision++;
   return {bought:l.id,price:l.price};
  }
- throw Error('알 수 없는 거래 명령이야.');
+ throw Error('알 수 없는 거래 명령입니다.');
 }
 module.exports={open,act,publicView,close,cancelSeller,allReady,restore};

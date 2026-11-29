@@ -88,9 +88,9 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <span class="eyebrow">AGLAIA // COMBAT LAB</span>
-      <h1>ER AUTO CHESS</h1>
-      <span class="version">L.I.V.E. M11-04R</span>
+      
+      <h1>L.I.V.E.</h1>
+      <span class="version">L.I.V.E. M11-10</span>
     </div>
     <div class="controls">
       <button id="start" class="primary">▶ 전투 시작</button>
@@ -110,7 +110,7 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
     <section class="arena-card">
       <div class="arena-top">
         <div class="battle-state"><b id="status">배치 단계</b><span id="clock">0.0s</span></div>
-        <div class="legend"><i class="a"></i>A TEAM <i class="b"></i>B TEAM</div>
+        <div class="legend"><i class="a"></i>A팀 <i class="b"></i>B팀</div>
       </div>
       <div class="board-shell">
         <div id="board" class="board"></div>
@@ -120,7 +120,7 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
 
     <aside class="dev-rail">
       <details class="panel" open>
-        <summary>DEV / QA CONTROL</summary>
+        <summary>개발·검증 제어</summary>
         <div class="panel-body">
           <label>숙련도 A <input id="masteryA" type="number" min="1" max="20" value="8"></label>
           <label>숙련도 B <input id="masteryB" type="number" min="1" max="20" value="8"></label>
@@ -132,7 +132,7 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
         </div>
       </details>
       <details class="panel" open>
-        <summary>PLAYERS // HP</summary>
+        <summary>참가자 체력</summary>
         <div id="liveHpStandings" class="live-hp-standings" aria-live="polite"><span>플레이어 정보를 기다리는 중…</span></div>
         <div id="log" hidden></div>
       </details>
@@ -140,11 +140,11 @@ body:not(.m611-intro-cleared):not([data-app-mode="test"]):not(.m611-no-intro)::b
   </main>
 
   <section class="meters">
-    <div><h2>A TEAM // DAMAGE</h2><div id="meterA"></div></div>
-    <div><h2>B TEAM // DAMAGE</h2><div id="meterB"></div></div>
+    <div><h2>아군 피해량</h2><div id="meterA"></div></div>
+    <div><h2>상대 피해량</h2><div id="meterB"></div></div>
   </section>
 
-  <footer>38 EXPERIMENT SUBJECTS · SD ASSET SLOTS READY · PENDING SKILLS USE BASIC COMBAT ONLY</footer>
+  
 </div>
 <script src="js/shared/roster.js"></script>
 <script src="js/shared/items.js"></script>
@@ -184,6 +184,7 @@ try {
 <script src="js/client/battle-motion.js"></script>
 <!-- M10-05 improved: user controlled static upscaled card imagery (review) -->
 
+<script src="js/client/m1110-interface.js"></script>
 <script src="js/client/live-intro.js"></script>
 <link rel="stylesheet" href="css/lobby.css" />
 <link rel="stylesheet" href="css/m11-lobby-preview.css" />
@@ -199,6 +200,7 @@ try {
 <script defer src="js/client/m1016-combat-vfx.js"></script>
 <link rel="stylesheet" href="css/vr-hud.css">
 <link rel="stylesheet" href="css/m11-client.css">
+<link rel="stylesheet" href="css/m1110-interface.css">
 <script src="js/client/m1109-client.js"></script>
 <script>
 /* Restored M6-07 development QA shortcut; respects authentication for game mode. */

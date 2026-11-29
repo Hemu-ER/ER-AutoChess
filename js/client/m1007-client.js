@@ -63,7 +63,7 @@
  root.LIVEM1007={polite,summary,terms};
  // DOM text only: preserve internal IDs, player chat, numeric game state and skill names.
  const SCOPE='body[data-app-mode=game],#gameBottomDock,#roundModePanel,#currentSynergyPanel,#liveItemsPanel,#liveAugmentPanel,#liveCodex,#m907PurpleStrategy,#unitInspector,#liveAuctionPanel,#liveSelectionPanel,.m901-owned-augments';
- const SKIP='script,style,input,textarea,[contenteditable],.live-chat-message,.chat-message';
+ const SKIP='script,style,input,textarea,[contenteditable],.live-chat-message,.chat-message,#liveMessages,#liveTeamMessages,#idDisplayName,#liveAccount,#liveMemberList';
  const normalizeNode=node=>{
   if(node.nodeType===3){const el=node.parentElement;if(!el||el.closest(SKIP)||!el.closest(SCOPE))return;const text=node.nodeValue,updated=terms(text);if(updated!==text)node.nodeValue=updated;return;}
   if(node.nodeType!==1||node.matches(SKIP))return;
@@ -99,7 +99,7 @@
   if(key===lastChoiceKey)return;
   lastChoiceKey=key;
   const opts=(root.ERRoster?.roster||[]).filter(r=>!r.pveOnly&&r.cost===2);
-  panel.innerHTML=`<small>AUCTION RESEARCH REWARD</small><h3>2코스트 실험체를 선택해 주세요.</h3><p>원하는 실험체 1명을 ★1로 지급합니다. 상점의 실험체 재고를 소모하지 않습니다.</p><div class="m1007-choice-list">${opts.map(r=>`<button type="button" data-choice-unit="${esc(r.id)}">${esc(r.name)} · ${esc(r.role)}</button>`).join('')}</div><footer><span id="m1007ChoiceStatus" role="status">낙찰 보상은 선택 후 지급됩니다.</span><button type="button" data-choice-later>나중에 선택</button></footer>`;
+  panel.innerHTML=`<h3>2코스트 실험체를 선택해 주세요.</h3><p>원하는 실험체 1명을 ★1로 지급합니다. 상점의 실험체 재고를 소모하지 않습니다.</p><div class="m1007-choice-list">${opts.map(r=>`<button type="button" data-choice-unit="${esc(r.id)}">${esc(r.name)} · ${esc(r.role)}</button>`).join('')}</div><footer><span id="m1007ChoiceStatus" role="status">낙찰 보상은 선택 후 지급됩니다.</span><button type="button" data-choice-later>나중에 선택</button></footer>`;
   panel.querySelector('[data-choice-later]').onclick=()=>{closedChoiceKey=key;panel.hidden=true};
   panel.querySelectorAll('[data-choice-unit]').forEach(btn=>btn.addEventListener('click',async()=>{
    if(pendingPromise)return;pendingPromise=true;panel.querySelectorAll('button').forEach(b=>b.disabled=true);

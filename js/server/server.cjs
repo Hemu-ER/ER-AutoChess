@@ -25,7 +25,7 @@ const FARM_LINEUPS={
 // 1-cost and 2-cost subjects are distinct categories. These are first-draw weights.
 const SUPPLY_ODDS=Object.freeze([['complete',5],['credits',30],['exp',20],['unit1',25],['unit2',20]]);
 const SUPPLY_UNITS={1:supplyRoster.filter(r=>!r.pveOnly&&r.cost===1).map(r=>r.id),2:supplyRoster.filter(r=>!r.pveOnly&&r.cost===2).map(r=>r.id)};
-if(!SUPPLY_UNITS[1].length||!SUPPLY_UNITS[2].length)throw Error('보급용 1·2코스트 실험체 풀이 비어 있어.');
+if(!SUPPLY_UNITS[1].length||!SUPPLY_UNITS[2].length)throw Error('보급용 1·2코스트 실험체 풀이 비어 있습니다.');
 function drawSupplyReward(kind){
  if(!kind){const total=SUPPLY_ODDS.reduce((n,[,weight])=>n+weight,0);let roll=crypto.randomInt(total);for(const [name,weight] of SUPPLY_ODDS){if(roll<weight){kind=name;break}roll-=weight}}
  if(kind==='credits'||kind==='exp')return {type:kind,value:crypto.randomInt(7,11)};
@@ -191,33 +191,33 @@ const getPlayer=(req,body)=>{const token=String(req.headers['x-live-token']||bod
 const readBody=req=>new Promise((resolve,reject)=>{let size=0,buf='';req.on('data',c=>{size+=c.length;if(size>16384){reject(new Error('요청 크기 초과'));req.destroy();return}buf+=c});req.on('end',()=>{try{resolve(JSON.parse(buf||'{}'))}catch{reject(new Error('잘못된 JSON'))}});req.on('error',reject)});
 async function handleAction(req,res,body){const url=new URL(req.url,'http://localhost');if(url.pathname==='/api/register' || url.pathname==='/api/login'){
 const username = String(body.username||'').trim().toLowerCase(), password=String(body.password||'');
-if(!/^[a-z0-9_]{3,20}$/.test(username) || password.length<8 || password.length>128)return reply(res,400,{error:'아이디는 영문·숫자·_ 3~20자, 비밀번호는 8~128자로 입력해.'});
+if(!/^[a-z0-9_]{3,20}$/.test(username) || password.length<8 || password.length>128)return reply(res,400,{error:'아이디는 영문·숫자·_ 3~20자, 비밀번호는 8~128자로 입력하십시오.'});
 if(!authGuard(req,username,url.pathname==='/api/register'))return reply(res,429,{error:'요청이 많습니다. 1분 후 다시 시도해 주세요.'});
 if(url.pathname==='/api/register'){
- const nickname=validNickname(body.nickname);if(!nickname)return reply(res,400,{error:'닉네임은 2~16자로 입력해.'});
- if(accounts[username]){authFailure(req,username,true);return reply(res,409,{error:'이미 사용 중인 아이디야.'});}
+ const nickname=validNickname(body.nickname);if(!nickname)return reply(res,400,{error:'닉네임은 2~16자로 입력하십시오.'});
+ if(accounts[username]){authFailure(req,username,true);return reply(res,409,{error:'이미 사용 중인 아이디입니다.'});}
  const salt=crypto.randomBytes(16).toString('hex');accounts[username]={salt,hash:passwordHash(password,salt),nickname};await saveAccounts();authSuccess(username);
-}else{const acc=accounts[username];if(!acc){authFailure(req,username);return reply(res,401,{error:'아이디 또는 비밀번호를 확인해.'});}const expected=Buffer.from(acc.hash,'hex'),actual=Buffer.from(passwordHash(password,acc.salt),'hex');if(expected.length!==actual.length||!crypto.timingSafeEqual(expected,actual)){authFailure(req,username);return reply(res,401,{error:'아이디 또는 비밀번호를 확인해.'});}authSuccess(username);}
+}else{const acc=accounts[username];if(!acc){authFailure(req,username);return reply(res,401,{error:'아이디 또는 비밀번호를 확인하십시오.'});}const expected=Buffer.from(acc.hash,'hex'),actual=Buffer.from(passwordHash(password,acc.salt),'hex');if(expected.length!==actual.length||!crypto.timingSafeEqual(expected,actual)){authFailure(req,username);return reply(res,401,{error:'아이디 또는 비밀번호를 확인하십시오.'});}authSuccess(username);}
 const session=id();sessions.set(session,username);return reply(res,200,{session,username,nickname:nickOf(username),profile:researcherView(username)});
 }
-if(url.pathname==='/api/me'){const username=authAccount(req,body);return username?reply(res,200,{username,nickname:nickOf(username),profile:researcherView(username)}):reply(res,401,{error:'로그인이 필요해.'})}
+if(url.pathname==='/api/me'){const username=authAccount(req,body);return username?reply(res,200,{username,nickname:nickOf(username),profile:researcherView(username)}):reply(res,401,{error:'로그인이 필요합니다.'})}
 if(url.pathname==='/api/profile'||url.pathname==='/api/profile-finish'){
- const username=authAccount(req,body);if(!username||!accounts[username])return reply(res,401,{error:'로그인이 필요해.'});
+ const username=authAccount(req,body);if(!username||!accounts[username])return reply(res,401,{error:'로그인이 필요합니다.'});
  if(url.pathname==='/api/profile-finish'){
-  if(!RESEARCH_FINISHES.includes(body.finish))return reply(res,400,{error:'사용할 수 없는 인증체 재질이야.'});
+  if(!RESEARCH_FINISHES.includes(body.finish))return reply(res,400,{error:'사용할 수 없는 인증체 재질입니다.'});
   const data=researcherData(username);if(body.migrate!==true||!RESEARCH_FINISHES.includes(data.finish)){data.finish=body.finish;await saveAccounts();for(const r of rooms.values())if([...r.players.values()].some(p=>p.username===username))broadcast(r);}
  }
  return reply(res,200,{profile:researcherView(username)});
 }
  if(url.pathname==='/api/rejoin'){
   const username=authAccount(req,body);
-  if(!username)return reply(res,401,{error:'로그인이 필요해.'});
+  if(!username)return reply(res,401,{error:'로그인이 필요합니다.'});
   const matches=[...rooms.values()].filter(r=>!r.started||r.game?.phase!=='finished').sort((a,b)=>Number(b.started)-Number(a.started));
   const found=matches.flatMap(r=>[...r.players.values()].filter(p=>p.username===username&&(!r.started||r.game.hp[p.slot]>0)).map(p=>({r,p})))[0];
-  if(!found)return reply(res,404,{error:'복귀할 참가 중인 방이 없어.'});
+  if(!found)return reply(res,404,{error:'복귀할 참가 중인 방이 없습니다.'});
   return reply(res,200,{token:found.p.token,playerId:found.p.id,room:playerView(found.r,found.p)});
  }
-if(url.pathname==='/api/nickname'){const username=authAccount(req,body);if(!username)return reply(res,401,{error:'로그인이 필요해.'});const nickname=validNickname(body.nickname);if(!nickname)return reply(res,400,{error:'닉네임은 2~16자로 입력해.'});accounts[username].nickname=nickname;await saveAccounts();for(const r of rooms.values()){let modified=false;for(const p of r.players.values())if(p.username===username){p.name=nickname;modified=true}if(modified)broadcast(r)}return reply(res,200,{nickname})}
+if(url.pathname==='/api/nickname'){const username=authAccount(req,body);if(!username)return reply(res,401,{error:'로그인이 필요합니다.'});const nickname=validNickname(body.nickname);if(!nickname)return reply(res,400,{error:'닉네임은 2~16자로 입력하십시오.'});accounts[username].nickname=nickname;await saveAccounts();for(const r of rooms.values()){let modified=false;for(const p of r.players.values())if(p.username===username){p.name=nickname;modified=true}if(modified)broadcast(r)}return reply(res,200,{nickname})}
 if(url.pathname==='/api/rooms'){
   const username=authAccount(req,body);if(!username)return reply(res,401,{error:'로그인이 필요합니다.'});
   const list=[...rooms.values()].filter(r=>!r.started&&r.players.size<r.maxPlayers)
@@ -255,7 +255,7 @@ if(url.pathname==='/api/join'){
  }
  return join(r,res,username);
 }
-const auth=getPlayer(req,body);if(!auth)return reply(res,401,{error:'인증되지 않은 참가자야.'});const {r,p}=auth;
+const auth=getPlayer(req,body);if(!auth)return reply(res,401,{error:'인증되지 않은 참가자입니다.'});const {r,p}=auth;
 if(url.pathname==='/api/leave'){removePlayer(p);return reply(res,200,{ok:true})}
 if(url.pathname==='/api/bot-add'){
  if(r.started)return reply(res,409,{error:'경기가 시작된 뒤에는 봇을 추가할 수 없습니다.'});
@@ -272,55 +272,55 @@ if(url.pathname==='/api/bot-remove'){
  const target=r.players.get(String(body.botId||''));if(!target?.isBot)return reply(res,404,{error:'제거할 봇이 없습니다.'});
  removePlayer(target);return reply(res,200,{ok:true});
 }
-if(url.pathname==='/api/ready'){if(r.started)return reply(res,409,{error:'이미 게임이 시작됐어.'});p.ready=!!body.ready;broadcast(r);return reply(res,200,{ok:true})}
+if(url.pathname==='/api/ready'){if(r.started)return reply(res,409,{error:'이미 게임이 시작되었습니다.'});p.ready=!!body.ready;broadcast(r);return reply(res,200,{ok:true})}
 if(url.pathname==='/api/purple-config'){
- const g=r.game;if(!g||g.phase!=='prep'||g.hp[p.slot]<=0||!p.assets)return reply(res,409,{error:'준비 단계에서만 보라 인퓨전을 설정할 수 있어.'});
+ const g=r.game;if(!g||g.phase!=='prep'||g.hp[p.slot]<=0||!p.assets)return reply(res,409,{error:'준비 단계에서만 보라 인퓨전을 설정할 수 있습니다.'});
  const kind=String(body.kind||''),v=body.value,ids=p.augments||[],allowed={affiliation:'P08',transcendId:'P02',item:'P03',tiles:'P25',baitId:'P43',tactic:'P41',target:'P14'};
- if(!allowed[kind]||!ids.includes(allowed[kind]))return reply(res,403,{error:'소유하지 않은 보라 인퓨전 설정이야.'});
+ if(!allowed[kind]||!ids.includes(allowed[kind]))return reply(res,403,{error:'소유하지 않은 보라 인퓨전 설정입니다.'});
  const board=(p.assets.owned||[]).filter(o=>o.location==='board');
- if(['transcendId','baitId'].includes(kind)&&!board.some(o=>`A:${o.characterId}:${o.uid}`===v||String(o.uid)===String(v)))return reply(res,400,{error:'배치된 실험체를 선택해.'});
- if(kind==='affiliation'&&!supplyRoster.some(q=>q.affiliations?.includes(v)))return reply(res,400,{error:'알 수 없는 소속이야.'});
- if(kind==='target'&&!supplyRoster.some(q=>q.id===v&&!q.pveOnly))return reply(res,400,{error:'목표 실험체가 존재하지 않아.'});
- if(kind==='tactic'&&!['rush','shield','long'].includes(v))return reply(res,400,{error:'선택할 수 없는 지령이야.'});
- if(kind==='tiles'&&(!Array.isArray(v)||v.length!==2||v.some(a=>!Array.isArray(a)||a.length!==2||!a.every(n=>Number.isInteger(n)&&n>=0&&n<3))))return reply(res,400,{error:'강화칸은 정확히 2개 선택해야 해.'});
- if(kind==='item'&&!board.some(o=>(o.items||[]).includes(v)))return reply(res,400,{error:'해당 완성 장비가 없어.'});
+ if(['transcendId','baitId'].includes(kind)&&!board.some(o=>`A:${o.characterId}:${o.uid}`===v||String(o.uid)===String(v)))return reply(res,400,{error:'배치된 실험체를 선택하십시오.'});
+ if(kind==='affiliation'&&!supplyRoster.some(q=>q.affiliations?.includes(v)))return reply(res,400,{error:'알 수 없는 소속입니다.'});
+ if(kind==='target'&&!supplyRoster.some(q=>q.id===v&&!q.pveOnly))return reply(res,400,{error:'목표 실험체가 존재하지 않습니다.'});
+ if(kind==='tactic'&&!['rush','shield','long'].includes(v))return reply(res,400,{error:'선택할 수 없는 지령입니다.'});
+ if(kind==='tiles'&&(!Array.isArray(v)||v.length!==2||v.some(a=>!Array.isArray(a)||a.length!==2||!a.every(n=>Number.isInteger(n)&&n>=0&&n<3))))return reply(res,400,{error:'강화칸은 정확히 2개 선택해야 합니다.'});
+ if(kind==='item'&&!board.some(o=>(o.items||[]).includes(v)))return reply(res,400,{error:'해당 완성 장비가 없습니다.'});
  p.purpleChoice??={};p.purpleChoice[kind]=v;if(kind==='target')p.assets.purpleTarget=v;
  p.roundReady=false;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true});
 }
-if(url.pathname==='/api/round-ready'){if(!r.game||r.game.phase!=='prep'||r.game.hp[p.slot]<=0)return reply(res,409,{error:'준비 단계가 아니야.'});if(body.ready&&r.game.augment&&!r.game.augment.picks[p.slot])return reply(res,409,{error:'인퓨전을 선택한 뒤 준비 완료할 수 있습니다.'});p.roundReady=!!body.ready;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
+if(url.pathname==='/api/round-ready'){if(!r.game||r.game.phase!=='prep'||r.game.hp[p.slot]<=0)return reply(res,409,{error:'준비 단계가 아닙니다.'});if(body.ready&&r.game.augment&&!r.game.augment.picks[p.slot])return reply(res,409,{error:'인퓨전을 선택한 뒤 준비 완료할 수 있습니다.'});p.roundReady=!!body.ready;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
  if(url.pathname==='/api/intro-complete'){
   const g=r.game;
-  if(!g||g.phase!=='intro'||g.round!==Number(body.round)||g.hp[p.slot]<=0)return reply(res,409,{error:'라운드 연출 단계가 아니야.'});
+  if(!g||g.phase!=='intro'||g.round!==Number(body.round)||g.hp[p.slot]<=0)return reply(res,409,{error:'라운드 연출 단계가 아닙니다.'});
   g.introReady??={};g.introReady[p.slot]=true;
   if(living(r).every(x=>g.introReady[x.slot]))g.earlyEndsAt=Math.max(Date.now()+100,g.introStartedAt+1850);
   broadcast(r);return reply(res,200,{ok:true});
  }
 if(url.pathname==='/api/supply-pick'){
- if(!r.game||r.game.round!==5||!['supply','result'].includes(r.game.phase))return reply(res,409,{error:'보급 선택 시간이 아니야.'});
+ if(!r.game||r.game.round!==5||!['supply','result'].includes(r.game.phase))return reply(res,409,{error:'보급 선택 시간이 아닙니다.'});
  const slot=p.slot, choice=Number(body.choice), options=r.game.supplyOptions?.[slot];
-  if(r.game.hp[slot]<=0)return reply(res,409,{error:'탈락자는 선택할 수 없어.'});
- if(r.game.supplyResolved?.[slot])return reply(res,409,{error:'보상을 이미 선택했어.'});
+  if(r.game.hp[slot]<=0)return reply(res,409,{error:'탈락자는 선택할 수 없습니다.'});
+ if(r.game.supplyResolved?.[slot])return reply(res,409,{error:'보상을 이미 선택했습니다.'});
  if(!options||!Number.isInteger(choice)||choice<0||choice>=3)return reply(res,400,{error:'잘못된 보상 선택'});
  r.game.supplyResolved[slot]=options[choice];if(p.assets){economy.grant(p.assets,options[choice],`r${r.game.round}:supply:${slot}`);p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;}refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true});
 }
 if(url.pathname==='/api/boss-done'){
  const g=r.game,entry=g?.boss?.results[p.slot];
- if(!g||g.kind!=='boss'||g.phase!=='combat'||!entry||g.hp[p.slot]<=0)return reply(res,409,{error:'보스 전투 단계가 아니야.'});
- if(Number(body.round)!==g.round)return reply(res,409,{error:'지난 라운드 완료 요청이야.'});
- if(Date.now()-g.combatStartedAt<Math.min(60,entry.time)*1000-250)return reply(res,409,{error:'보스 전투가 아직 끝나지 않았어.'});
+ if(!g||g.kind!=='boss'||g.phase!=='combat'||!entry||g.hp[p.slot]<=0)return reply(res,409,{error:'보스 전투 단계가 아닙니다.'});
+ if(Number(body.round)!==g.round)return reply(res,409,{error:'지난 라운드 완료 요청입니다.'});
+ if(Date.now()-g.combatStartedAt<Math.min(60,entry.time)*1000-250)return reply(res,409,{error:'보스 전투가 아직 종료되지 않았습니다.'});
  p.farmDone=true;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true});
 }
-if(url.pathname==='/api/farm-done'){if(!r.game||r.game.kind!=='farm'||r.game.phase!=='combat'||!r.game.pve||r.game.hp[p.slot]<=0)return reply(res,409,{error:'파밍 단계가 아니야.'});if(Number(body.round)!==r.game.round)return reply(res,409,{error:'지난 라운드 보고야.'});const farm=r.game.farmResults?.[p.slot];const expected=farm?.time;const elapsed=Date.now()-r.game.combatStartedAt;if(elapsed<1000||farm?.won!==false&&Number.isFinite(expected)&&elapsed<Math.min(60,expected)*1000-250)return reply(res,409,{error:'파밍 전투가 아직 끝나지 않았어.'});p.farmDone=true;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
-if(url.pathname==='/api/start'){if(p.id!==r.hostPlayerId)return reply(res,403,{error:'방장만 시작할 수 있어.'});if(r.started)return reply(res,409,{error:'이미 시작했어.'});if(r.players.size<2||!([...r.players.values()].every(x=>x.ready&&x.connected)))return reply(res,409,{error:'최소 2명 접속 및 전원 준비가 필요해.'});r.started=true;r.researchParticipants=[...r.players.values()].filter(p=>!p.isBot).map(p=>({username:p.username,slot:p.slot}));r.researchPlayerCount=r.players.size;for(const member of r.players.values()){member.assets=economy.makeInitial();member.team=economy.ownTeam(member.assets);member.mastery=member.assets.level;member.augments=[];member.assets.augmentIds=[];member.purpleChoice={};member.purpleLosses=0;}for(const member of r.players.values())member.progress={exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};r.game={round:1,kind:'farm',phase:'prep',endsAt:Date.now()+60000,hp:Array.from({length:r.maxPlayers},(_,i)=>[...r.players.values()].some(p=>p.slot===i)?100:0),schedule:createSchedule(),byeCounts:{},previousByeSlot:null,lastOpponents:{},version:1,seed:0,battle:null,pairs:[],earlyEndsAt:null};r.game.augment=augment.open(living(r),1);for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}broadcast(r);return reply(res,200,{ok:true})}
+if(url.pathname==='/api/farm-done'){if(!r.game||r.game.kind!=='farm'||r.game.phase!=='combat'||!r.game.pve||r.game.hp[p.slot]<=0)return reply(res,409,{error:'파밍 단계가 아닙니다.'});if(Number(body.round)!==r.game.round)return reply(res,409,{error:'지난 라운드 보고입니다.'});const farm=r.game.farmResults?.[p.slot];const expected=farm?.time;const elapsed=Date.now()-r.game.combatStartedAt;if(elapsed<1000||farm?.won!==false&&Number.isFinite(expected)&&elapsed<Math.min(60,expected)*1000-250)return reply(res,409,{error:'파밍 전투가 아직 종료되지 않았습니다.'});p.farmDone=true;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
+if(url.pathname==='/api/start'){if(p.id!==r.hostPlayerId)return reply(res,403,{error:'방장만 시작할 수 있습니다.'});if(r.started)return reply(res,409,{error:'이미 시작했습니다.'});if(r.players.size<2||!([...r.players.values()].every(x=>x.ready&&x.connected)))return reply(res,409,{error:'최소 2명 접속 및 전원 준비가 필요합니다.'});r.started=true;r.researchParticipants=[...r.players.values()].filter(p=>!p.isBot).map(p=>({username:p.username,slot:p.slot}));r.researchPlayerCount=r.players.size;for(const member of r.players.values()){member.assets=economy.makeInitial();member.team=economy.ownTeam(member.assets);member.mastery=member.assets.level;member.augments=[];member.assets.augmentIds=[];member.purpleChoice={};member.purpleLosses=0;}for(const member of r.players.values())member.progress={exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};r.game={round:1,kind:'farm',phase:'prep',endsAt:Date.now()+60000,hp:Array.from({length:r.maxPlayers},(_,i)=>[...r.players.values()].some(p=>p.slot===i)?100:0),schedule:createSchedule(),byeCounts:{},previousByeSlot:null,lastOpponents:{},version:1,seed:0,battle:null,pairs:[],earlyEndsAt:null};r.game.augment=augment.open(living(r),1);for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}broadcast(r);return reply(res,200,{ok:true})}
 if(url.pathname==='/api/augment-assets-ready'){
- const g=r.game;if(!g||!['prep','augment-sync'].includes(g.phase)||!g.augment||Number(body.round)!==g.round||g.hp[p.slot]<=0||!g.augment.picks[p.slot])return reply(res,409,{error:'증강 다운로드 확인 단계가 아니야.'});
+ const g=r.game;if(!g||!['prep','augment-sync'].includes(g.phase)||!g.augment||Number(body.round)!==g.round||g.hp[p.slot]<=0||!g.augment.picks[p.slot])return reply(res,409,{error:'증강 다운로드 확인 단계가 아닙니다.'});
  g.augment.downloads[p.slot]=true;g.augment.revision++;
  if(g.phase==='augment-sync'&&augment.allDownloaded(g.augment,living(r)))g.earlyEndsAt=Date.now()+350;
  g.version++;broadcast(r);return reply(res,200,{ok:true,readyCount:Object.values(g.augment.downloads).filter(Boolean).length});
 }
 if(url.pathname==='/api/augment-reroll'||url.pathname==='/api/augment-pick'){
  const g=r.game;
- if(!g||!['prep','augment'].includes(g.phase)||!g.augment||g.hp[p.slot]<=0||g.round!==Number(body.round)||Date.now()>=g.endsAt||g.earlyEndsAt&&Date.now()>=g.earlyEndsAt)return reply(res,409,{error:'인퓨전 선택 시간이 아니야.'});
+ if(!g||!['prep','augment'].includes(g.phase)||!g.augment||g.hp[p.slot]<=0||g.round!==Number(body.round)||Date.now()>=g.endsAt||g.earlyEndsAt&&Date.now()>=g.earlyEndsAt)return reply(res,409,{error:'인퓨전 선택 시간이 아닙니다.'});
  try{
   const result=url.pathname==='/api/augment-reroll'?augment.reroll(g.augment,p,body.choice):augment.pick(g.augment,p,body.choice);
   if(url.pathname==='/api/augment-pick'&&p.assets)p.assets.infusionIds=[...(p.augments||[])];
@@ -330,12 +330,12 @@ if(url.pathname==='/api/augment-reroll'||url.pathname==='/api/augment-pick'){
   g.version++;broadcast(r);return reply(res,200,{ok:true,result});
  }catch(e){return reply(res,409,{error:e.message})}
 }
-if(url.pathname==='/api/chat'){const text=String(body.text||'').trim().slice(0,240);if(!text)return reply(res,400,{error:'빈 메시지'});const now=Date.now();if(now-(p.lastChat||0)<350)return reply(res,429,{error:'채팅을 너무 빠르게 보냈어.'});p.lastChat=now;r.messages.push({id:id(),playerId:p.id,name:p.name,text,at:now});r.messages=r.messages.slice(-60);broadcast(r);return reply(res,200,{ok:true})}
+if(url.pathname==='/api/chat'){const text=String(body.text||'').trim().slice(0,240);if(!text)return reply(res,400,{error:'빈 메시지'});const now=Date.now();if(now-(p.lastChat||0)<350)return reply(res,429,{error:'채팅을 너무 빠르게 보냈습니다.'});p.lastChat=now;r.messages.push({id:id(),playerId:p.id,name:p.name,text,at:now});r.messages=r.messages.slice(-60);broadcast(r);return reply(res,200,{ok:true})}
 if(url.pathname==='/api/selection-pick'){
- const g=r.game,sel=g?.selection;if(g?.phase!=='special'||g.specialType!=='selection'||!sel)return reply(res,409,{error:'선점 진행 중이 아니야.'});
+ const g=r.game,sel=g?.selection;if(g?.phase!=='special'||g.specialType!=='selection'||!sel)return reply(res,409,{error:'선점 진행 중이 아닙니다.'});
  const wave=sel.order.slice(sel.wave,sel.wave+1);
- if(!wave.includes(p.slot)||g.hp[p.slot]<=0||sel.resolved[p.slot])return reply(res,409,{error:'현재 선점 차례가 아니야.'});
- const choice=Number(body.choice),candidate=sel.candidates[choice];if(!Number.isInteger(choice)||!candidate||candidate.claimedBy!==null)return reply(res,409,{error:'이미 선택됐거나 존재하지 않는 후보야.'});
+ if(!wave.includes(p.slot)||g.hp[p.slot]<=0||sel.resolved[p.slot])return reply(res,409,{error:'현재 선점 차례가 아닙니다.'});
+ const choice=Number(body.choice),candidate=sel.candidates[choice];if(!Number.isInteger(choice)||!candidate||candidate.claimedBy!==null)return reply(res,409,{error:'이미 선택됐거나 존재하지 않는 후보입니다.'});
  candidate.claimedBy=p.slot;sel.resolved[p.slot]={characterId:candidate.characterId,star:1,item:candidate.item};if(p.assets){economy.grant(p.assets,{type:'selection',...sel.resolved[p.slot]},`r${g.round}:selection:${p.slot}`);p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;}
  if(wave.every(slot=>!!sel.resolved[slot]))g.endsAt=Date.now();broadcast(r);return reply(res,200,{ok:true});
  }
@@ -345,7 +345,7 @@ if(url.pathname==='/api/selection-pick'){
  catch(e){return reply(res,409,{error:e.message});}
 }
 if(url.pathname==='/api/auction'){
-  const g=r.game;if(!g||g.phase!=='special'||g.specialType!=='auction'||!g.auction)return reply(res,409,{error:'경매가 진행 중이지 않아.'});
+  const g=r.game;if(!g||g.phase!=='special'||g.specialType!=='auction'||!g.auction)return reply(res,409,{error:'경매가 진행 중이지 않습니다.'});
   try{const bid=auction.bid(r,p,body.amount);g.endsAt=g.auction.endsAt;g.version++;broadcast(r);return reply(res,200,{ok:true,...bid})}
   catch(e){return reply(res,409,{error:e.message})}
  }
@@ -360,18 +360,18 @@ if(url.pathname==='/api/auction'){
    r.game.version++;broadcast(r);return reply(res,200,{ok:true,...outcome});
   }catch(e){return reply(res,409,{error:e.message})}
  }
- if(url.pathname==='/api/advance'){return reply(res,403,{error:'라운드 변경은 서버가 관리해.'})}
+ if(url.pathname==='/api/advance'){return reply(res,403,{error:'라운드 변경은 서버가 관리합니다.'})}
 if(url.pathname==='/api/economy'){
-  if(!r.game||r.game.hp[p.slot]<=0||!p.assets)return reply(res,409,{error:'경제 동작을 할 수 없어.'});
+  if(!r.game||r.game.hp[p.slot]<=0||!p.assets)return reply(res,409,{error:'경제 동작을 할 수 없습니다.'});
   const inventoryCombat=r.game.phase==='combat'&&r.game.kind==='pvp'&&!r.game.pve;
-  if(r.game.phase!=='prep'&&!(inventoryCombat&&['craft','sell-item'].includes(body.cmd)))return reply(res,409,{error:'결투 중에는 인벤토리 아이템 합성·판매만 가능해.'});
+  if(r.game.phase!=='prep'&&!(inventoryCombat&&['craft','sell-item'].includes(body.cmd)))return reply(res,409,{error:'결투 중에는 인벤토리 아이템 합성·판매만 가능합니다.'});
   const allowed=['buy','buy-board','reroll','lock','invest','sell-unit','sell-item','craft','forge','equip','equip-soldier','deploy','recall','swap'];
-  if(!allowed.includes(body.cmd))return reply(res,400,{error:'경제 명령이 올바르지 않아.'});
+  if(!allowed.includes(body.cmd))return reply(res,400,{error:'경제 명령이 올바르지 않습니다.'});
   try{p.assets.infusionIds=p.augments||[];economy.action(p.assets,body.cmd,body);p.progress.blueErebosSales=p.assets.blueErebosSales||0;p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;p.roundReady=false;refreshEarlyFinish(r);}catch(e){return reply(res,409,{error:e.message})}
   broadcast(r);return reply(res,200,{ok:true});
  }
  if(url.pathname==='/api/team'&&p.assets){
-  if(!r.game||r.game.phase!=='prep'||r.game.hp[p.slot]<=0)return reply(res,409,{error:'배치 변경은 준비 단계에서만 가능해.'});
+  if(!r.game||r.game.phase!=='prep'||r.game.hp[p.slot]<=0)return reply(res,409,{error:'배치 변경은 준비 단계에서만 가능합니다.'});
   const rows=body.team;
   const boardLimit=p.augments?.includes('P01')?4:3;
   if(!Array.isArray(rows)||rows.length>boardLimit)return reply(res,400,{error:`배치 최대 ${boardLimit}명`});
@@ -380,18 +380,18 @@ if(url.pathname==='/api/economy'){
    const uid=Number(unit.ownedId),mine=p.assets.owned.find(o=>o.uid===uid);
    if(!mine||uidSet.has(uid)||mine.characterId!==unit.characterId||mine.star!==unit.star
     ||JSON.stringify(mine.items)!==JSON.stringify(unit.items)||!Number.isInteger(unit.x)||unit.x<0||unit.x>2
-    ||!Number.isInteger(unit.y)||unit.y<0||unit.y>2||used.has(unit.x+','+unit.y))return reply(res,409,{error:'소유하지 않거나 잘못된 배치야.'});
+    ||!Number.isInteger(unit.y)||unit.y<0||unit.y>2||used.has(unit.x+','+unit.y))return reply(res,409,{error:'소유하지 않거나 잘못된 배치입니다.'});
    uidSet.add(uid);used.add(unit.x+','+unit.y);updates.push({mine,x:unit.x,y:unit.y});
   }
   const prospective=p.assets.owned.filter(o=>uidSet.has(o.uid));
-  if(p.augments?.includes('P01')&&prospective[3]?.items?.length)return reply(res,409,{error:'네 번째 실험체는 장비를 착용할 수 없어.'});
-  if(p.assets.owned.filter(o=>!uidSet.has(o.uid)).length>8)return reply(res,409,{error:'벤치가 가득 찼어.'});
+  if(p.augments?.includes('P01')&&prospective[3]?.items?.length)return reply(res,409,{error:'네 번째 실험체는 장비를 착용할 수 없습니다.'});
+  if(p.assets.owned.filter(o=>!uidSet.has(o.uid)).length>8)return reply(res,409,{error:'벤치가 가득 찼습니다.'});
   for(const o of p.assets.owned){o.location='bench';o.x=null;o.y=null}
   for(const {mine,x,y} of updates){mine.location='board';mine.x=x;mine.y=y}
   economy.reconcileSoldierItems(p.assets);p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;p.roundReady=false;refreshEarlyFinish(r);
   broadcast(r);return reply(res,200,{ok:true});
  }
- if(url.pathname==='/api/team'){const rows=body.team;if(!Array.isArray(rows)||rows.length>3)return reply(res,400,{error:'배치 최대 3명'});const used=new Set();for(const u of rows){if(typeof u.characterId!=='string'||!/^[a-z-]{1,32}$/.test(u.characterId)||!Number.isInteger(u.x)||u.x<0||u.x>2||!Number.isInteger(u.y)||u.y<0||u.y>2||!Number.isInteger(u.star)||u.star<1||u.star>3)return reply(res,400,{error:'잘못된 배치'});const key=`${u.x},${u.y}`;if(used.has(key))return reply(res,400,{error:'중복 배치'});used.add(key);if(u.items!==undefined&&(!Array.isArray(u.items)||u.items.length>3))return reply(res,400,{error:'장비 초과'})}if(r.game&&r.game.phase!=='prep')return reply(res,409,{error:'준비 시간에만 배치 변경 가능'});if(r.game&&r.game.hp[p.slot]<=0)return reply(res,409,{error:'탈락자는 배치할 수 없어.'});p.team=rows.map(({characterId,x,y,star,items})=>({characterId,x,y,star,items:Array.isArray(items)?items.slice(0,3):[]}));p.mastery=Number.isInteger(body.mastery)?Math.min(20,Math.max(1,body.mastery)):1;p.ready=false;if(r.game?.phase==='prep'){p.roundReady=false;refreshEarlyFinish(r)}broadcast(r);return reply(res,200,{ok:true})}
+ if(url.pathname==='/api/team'){const rows=body.team;if(!Array.isArray(rows)||rows.length>3)return reply(res,400,{error:'배치 최대 3명'});const used=new Set();for(const u of rows){if(typeof u.characterId!=='string'||!/^[a-z-]{1,32}$/.test(u.characterId)||!Number.isInteger(u.x)||u.x<0||u.x>2||!Number.isInteger(u.y)||u.y<0||u.y>2||!Number.isInteger(u.star)||u.star<1||u.star>3)return reply(res,400,{error:'잘못된 배치'});const key=`${u.x},${u.y}`;if(used.has(key))return reply(res,400,{error:'중복 배치'});used.add(key);if(u.items!==undefined&&(!Array.isArray(u.items)||u.items.length>3))return reply(res,400,{error:'장비 초과'})}if(r.game&&r.game.phase!=='prep')return reply(res,409,{error:'준비 시간에만 배치 변경 가능'});if(r.game&&r.game.hp[p.slot]<=0)return reply(res,409,{error:'탈락자는 배치할 수 없습니다.'});p.team=rows.map(({characterId,x,y,star,items})=>({characterId,x,y,star,items:Array.isArray(items)?items.slice(0,3):[]}));p.mastery=Number.isInteger(body.mastery)?Math.min(20,Math.max(1,body.mastery)):1;p.ready=false;if(r.game?.phase==='prep'){p.roundReady=false;refreshEarlyFinish(r)}broadcast(r);return reply(res,200,{ok:true})}
 return reply(res,404,{error:'요청 없음'});
 }
 function join(r,res,username){const slot=Array.from({length:r.maxPlayers},(_,i)=>i).find(i=>![...r.players.values()].some(p=>p.slot===i));if(slot===undefined)return reply(res,409,{error:'대기실에 빈 자리가 없습니다.'});const p={id:id(),token:id(),room:r.code,username,name:nickOf(username),slot,ready:false,connected:false,disconnectedAt:Date.now(),team:[],progress:{exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false}};r.players.set(p.id,p);if(!r.hostPlayerId)r.hostPlayerId=p.id;r.messages.push({system:true,text:`${p.name} 입장`,at:Date.now()});broadcast(r);reply(res,200,{token:p.token,playerId:p.id,room:playerView(r,p)})}
@@ -477,7 +477,7 @@ function advanceRoom(r){
     g.selection={candidates:makeCandidates(g.round,players.length),order:draftOrder(players,g.hp),wave:0,resolved:{}};
     g.earlyEndsAt=null;g.endsAt=Date.now()+15000;g.version++;broadcast(r);return;
    }
-   g.specialNotice='특수 라운드 서버 판정 연동 대기 · 이번 패치에서는 보상을 지급하지 않아.';
+   g.specialNotice='특수 라운드 서버 판정 연동 대기 · 이번 패치에서는 보상을 지급하지 않습니다.';
    g.earlyEndsAt=null;g.endsAt=Date.now()+15000;g.version++;broadcast(r);return;
   }
   const missing=players.filter(player=>!Array.isArray(player.team)||!player.team.length);

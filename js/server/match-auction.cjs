@@ -32,24 +32,24 @@ function buildLots(){
  });
 }
 function open(now=Date.now(),lots=buildLots()){
- if(lots.length!==3||new Set(lots.map(x=>x.kind)).size!==3)throw Error('경매에는 종류가 서로 다른 3개 매물이 필요해.');
+ if(lots.length!==3||new Set(lots.map(x=>x.kind)).size!==3)throw Error('경매에는 종류가 서로 다른 3개 매물이 필요합니다.');
  const a={lots:structuredClone(lots),index:0,endsAt:now+15000,revision:1,closed:false,lastResult:null};
  a.lots[0].status='bidding';return a;
 }
 function view(a){return {index:a.index,endsAt:a.endsAt,revision:a.revision,closed:a.closed,lastResult:a.lastResult,lots:a.lots.map(x=>({...x,reward:{...x.reward,...(x.reward.type==='effect'?{info:EFFECTS.find(e=>e.id===x.reward.effect)}:{})}}))};}
 function bid(r,actor,amount,now=Date.now()){
  const a=r.game?.auction;
- if(!a||a.closed||r.game.phase!=='special'||r.game.specialType!=='auction'||now>=a.endsAt)throw Error('입찰할 수 있는 시간이 아니야.');
- if(!(r.game.hp[actor.slot]>0)||!actor.assets)throw Error('탈락자는 입찰할 수 없어.');
- if(typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<1)throw Error('입찰액은 1 이상의 정확한 정수여야 해.');
+ if(!a||a.closed||r.game.phase!=='special'||r.game.specialType!=='auction'||now>=a.endsAt)throw Error('입찰할 수 있는 시간이 아닙니다.');
+ if(!(r.game.hp[actor.slot]>0)||!actor.assets)throw Error('탈락자는 입찰할 수 없습니다.');
+ if(typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<1)throw Error('입찰액은 1 이상의 정확한 정수여야 합니다.');
  const lot=a.lots[a.index];
- if(!lot||lot.status!=='bidding'||amount<lot.bid+1)throw Error('현재 최고 입찰액보다 1C 이상 높아야 해.');
+ if(!lot||lot.status!=='bidding'||amount<lot.bid+1)throw Error('현재 최고 입찰액보다 1C 이상 높아야 합니다.');
  const self=lot.bidderSlot===actor.slot;
  const delta=self?amount-lot.bid:amount;
- if(actor.assets.credits<delta)throw Error('잔액이 부족해. 예약된 입찰금은 사용 불가야.');
+ if(actor.assets.credits<delta)throw Error('잔액이 부족합니다. 예약된 입찰금은 사용 불가능합니다.');
  const old=lot.bidderSlot===null?null:find(r,lot.bidderSlot);
- if(old&&!old.assets)throw Error('이전 입찰자의 정산 상태가 올바르지 않아.');
- if(!self&&old&&!Number.isSafeInteger(old.assets.credits+lot.bid))throw Error('환불 가능 크레딧 범위를 넘었어.');
+ if(old&&!old.assets)throw Error('이전 입찰자의 정산 상태가 올바르지 않습니다.');
+ if(!self&&old&&!Number.isSafeInteger(old.assets.credits+lot.bid))throw Error('환불 가능 크레딧 범위를 초과했습니다.');
  actor.assets.credits-=delta;
  if(!self&&old)old.assets.credits+=lot.bid;
  lot.bid=amount;lot.bidderSlot=actor.slot;
@@ -68,7 +68,7 @@ function playerLeft(r,slot){
  if(!a||a.closed)return;
  if(a.lots[a.index]?.bidderSlot===slot)refundCurrent(r);
 }
-function grantEffect(p,id){const e=EFFECTS.find(x=>x.id===id);if(!e)throw Error('효과를 찾을 수 없어.');p.auctionEffects??=[];p.auctionEffects.push({id,remaining:e.duration});syncBuffs(p);}
+function grantEffect(p,id){const e=EFFECTS.find(x=>x.id===id);if(!e)throw Error('효과를 찾을 수 없습니다.');p.auctionEffects??=[];p.auctionEffects.push({id,remaining:e.duration});syncBuffs(p);}
 function syncBuffs(p){const buff={atk:0,hp:0,def:0};for(const a of p.auctionEffects||[]){const e=EFFECTS.find(x=>x.id===a.id);if(e?.kind==='combat'&&(a.remaining===null||a.remaining>0))buff[e.stat]+=e.ratio;}p.progress??={};p.progress.auctionBuffs=buff;}
 function settle(r,now=Date.now()){
  const a=r.game?.auction;if(!a||a.closed||now<a.endsAt)return false;

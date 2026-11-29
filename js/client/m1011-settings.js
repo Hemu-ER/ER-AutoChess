@@ -30,7 +30,7 @@
   const overlay=document.createElement('section');
   overlay.id='liveSettingsOverlay';overlay.hidden=true;
   overlay.innerHTML=`<div class="m1011-settings-card" role="dialog" aria-modal="true" aria-labelledby="m1011SettingsTitle">
-    <div class="m1011-settings-header"><div><small>AGLAIA / TERMINAL OPTIONS</small><h2 id="m1011SettingsTitle">환경설정</h2></div><button type="button" id="m1011Close" aria-label="환경설정 닫기">✕</button></div>
+    <div class="m1011-settings-header"><div><h2 id="m1011SettingsTitle">환경설정</h2></div><button type="button" id="m1011Close" aria-label="환경설정 닫기">✕</button></div>
     <section class="m1011-settings-section" aria-label="사운드 설정">
       <div class="m1011-setting-row"><label for="m1011Volume">효과음 음량</label><output id="m1011VolumeValue">100%</output></div>
       <input type="range" id="m1011Volume" min="0" max="100" step="5" value="100">
@@ -43,9 +43,9 @@
     <label class="m1011-toggle"><input id="m1109ExitGuard" type="checkbox" checked> 실험 중 페이지 이탈 방지</label>
       <button type="button" id="m1109Install">L.I.V.E. 설치</button><small id="m1109InstallStatus" role="status">설치 지원 여부를 확인합니다.</small>
     </section>
-    <div class="m1011-settings-footer"><small>설정은 이 브라우저에 저장돼. ESC로 게임에 돌아갈 수 있어.</small><button type="button" id="m1011Back">게임으로 돌아가기</button></div>
+    <div class="m1011-settings-footer"><small>설정은 이 브라우저에 저장됩니다. ESC로 게임에 돌아갈 수 있습니다.</small><button type="button" id="m1011Back">게임으로 돌아가기</button></div>
     <section class="m1011-forfeit" id="m1011Forfeit" aria-label="게임 포기">
-      <div><b>경기 포기</b><small>5초 동안 취소할 수 있고, 이후 서버에 퇴장이 전달돼.</small></div>
+      <div><b>경기 포기</b><small>5초 동안 취소할 수 있고, 이후 서버에 퇴장이 전달됩니다.</small></div>
       <button type="button" class="m1011-forfeit-button" id="m1011ForfeitStart">포기하기</button>
       <div id="m1011ForfeitConfirm" class="m1011-forfeit-confirm" hidden><span id="m1011ForfeitCountdown" role="status">5초 후 로비로 이동</span><button type="button" id="m1011ForfeitCancel">취소</button></div>
       <p id="m1011SettingsError" role="alert" hidden></p>
@@ -89,7 +89,7 @@
       submitting=false;forfeitCancel.disabled=false;clearGrace();overlay.hidden=true;document.body.classList.remove('live-settings-open');
     }).catch(e=>{
       submitting=false;forfeitCancel.disabled=false;clearGrace();
-      error.hidden=false;error.textContent='경기 포기에 실패했어: '+(e?.message||'서버 오류')+' · 다시 시도해 줘.';
+      error.hidden=false;error.textContent='경기 포기에 실패했습니다: '+(e?.message||'서버 오류')+' · 다시 시도해 주십시오.';
     });
   }
   get('m1011Close').addEventListener('click',close);

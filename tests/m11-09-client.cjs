@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=p=>fs.readFileSync(p,'utf8'),js=read('js/client/multiplayer.js'),html=read('index.html'),css=read('css/m11-client.css'),settings=read('js/client/m1011-settings.js');
-assert(!js.includes('class="m11-nav"'));assert(!js.includes('m1009TabCreate'));assert(!js.includes('m1009TabBrowse'));assert(js.includes('m1109-future'));assert(js.includes("$('#m11Home').hidden=page==='home'"));
-for(const id of ['liveCreate','liveReady','liveStart','liveLeave','m1019AddBot','m11CardFinish','researchHistory'])assert(js.includes(`id="${id}"`),id);
+assert(!js.includes('class="m11-nav"'));assert(!js.includes('m1009TabCreate'));assert(!js.includes('m1009TabBrowse'));assert(js.includes('m1110-future'));assert(js.includes("$('#m11Home').hidden=page==='home'"));
+for(const id of ['liveCreate','liveReady','liveStart','liveLeave','m1019AddBot','m1110Profile','researchHistory'])assert(js.includes(`id="${id}"`),id);
 assert(css.includes('grid-template-rows:auto minmax(0,1fr) auto'));assert(css.includes('prefers-reduced-motion'));assert(css.includes('overflow:auto'));
 for(const f of ['live.webmanifest','css/m11-client.css','js/client/m1109-client.js'])assert(html.includes(f),f);
 const manifest=JSON.parse(read('live.webmanifest'));assert.equal(manifest.display,'standalone');for(const i of manifest.icons){const b=fs.readFileSync(i.src);const [w,h]=i.sizes.split('x').map(Number);assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);}

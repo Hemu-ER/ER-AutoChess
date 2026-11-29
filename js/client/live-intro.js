@@ -30,6 +30,7 @@
   #${ROOT_ID}.live-ready .live-full .ch.initial{animation:livePulse 3.6s ease-in-out infinite;filter:drop-shadow(0 0 7px #a8e3cf70)}
   #${ROOT_ID}.live-ready .live-full .ch.initial:nth-of-type(6n+1){animation-delay:.32s}
   #${ROOT_ID}.live-ready .live-full .ch.initial:nth-of-type(6n+2){animation-delay:.68s}
+  #${ROOT_ID}.live-ready .live-final-target{animation:livePulse 3.6s ease-in-out infinite;filter:drop-shadow(0 0 7px #a8e3cf70)}
   #${ROOT_ID}.live-ready .live-ko{animation:liveSubtitle 5.2s ease-in-out infinite}
   #${ROOT_ID} .live-link-state{position:absolute;bottom:30px;right:30px;color:#668780;font-size:calc(9px + 2pt);letter-spacing:.15em;display:flex;align-items:center;gap:7px}
   #${ROOT_ID} .live-link-state:before{content:"";width:5px;height:5px;border-radius:50%;background:#a2e3cb;box-shadow:0 0 8px #7ce1b6;animation:liveSignal 2s steps(2,end) infinite}
@@ -49,7 +50,7 @@
   root.id=ROOT_ID;
   root.tabIndex=0;
   root.setAttribute("role","button");
-  root.setAttribute("aria-label","LIVE 시작 화면. 연출이 끝난 뒤 클릭하면 계속합니다.");
+  root.setAttribute("aria-label","L.I.V.E. 시작 화면. 클릭하여 연출을 생략하거나 접속할 수 있습니다.");
 
   const chars=[...FULL].map((c,i)=>{
     const cls=INITIAL_INDEX.has(i)?"ch initial":"ch";
@@ -57,14 +58,14 @@
   }).join("");
 
   root.innerHTML=`<div class="live-tablet">
-    <div class="live-terminal">AGLAIA // VIRTUAL EXPERIMENT TERMINAL</div>
+    
     <div class="live-stage">
       <div class="live-full" aria-hidden="true">${chars}</div>
       <div class="live-final-target" aria-hidden="true"><span>L</span><span>I</span><span>V</span><span>E</span></div>
       <div class="live-ko">루미아 섬 가상 실험</div>
     </div>
-    <div class="live-enter">CLICK / TAP TO CONTINUE</div>
-    <div class="live-link-state" aria-hidden="true">LINK · STANDBY</div>
+    <div class="live-enter">화면을 클릭하여 접속하십시오.</div>
+    <div class="live-link-state" aria-hidden="true">접속 대기 중</div>
   </div>`;
   document.body.appendChild(root);
 
@@ -110,21 +111,33 @@
     root.classList.add("show-subtitle");
     await sleep(420);if(skipped)return;
 
-    ready=true;
-    root.classList.add("live-ready");
-    root.focus({preventScroll:true});
+    enterReady();
   }
 
+  function enterReady(){
+    if(ready||closing)return;
+    skipped=true;
+    // End state uses the final logo directly: safe even during an in-flight transform.
+    full.style.visibility='hidden';
+    const logo=root.querySelector('.live-final-target');logo.style.visibility='visible';
+    root.classList.add('show-subtitle','live-ready');
+    ready=true;root.focus({preventScroll:true});
+  }
   function finish(ev){
-    if(closing)return;skipped=true;
+    ev?.preventDefault?.();ev?.stopPropagation?.();
+    if(closing)return;
+    if(!ready){enterReady();return;}
     closing=true;
-    ev?.preventDefault?.();
-    ev?.stopPropagation?.();
-    root.classList.add("live-exit");
+    const logo=root.querySelector('.live-final-target'),brand=document.querySelector('#liveGate .m11-brand');
+    if(brand&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.liveMotion!=='reduce'){
+      const a=logo.getBoundingClientRect(),b=brand.getBoundingClientRect();
+      if(a.width&&b.width){const dx=b.x+b.width/2-a.x-a.width/2,dy=b.y+b.height/2-a.y-a.height/2,k=Math.min(b.width/a.width,b.height/a.height);logo.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${k})`}],{duration:440,easing:'cubic-bezier(.25,.7,.25,1)',fill:'forwards'});}
+    }
+    root.classList.add('live-exit');
+    window.dispatchEvent(new Event('live:intro-exit'));
     setTimeout(()=>{root.remove();style.remove()},480);
   }
-
-  root.addEventListener("pointerup",finish);
-  root.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" "))finish(ev)});
+  root.addEventListener('pointerup',ev=>{if(ev.button===0)finish(ev)});
+  root.addEventListener('keydown',ev=>{if(!ev.repeat&&(ev.key==='Enter'||ev.key===' '))finish(ev)});
   play();
 })();

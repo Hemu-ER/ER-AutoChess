@@ -50,7 +50,7 @@
     root.innerHTML=`<button type="button" class="m1017-toggle" data-intel-toggle aria-expanded="${open}" aria-controls="m1017IntelBody">
         <span><b>${name}</b><small>${sum}</small></span><span aria-hidden="true">${open?'접기 ▾':'펼치기 ▴'}</span></button>
       <div id="m1017IntelBody" class="m1017-drawer" ${open?'':'hidden'}>
-        <header><span>READ ONLY · ${escapeHtml(label)}</span><strong>현재 자산 조회</strong><p>선택에 필요한 정보만 확인할 수 있습니다. 구매와 편성 변경은 준비 단계에서 가능합니다.</p></header>
+        <header><span>${escapeHtml(label)} · 읽기 전용</span><strong>현재 자산 조회</strong><p>선택에 필요한 정보만 확인할 수 있습니다. 구매와 편성 변경은 준비 단계에서 가능합니다.</p></header>
         <nav class="m1017-tabs" aria-label="보유 정보 항목">${[['overview','요약'],['shop','상점'],['squad','편성'],['items','아이템']].map(([id,label])=>
         `<button type="button" data-intel-tab="${id}" aria-pressed="${tab===id}">${label}</button>`).join('')}</nav>
         <div class="m1017-content">${tab==='shop'?shop():tab==='squad'?squad():tab==='items'?inventory():overview()}</div>
