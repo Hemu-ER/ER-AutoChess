@@ -7,8 +7,8 @@
  function localToGlobal(team,x,y){if(!['A','B'].includes(team)||!valid(x,y)||x>=TEAM_COLS)return null;return {x:team==='A'?x:COLS-1-x,y};}
  function globalToLocal(team,x,y){if(!['A','B'].includes(team)||!valid(x,y)||(team==='A'?x>=TEAM_COLS:x<TEAM_COLS))return null;return {x:team==='A'?x:COLS-1-x,y};}
  // V4 projection, with a shared fit that reserves room for upright sprites and HUD.
- function projection(width,height,prep,offsetY=0){
-  const n=prep?3:6,spacing=prep?164:101,depth=prep?115:108,perspective=2/27;
+ function projection(width,height,prep,offsetY=0,wide=false){
+  const n=prep?3:6,spacing=prep?164:wide?136:101,depth=prep?115:108,perspective=2/27;
   function raw(x,y){const d=y-1.5,k=1/(1-d*perspective);return {x:(x-n/2)*spacing*k,y:d*depth*k,k};}
   const a=raw(0,0),b=raw(n,3),back=raw(.5,.5);
   const left=-b.x-24,right=b.x+24,top=Math.min(a.y-20,back.y-218*back.k-40,raw(.5,1.5).y-248*raw(.5,1.5).k,raw(.5,2.5).y-248*raw(.5,2.5).k),bottom=b.y+12*b.k+35;
@@ -36,7 +36,7 @@
    // Reserve a viewport-derived stage, never measure an open menu or moving HUD.
    const game=doc.body.dataset.appMode==='game';
    const top=game?Math.round(h*.035):0,bottom=game?Math.round(h*.965):h;
-   const key=`${w}:${h}:${prep}:${top}:${bottom}`;if(!force&&key===layoutKey)return;layoutKey=key;layout=projection(w,bottom-top,prep,top);
+   const wide=doc.body.dataset.liveScene==='farm';const key=`${w}:${h}:${prep}:${top}:${bottom}:${wide}`;if(!force&&key===layoutKey)return;layoutKey=key;layout=projection(w,bottom-top,prep,top,wide);
    const outline=layout.outline,down=p=>({x:p.x,y:p.y+12*p.scale});
    ground.setAttribute('viewBox',`0 0 ${w} ${h}`);
    ground.querySelector('.live-floor-top').setAttribute('points',points(outline));
@@ -60,18 +60,18 @@
   function cellFromPoint(x,y,hit=hitAt(x,y)){
    // Overlay controls must win. When the pointer is on the board, use ground inverse
    // rather than a sprite's tall rectangle; a sprite outside the floor remains a target.
-   if(!hit||!board.contains(hit))return null;const b=rect(board);const p=layout?.locate(x-b.left,y-b.top);return p?cellAt(p.x,p.y):cellFromHit(hit);
+   if(!hit||!board.contains(hit))return null;const b=rect(board);const p=layout?.locate((x-b.left)*board.clientWidth/b.width,(y-b.top)*board.clientHeight/b.height);return p?cellAt(p.x,p.y):cellFromHit(hit);
   }
   function visibleCellRect(cell){const r=rect(cell);return !cell?.hidden&&r?.width&&r.height&&doc.defaultView.getComputedStyle(cell).display!=='none'?r:null;}
-  function center(x,y){const c=cellAt(x,y),r=visibleCellRect(c),b=rect(board),p=c?._liveProjection?.foot;return r&&p?{x:b.left+p.x,y:b.top+p.y}:null;}
-  function eventAnchor(event,shell,atHead=true){const unit=unitAt(event.unitId),r=rect(unit),p=center(event.x,event.y),bounds=rect(shell);if(!bounds||(!r?.width&&!p))return null;const bar=rect(unit?.querySelector('.unit-hud .hpbar'));const x=r?.width?r.left+r.width*.5:p.x,y=r?.width?(atHead?(bar?.top??r.top):r.top+r.height*.48):p.y;return {x:Math.max(16,Math.min(bounds.width-16,x-bounds.left)),y:Math.max(24,Math.min(bounds.height-12,y-bounds.top))};}
+  function center(x,y){const c=cellAt(x,y),r=visibleCellRect(c),b=rect(board),p=c?._liveProjection?.foot;return r&&p?{x:b.left+p.x*b.width/board.clientWidth,y:b.top+p.y*b.height/board.clientHeight}:null;}
+  function eventAnchor(event,shell,atHead=true){const unit=unitAt(event.unitId),r=rect(unit),p=center(event.x,event.y),bounds=rect(shell);if(!bounds||(!r?.width&&!p))return null;const bar=rect(unit?.querySelector('.unit-hud .hpbar'));const x=r?.width?r.left+r.width*.5:p.x,y=r?.width?(atHead?(bar?.top??r.top):r.top+r.height*.48):p.y;return {x:Math.max(16,Math.min(shell.clientWidth-16,(x-bounds.left)*shell.clientWidth/bounds.width)),y:Math.max(24,Math.min(shell.clientHeight-12,(y-bounds.top)*shell.clientHeight/bounds.height))};}
   function build(onDrop){board.innerHTML='';board.classList.add('live-perspective');ground=doc.createElementNS('http://www.w3.org/2000/svg','svg');ground.classList.add('live-floor');ground.setAttribute('aria-hidden','true');const defs=doc.createElementNS('http://www.w3.org/2000/svg','defs');defs.innerHTML='<linearGradient id="liveFloorTexture" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#152a36" stop-opacity=".94"/><stop offset=".6" stop-color="#203b47" stop-opacity=".92"/><stop offset="1" stop-color="#284753" stop-opacity=".92"/></linearGradient><linearGradient id="liveFloorShade" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#9ed4e7" stop-opacity=".05"/><stop offset=".5" stop-color="#0c293c" stop-opacity=".05"/><stop offset="1" stop-color="#85e6ec" stop-opacity=".08"/></linearGradient><linearGradient id="liveFloorSide" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#79c8da" stop-opacity=".65"/><stop offset=".15" stop-color="#173749"/><stop offset="1" stop-color="#091923" stop-opacity=".88"/></linearGradient>';ground.appendChild(defs);for(const name of ['left','right','front','top','shade']){const p=doc.createElementNS('http://www.w3.org/2000/svg','polygon');p.setAttribute('class',`live-floor-${name}`);ground.appendChild(p);}for(const name of ['grid','divider','marks']){const p=doc.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('class',`live-floor-${name}`);ground.appendChild(p);}board.appendChild(ground);
    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const c=doc.createElement('div');c.className='cell '+(x<TEAM_COLS?'teamA':'teamB')+(x===TEAM_COLS?' divider':'');c.dataset.x=x;c.dataset.y=y;c.innerHTML=`<div class="live-tile" aria-label="${x<TEAM_COLS?'A':'B'} ${['왼','중앙','오른'][y]} · ${['후열','중열','전열','전열','중열','후열'][x]}"></div><span class="coord">${x<TEAM_COLS?'A':'B'} ${['왼','중앙','오른'][y]} · ${['후열','중열','전열','전열','중열','후열'][x]}</span>`;c.ondragover=e=>e.preventDefault();c.ondrop=e=>onDrop(e,coord(cellFromPoint(e.clientX,e.clientY,e.target))||{x,y});board.appendChild(c);}
    layoutBoard(true);
   }
   function setFormation(value){prep=!!value;board.classList.toggle('formation-board',prep);board.classList.toggle('combat-board',!prep);layoutBoard(true);}
   if(doc.defaultView?.ResizeObserver)new doc.defaultView.ResizeObserver(()=>layoutBoard()).observe(board);
-  return Object.freeze({cells,units,cellAt,coord,cellFromHit,cellFromPoint,unitAt,hitAt,rect,visibleCellRect,center,eventAnchor,build,setFormation,layoutBoard});
+  return Object.freeze({cameraScale:()=>rect(board)?.width/board.clientWidth||1,cells,units,cellAt,coord,cellFromHit,cellFromPoint,unitAt,hitAt,rect,visibleCellRect,center,eventAnchor,build,setFormation,layoutBoard});
  }
  const api=Object.freeze({COLS,ROWS,TEAM_COLS,valid,localToGlobal,globalToLocal,projection,create});if(typeof module==='object'&&module.exports)module.exports=api;else root.LIVEBoardView=api;
 })(globalThis);

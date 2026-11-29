@@ -55,11 +55,14 @@
   if(!entry){
    const idx=[...groups.keys()].filter(k=>k.startsWith(String(e.unitId)+':')).length;
    // Offset unlike damage types around the target head, not over one another.
-   const lanes=[[23,-2],[-29,-24],[27,-43],[-30,17],[30,19],[-5,-57]];
-   const [dx,dy]=lanes[idx%lanes.length];
-   const text=makeNode('m1016-vfx-number m1016-'+type,{x:Math.max(18,Math.min(shell.clientWidth-18,pos.x+dx)),y:Math.max(24,pos.y+dy)});
+   const lanes=[[35,14],[-35,0],[42,-22],[-42,26],[30,38],[-24,-44]];
+   const used=[...layer.querySelectorAll('.m1016-vfx-number')].map(n=>({x:parseFloat(n.style.left),y:parseFloat(n.style.top)}));
+   const candidates=lanes.map((_,i)=>lanes[(i+idx)%lanes.length]).map(([dx,dy])=>({x:Math.max(28,Math.min(shell.clientWidth-28,pos.x+dx)),y:Math.max(24,Math.min(shell.clientHeight-18,pos.y+dy))}));
+   const score=p=>used.reduce((sum,q)=>sum+Math.max(0,48-Math.abs(p.x-q.x))*Math.max(0,29-Math.abs(p.y-q.y)),0);
+   candidates.sort((a,b)=>score(a)-score(b));
+   const text=makeNode('m1016-vfx-number m1016-'+type,candidates[0]);
    entry={text,amount:0,at:t};groups.set(key,entry);
-   schedule(text,930,()=>{if(groups.get(key)===entry)groups.delete(key)});
+   schedule(text,720,()=>{if(groups.get(key)===entry)groups.delete(key)});
   }
   entry.amount+=Number(e.amount);
   entry.text.textContent=(type==='heal'?'+':'')+Math.round(entry.amount).toLocaleString('ko-KR');

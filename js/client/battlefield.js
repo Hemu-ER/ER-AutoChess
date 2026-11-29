@@ -93,7 +93,7 @@
     const phase = game?.phase || local?.phase || (mode === 'test' ? 'combat' : 'idle');
     const round = Number(game?.round || local?.round || 1);
     const key = (game?.kind==='boss'?'lab':game?.region)||selectedRegion(round, room?.code);
-    const shouldShow = mode === 'test' || (mode === 'game' && ['prep','intro','combat','result'].includes(phase));
+    const shouldShow = mode === 'test' || (mode === 'game' && ['prep','intro','combat','result','supply','special','augment','augment-sync'].includes(phase));
     const currentKey = `${room?.code || 'local'}:${round}:${phase}`;
     const enteredStage = mode === 'game' && prevPhase === 'prep' &&
       (phase === 'combat' || phase === 'supply') && lastKey !== currentKey;

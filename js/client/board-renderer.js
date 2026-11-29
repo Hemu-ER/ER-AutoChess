@@ -38,7 +38,7 @@ function render(model){
    if(e.parentElement!==cell){
     const prev=e.getBoundingClientRect();e._liveMove?.cancel();cell.appendChild(e);
     if(!(placementUid!=null&&placementOrigins?.has(String(placementUid)))&&!document.hidden&&typeof e.animate==='function'&&!(document.body.dataset.liveMotion?document.body.dataset.liveMotion==='reduce':window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)){
-     const next=e.getBoundingClientRect(),dx=prev.left+prev.width/2-next.left-next.width/2,dy=prev.bottom-next.bottom,scale=next.height?prev.height/next.height:1;
+     const next=e.getBoundingClientRect(),z=view.cameraScale(),dx=(prev.left+prev.width/2-next.left-next.width/2)/z,dy=(prev.bottom-next.bottom)/z,scale=next.height?prev.height/next.height:1;
      if(dx||dy||Math.abs(scale-1)>.01){e._liveMove=e.animate([{transform:`translate(${dx}px,${dy}px) scale(${scale})`},{transform:'translate(0,0) scale(1)'}],{duration:190,easing:'ease-out'});}
     }
     normalizeVisuals(e);

@@ -58,6 +58,17 @@
   const forfeitSection=get('m1011Forfeit'),confirmBox=get('m1011ForfeitConfirm');
   const forfeitStart=get('m1011ForfeitStart'),forfeitCancel=get('m1011ForfeitCancel');
   const forfeitCountdown=get('m1011ForfeitCountdown'),error=get('m1011SettingsError');
+  const card=overlay.querySelector('.m1011-settings-card'),footer=card.querySelector('.m1011-settings-footer'),sections=[...card.querySelectorAll('.m1011-settings-section')];
+  const nav=document.createElement('nav');nav.className='m1111-settings-nav';nav.setAttribute('aria-label','환경설정 분류');
+  const content=document.createElement('div');content.className='m1111-settings-content';
+  const system=document.createElement('section');system.className='m1011-settings-section';system.append(get('m1109ExitGuard').parentElement,get('m1109Install'),get('m1109InstallStatus'),forfeitSection,error);
+  const controls=document.createElement('section');controls.className='m1011-settings-section';controls.innerHTML='<div class="m1111-control-row">환경설정 <kbd>ESC</kbd></div><div class="m1111-control-row">보드 확대·축소 <kbd>마우스 휠</kbd></div><div class="m1111-control-row">보드 이동 <kbd>빈 타일 드래그 / 휠 버튼</kbd></div><div class="m1111-control-row">상세 정보 <kbd>Shift</kbd></div><button type="button" id="m1111ResetCamera">보드 시점 초기화</button>';
+  const panes=[sections[1],sections[0],controls,system],names=['화면','사운드','조작','시스템'];
+  const tabs=names.map((name,i)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>choose(i);nav.append(b);const pane=panes[i];pane.dataset.settingsPane=String(i);content.append(pane);return b});
+  function choose(i){panes.forEach((p,j)=>{p.hidden=j!==i;tabs[j].classList.toggle('active',j===i);tabs[j].setAttribute('aria-pressed',String(j===i))})}
+  const grid=document.createElement('div');grid.className='m1111-settings-grid';grid.append(nav,content);card.insertBefore(grid,footer);choose(0);
+  get('m1111ResetCamera').onclick=()=>window.LIVECamera?.reset();
+  const restore=document.createElement('button');restore.type='button';restore.textContent='기본값 복원';restore.onclick=()=>{Object.assign(settings,defaults,{motion:'auto',exitGuard:true});persist();applySettings();window.LIVECamera?.reset();};footer.prepend(restore);
   let graceTimer=null,graceDeadline=0,submitting=false,previousFocus=null;
   const gameOpen=()=>document.body.dataset.appMode==='game'&&!document.body.classList.contains('live-gated');
   const onlineMatch=()=>Boolean(window.LIVEMultiplayer?.getRoom?.()?.started);
@@ -75,7 +86,7 @@
     if(!overlay.hidden)return;
     previousFocus=document.activeElement;
     error.hidden=true;error.textContent='';
-    clearGrace();forfeitSection.hidden=!onlineMatch();overlay.hidden=false;
+    clearGrace();forfeitSection.hidden=!onlineMatch();choose(0);overlay.hidden=false;window.LIVEHudMotion?.appear(card);
     document.body.classList.add('live-settings-open');
     applySettings();get('m1011Close').focus({preventScroll:true});
   }
@@ -103,7 +114,7 @@
   get('m1109Install').addEventListener('click',()=>window.LIVEClient?.install());
   get('m1011Fullscreen').addEventListener('click',async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
-    catch(e){error.hidden=false;error.textContent='전체 화면을 사용할 수 없어: '+(e?.message||'브라우저 제한');}
+    catch(e){error.hidden=false;error.textContent='전체 화면을 사용할 수 없습니다: '+(e?.message||'브라우저 제한');}
   });
   forfeitStart.addEventListener('click',()=>{
     if(!onlineMatch()||submitting)return;

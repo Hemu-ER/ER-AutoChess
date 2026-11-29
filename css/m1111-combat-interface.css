@@ -1,0 +1,78 @@
+/* M11-11: stable readable HUD, bounded camera, and shared input feedback. */
+#liveGate .session-core{display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;min-width:0}
+#liveGate .session-core :is(.core-label,.core-meter,.core-caption){font-family:inherit;letter-spacing:0;font-variant-numeric:tabular-nums}
+#liveGate .session-core .core-label{font-size:14px;color:#abcbd6}
+#liveGate .session-core .core-meter{font-size:clamp(26px,3.1vw,52px);font-weight:700;line-height:1.1;color:#e6f1f3}
+#liveGate .session-core .core-caption{font-size:14px;color:#a7c6d0}
+@media(max-width:720px){#liveGate .session-core{gap:4px;flex-direction:row;flex-wrap:wrap;justify-content:space-around}#liveGate .session-core .core-meter{font-size:24px}}
+/* The content stays untransformed; only decorative backing plates suggest depth. */
+body[data-app-mode=game][data-live-scene] :is(#currentSynergyPanel.current-synergy-panel,#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel){transform:none!important;translate:none!important;background:linear-gradient(105deg,#172d3ce8,#0e2430a0 78%,transparent)!important;}
+body[data-app-mode=game][data-live-scene] :is(#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel){background:linear-gradient(255deg,#172d3ce8,#0e2430a0 78%,transparent)!important;}
+body[data-app-mode=game][data-live-scene] #gameBottomDock{transform:translateX(-50%)!important;translate:none!important;}
+body[data-app-mode=game] #roundModePanel .m11-round-face{transform:none;clip-path:polygon(1% 0,99% 0,100% 100%,0 100%)}
+body[data-app-mode=game] #currentSynergyPanel .m910-focus-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;max-height:24vh;overflow-y:auto;}
+#currentSynergyPanel .m910-focus-options button{min-width:0;min-height:30px;padding:4px 2px;font:inherit;font-size:12px;color:#c8dae0;background:#142a37;border:1px solid #50717e;white-space:normal;overflow-wrap:anywhere;border-radius:0;}
+#currentSynergyPanel .m910-focus-options button.active,#currentSynergyPanel .m910-focus-options button[aria-pressed=true]{background:#315e69!important;color:#e9ffff!important;border-color:#a5dfde!important;box-shadow:inset 0 -2px #a5dfde;}
+#currentSynergyPanel .m910-focus-options button[hidden],#currentSynergyPanel .m1111-focus-empty[hidden]{display:none!important}
+#currentSynergyPanel .m1111-focus-search{width:100%;min-width:0;box-sizing:border-box;padding:6px;margin:5px 0;border:1px solid #6c98a6;background:#0c1d29;color:#e2f3f5;font:inherit;font-size:12px;user-select:text;}
+#currentSynergyPanel .m1111-focus-selection{display:flex;flex-wrap:wrap;gap:3px;color:#a9d2d6;font-size:11px;margin-top:5px;}
+#currentSynergyPanel .m1111-focus-selection span{padding:2px 4px;background:#234754;border-bottom:1px solid #a5dfde}
+/* Keep panel borders anchored instead of rotating around a changing box. */
+body[data-app-mode=game][data-live-scene] #currentSynergyPanel.current-synergy-panel{overflow:auto;transform-origin:left top!important;}
+body[data-app-mode=game] #liveGameChat:not(.live-chat-collapsed){height:var(--m1111-chat-height,clamp(110px,22vh,440px))!important;max-height:48dvh!important;}
+#liveGameChat .m1111-chat-resize{height:10px;min-height:10px;flex:none;cursor:ns-resize;touch-action:none;position:relative;outline-offset:2px;}
+#liveGameChat .m1111-chat-resize::after{content:'';position:absolute;top:3px;left:35%;right:35%;height:2px;background:#7fa9b9;border-radius:2px;}
+#liveGameChat.live-chat-collapsed .m1111-chat-resize{display:none}
+#m901Scouting .m901-scout-cell{min-height:114px;padding-bottom:4px;}
+#m901Scouting .m901-scout-portrait{inset:0 0 42px;}
+#m901Scouting .m11-scout-tags{font-family:inherit;font-size:11px;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#m901Scouting .m1111-scout-equip{position:relative;display:flex;gap:3px;z-index:3;justify-content:center;min-height:18px;max-width:100%;}
+#m901Scouting .m1111-scout-equip img{position:static;width:17px;height:17px;object-fit:contain;}
+/* Camera is applied to the shell: all world layers share the exact same transform. */
+body[data-app-mode=game] .game-board-row .board-shell{transform-origin:50% 50%;}
+body[data-app-mode=game] #board.live-perspective .live-tile{cursor:grab;touch-action:none;}
+body[data-app-mode=game] .board-shell.m1111-panning :is(.live-tile,.unit){cursor:grabbing!important;}
+#board.live-perspective .unit .sd-image{translate:0 var(--m1111-foot-gap,0%)!important;}
+.board-shell>#m11BattleMotionLayer{position:absolute;inset:0;z-index:94;overflow:visible;pointer-events:none;}
+#m1111CameraReset{position:fixed;left:15vw;top:12vh;z-index:8301;border:1px solid #587a89;background:#132c3bd9;color:#bad5de;font:inherit;font-size:12px;padding:5px 9px;}
+#m1111CameraReset[hidden]{display:none!important}
+@media(max-width:760px){#m1111CameraReset{left:35%;top:17vh;font-size:10px}}
+.m1016-vfx-number{font-family:'Freesentation','LIVE Kart Gothic',sans-serif;font-weight:900;font-size:clamp(19px,1.65vw,29px);font-variant-numeric:tabular-nums;letter-spacing:-.035em;color:#fff9ec;text-shadow:1px 2px 0 #09151c,-1px -1px 0 #09151c,1px -1px 0 #09151c,-1px 1px 0 #09151c;animation:m1111-damage-rise .72s linear both;}
+.m1016-vfx-number.m1016-critical{font-size:clamp(23px,2.1vw,35px);font-style:italic;color:#ffd785;}
+.m1016-vfx-number.m1016-skill{color:#b4dcf6;}
+.m1016-vfx-number.m1016-heal{color:#9feab5;}
+@keyframes m1111-damage-rise{0%{opacity:0;transform:translate(-50%,-50%) translateY(3px)}5%{opacity:1;transform:translate(-50%,-50%)}70%{opacity:1;transform:translate(-50%,-50%) translateY(-10px)}100%{opacity:0;transform:translate(-50%,-50%) translateY(-23px)}}
+/* Hover does not move the hit target. A clipped portrait travels inside the card. */
+body[data-app-mode=game] #gameBottomDock .shop-portrait{overflow:hidden;}
+body[data-app-mode=game] #gameBottomDock .shop-portrait img{transition:transform 190ms cubic-bezier(.2,.75,.3,1),filter 160ms;transform-origin:50% 43%;}
+body[data-app-mode=game] #gameBottomDock .shop-card:not(:disabled):is(:hover,:focus-visible) .shop-portrait img{transform:translateY(-4%) scale(1.075);filter:brightness(1.09);}
+body[data-app-mode=game] #gameBottomDock .shop-card:not(:disabled):active .shop-portrait img{transform:translateY(-1%) scale(1.02);}
+#liveGate .m1110-tile:not(:disabled){transition:filter 180ms,box-shadow 180ms,background 180ms;}
+#liveGate .m1110-tile:not(:disabled)>span,#liveGate .m1110-tile:not(:disabled)>i{transition:transform 180ms cubic-bezier(.2,.75,.3,1);}
+#liveGate .m1110-tile:not(:disabled):is(:hover,:focus-visible)>span{transform:translate(4px,-2px) scale(1.025);}
+#liveGate .m1110-tile:not(:disabled):is(:hover,:focus-visible)>i{transform:translate(-5px,-3px) scale(1.13);}
+#liveGate .m1110-tile:not(:disabled):is(:hover,:focus-visible){box-shadow:0 8px 0 #294c59,0 17px 24px #0009,inset 0 0 0 1px #d5f6ff;}
+#liveGate .m1110-tile:not(:disabled):active>span{transform:translate(1px,1px)}
+/* Real settings only: existing persisted options and control guide. */
+#liveSettingsOverlay .m1011-settings-card{width:min(820px,96vw);min-height:min(460px,90dvh);max-height:94dvh;padding:24px;gap:18px;border-radius:0;background:linear-gradient(120deg,#1d3948,#10232f 65%);border-color:#80a9b8;grid-template-rows:auto minmax(0,1fr) auto;}
+#liveSettingsOverlay .m1111-settings-grid{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;min-height:250px;}
+#liveSettingsOverlay .m1111-settings-nav{display:flex;flex-direction:column;gap:6px;border-right:1px solid #5c7c8b;padding-right:12px;}
+#liveSettingsOverlay .m1111-settings-nav button{text-align:left;border-radius:0;background:#142c3a;border-color:#395764;}
+#liveSettingsOverlay .m1111-settings-nav button.active{background:#a5cdd5;color:#142b35;border-color:#d0e8ec;font-weight:700;}
+#liveSettingsOverlay .m1111-settings-content{min-width:0;min-height:0;overflow:auto;padding:5px 12px;}
+#liveSettingsOverlay .m1111-settings-content [hidden]{display:none!important;}
+#liveSettingsOverlay .m1111-control-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #6f98a744;padding:9px 0;}
+#liveSettingsOverlay kbd{font:inherit;color:#b9d8e0;background:#142b38;border:1px solid #688d9a;padding:4px 7px;font-size:13px;}
+#liveSettingsOverlay .m1011-settings-footer{flex-wrap:wrap;align-items:center;}
+#liveSettingsOverlay button{border-radius:0;}
+@media(max-width:600px){#liveSettingsOverlay .m1011-settings-card{padding:12px;min-height:0;}#liveSettingsOverlay .m1111-settings-grid{grid-template-columns:1fr;gap:10px;}#liveSettingsOverlay .m1111-settings-nav{flex-direction:row;flex-wrap:wrap;border:0;padding:0;}#liveSettingsOverlay .m1111-settings-nav button{flex:1;white-space:nowrap;text-align:center;}#liveSettingsOverlay .m1111-settings-content{padding:0;}}
+body[data-live-motion=reduce] :is(#gameBottomDock .shop-portrait img,#liveGate .m1110-tile,#liveGate .m1110-tile>span,#liveGate .m1110-tile>i){transition:none!important;transform:none!important;}
+#currentSynergyPanel .m910-focus-options button:disabled{opacity:.46;cursor:default;}
+#currentSynergyPanel .m1111-focus-body{transform-origin:left top;}
+#currentSynergyPanel #m910ShopFocusToggle{white-space:normal;text-wrap:balance;}
+/* Use stable clipped panel skins rather than transforming live text. */
+body[data-app-mode=game][data-live-scene] #currentSynergyPanel.current-synergy-panel{clip-path:polygon(0 0,100% 2px,100% calc(100% - 3px),0 100%);}
+body[data-app-mode=game][data-live-scene] :is(#liveItemsPanel,#m809LiveHpStandings,#m809DamagePanel){clip-path:polygon(0 3px,100% 0,100% 100%,0 calc(100% - 3px));}
+body[data-app-mode=game] #gameBottomDock.m1111-readonly button:disabled{opacity:.7;cursor:default;}
+/* Do not show camera controls above full-screen overlays. */
+body:has(#liveRoundIntro,#liveArenaTransition.live-animating,#liveMatchEnd:not([hidden]),#liveGate:not([hidden]),#live-intro,.m807-loading:not([hidden])) #m1111CameraReset{display:none!important;}
