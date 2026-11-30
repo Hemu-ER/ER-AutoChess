@@ -1,0 +1,28 @@
+/* M11-15: one low contrast floor layer, no hit testing, no layout size changes. */
+#board.m1115-overlay-active .cell.role-synergy-zone:before{display:none!important}
+#board.m1115-overlay-active .cell.role-synergy-zone:not(.drag-target) .live-tile{background:#91b3a908}
+#board .m1115-tile-effect{position:absolute;inset:0;pointer-events:none!important;z-index:2;--zone:#75b6ce;--fill:14%;opacity:1;transition:opacity .12s ease}
+#board .m1115-tile-effect *{pointer-events:none!important}
+#board .m1115-tile-effect[data-kind=danger]{--zone:#e46d7b;--fill:19%}
+#board .m1115-tile-effect[data-kind=boost]{--zone:#bc91ea;--fill:16%}
+#board .m1115-tile-effect[data-kind=sniper]{--zone:#dfbf74;--fill:12%}
+#board .m1115-tile-effect[data-kind=support]{--zone:#7bd7b8;--fill:12%}
+#board .m1115-tile-effect[data-kind=spawn]{--zone:#a1b5e8;--fill:9%}
+#board .m1115-fill{position:absolute;inset:0;clip-path:var(--tile-poly);background:color-mix(in srgb,var(--zone) var(--fill),transparent);box-shadow:inset 0 0 14px color-mix(in srgb,var(--zone) 22%,transparent)}
+#board .m1115-glyph{position:absolute;left:var(--foot-x);top:calc(var(--foot-y) + var(--ring-h)/2);transform:translate(-50%,0);font:normal 16px/1 system-ui,sans-serif;color:var(--zone);text-shadow:0 1px 4px #061019,0 0 8px #061019}
+#board .m1115-count{position:absolute;right:16%;bottom:10%;font:normal 11px/1 system-ui,sans-serif;color:#e2eaf2;background:#15242de8;border:1px solid #a2b4bd66;padding:2px 4px;border-radius:4px}
+#board .m1115-count:empty,#board .m1115-glyph:empty{display:none}
+#board .m1115-tile-effect.is-inactive{opacity:.52}
+#board .m1115-tile-effect.is-dim{opacity:.35}
+#board .cell:has(.m1115-tile-effect) .m809-area-mark{opacity:.36;z-index:3;box-shadow:none!important;border-width:1px!important;pointer-events:none}
+#board .cell .m1020-soldier-slot{z-index:3}
+.m1115-scout-mark{position:absolute;left:4px;top:4px;z-index:4;color:#efce84;text-shadow:0 0 5px #000;font-size:16px;line-height:1}
+.bench-unit.m1115-bench-support{outline:1px solid #bfa6e6;outline-offset:-2px}
+.bench-unit.m1115-bench-support::before{content:'지원';position:absolute;left:2px;top:2px;z-index:6;background:#27203be6;color:#e1d0fc;padding:1px 3px;font-size:10px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#board .m1115-tile-effect{transition:none}}
+#m907PurpleStrategy .m1115-tile-picker{display:block;margin:5px 0;padding:5px;border:1px solid #9874b077;min-width:0}
+#m907PurpleStrategy .m1115-picker-grid,#m907PurpleStrategy .m1115-picker-head{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;text-align:center}
+#m907PurpleStrategy .m1115-picker-head{font-size:11px;color:#b2a1c8;margin-bottom:3px}
+#m907PurpleStrategy .m1115-picker-grid button{min-height:36px;width:100%;min-width:0;padding:2px;font-size:15px;color:#c8b5e2;border:1px solid #6c5b85;background:#201a32;line-height:1.1}
+#m907PurpleStrategy .m1115-picker-grid button[aria-pressed=true]{color:#f3e3ff;background:#654985;border-color:#c39fea}
+#m907PurpleStrategy .m1115-picker-grid small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}

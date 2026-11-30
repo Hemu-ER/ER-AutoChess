@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {CombatEngine}=require('../js/shared/combat-engine.js');const shared=require('../js/shared/board-effects.js'),ui=require('../js/client/m1115-board-effects.js'),{byId}=require('../js/shared/roster.js');
+let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(a,m)=>{assert.ok(a,m);checks++};
+const unit=(characterId,x,y,star=1)=>({characterId,x,y,star,items:[]});
+const pool=[{x:0,y:1},{x:1,y:2}],poolB=[{x:1,y:0},{x:0,y:2}];
+for(let i=0;i<100;i++){const p=shared.sniperPool();eq(p.length,2);ok(p.every(v=>v.x<2&&shared.valid(v.x,v.y)));ok(p[0].x!==p[1].x||p[0].y!==p[1].y);}
+for(const owner of ['A','B'])for(let x=0;x<6;x++)for(let y=0;y<3;y++)for(const team of ['A','B'])eq(shared.enemyZone(owner,1,{team,x,y}),team!==owner&&y===1&&(owner==='A'?x>=3:x<3));
+for(const side of ['A','B'])for(let seed=1;seed<=20;seed++){
+ const A=[unit('katja',0,1),unit('aya',1,2)],B=[unit('katja',1,0),unit('aya',0,2)];const e=new CombatEngine({teamA:A,teamB:B,sniperPools:{A:pool,B:poolB},seed,infusions:{A:['B021'],B:['B021']},augmentsA:['B021','P25'],augmentsB:['B021','P25'],purpleChoices:{A:{tiles:[[0,1],[1,1]]},B:{tiles:[[0,1],[1,1]]}}});
+ e.start();const pts=e.getBoardZones().filter(z=>z.id==='sniper'&&z.team===side).map(({x,y})=>({x,y}));eq(pts,shared.sniperPoints(side==='A'?pool:poolB,2,side));ok(e.runtime.units.filter(u=>u.team===side).every(u=>u.sniperPointActive&&u.blueSniperPosition));
+ const prep=ui.collectPrep({team:side==='A'?A:B,ids:['B021','P25'],pool:side==='A'?pool:poolB,byId,choice:{tiles:[[0,1],[1,1]]}});eq(prep.filter(z=>z.id==='sniper').map(z=>({x:shared.ownX(side,z.x),y:z.y})),pts);eq(e.getBoardZones().filter(z=>z.id==='P25'&&z.team===side).length,2);
+}
+for(const side of ['A','B']){
+ const foe=side==='A'?'B':'A';const e=new CombatEngine({teamA:[unit('aya',0,1)],teamB:[unit('aya',0,1)],seed:88,augmentsA:side==='A'?['P40']:[],augmentsB:side==='B'?['P40']:[]});e.start();const u=e.runtime.units.find(u=>u.team===side),v=e.runtime.units.find(u=>u.team===foe);u.critChance=v.critChance=0;u.nextAttack=v.nextAttack=u.nextMove=v.nextMove=Infinity;
+ const zones=e.getBoardZones().filter(z=>z.id==='P40');eq(zones.length,3);ok(zones.every(z=>shared.enemyZone(side,1,{...z,team:foe})));const sourceDamage=()=>u.damageSources['침식 지대']?.dealt||0;ok(sourceDamage()>0,'initial corrosion');
+ const hit=()=>e.runtime.damage(u,v,100,'basic',true,{guardable:false});v.hp=v.maxHp;v.x=side==='A'?4:1;v.y=1;ok(Math.abs(hit()-110)<1e-7,'inside vulnerability');v.hp=v.maxHp;v.x=side==='A'?2:3;ok(Math.abs(hit()-100)<1e-7,'outside vulnerability');v.hp=v.maxHp;let before=sourceDamage();for(let i=0;i<21;i++)e.step();eq(sourceDamage(),before,'outside tick');v.x=side==='A'?4:1;v.y=1;v.hp=v.maxHp;before=sourceDamage();for(let i=0;i<21;i++)e.step();ok(sourceDamage()>before,'re-entry tick');
+}
+const prep={team:[unit('katja',0,1),unit('aya',1,2),unit('johann',2,0)],ids:['B021','G067','P25','P06','P10'],choice:{tiles:[[0,1],[1,1]]},pool,byId};const base=ui.collectPrep(prep);eq(base.filter(z=>z.id==='P25').length,2);eq(base.filter(z=>z.id==='P06').length,0);eq(ui.collectPrep({...prep,focus:{id:'P06'}}).filter(z=>z.id==='P06').length,3);const g=ui.group(base);eq(g.get('0,1').length,3);eq(g.get('0,1')[0].id,'P25');eq(ui.collectPrep({...prep,focus:{characterId:'johann'}}).filter(z=>z.id==='johann').length,9);eq(ui.collectPrep({...prep,dragRole:'탱커'}).filter(z=>z.id==='role').length,3);eq(ui.collectPrep({...prep,focus:{id:'P10'}}).filter(z=>z.id==='P10').length,6);
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync('js/shared/infusion-catalog.js','utf8'),ctx);require('../js/client/m909-infusion-text.js');const text=global.LIVEInfusionText;eq(ctx.window.LIVEInfusionCatalog.length,130);for(const card of ctx.window.LIVEInfusionCatalog){ok(text.summary(card).length>0);ok(text.explain(card).length>0);if(card.tier==='blue'){ok(text.summary(card).includes('1.1'));ok(text.explain(card).includes('1.1'));}}ok(text.explain({id:'P40'}).includes('상대 전장의 가로줄 3칸'));
+const html=fs.readFileSync('index.html','utf8');ok(html.indexOf('js/shared/board-effects.js')<html.indexOf('js/shared/purple-combat.js'));ok(html.indexOf('js/client/m1115-board-effects.js')<html.indexOf('js/client/game.js'));
+console.log('M11-15 BOARD EFFECTS PASS:',checks,'assertions (zones, both sides, sniper pool, preparation, damage and description coverage)');
