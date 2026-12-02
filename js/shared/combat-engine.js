@@ -5,6 +5,7 @@ const itemDB=typeof module!=='undefined'&&module.exports?require('./items.js'):r
 const GrayRuntime=typeof module!=='undefined'&&module.exports?require('./gray-combat.js'):root.LIVEGrayCombat;
 const PurpleRuntime=typeof module!=='undefined'&&module.exports?require('./purple-combat.js'):root.LIVEPurpleCombat;
 const boardEffects=typeof module==='object'&&module.exports?require('./board-effects.js'):root.LIVEBoardEffects;
+const teamMastery=typeof module==='object'&&module.exports?require('./team-mastery.js'):root.LIVETeamMastery;
 const BOARD_W=6,BOARD_H=3,DT=.05,QA={moveInterval:.5,rioDistance:{1:1,2:2/3,3:1/3},marcusCc:1,lauraCc:1,ayaCc:.5,mirkaCc:1,berniceSlow:.30,berniceSlowDur:3,debiModeAs:.15,debiModeDef:10,iremStartAs:0,johannSanctuary:4,charlotteBuffDur:3};
 const coefficients={
  hyunwoo:{dog:[1.25,1.8,3],heal:[.05,.07,.10],bluffDef:[10,20,35]},
@@ -65,6 +66,7 @@ function validateConfig(input){
   }
   const key='mastery'+team;config[key]??=1;
   if(!Number.isInteger(config[key])||config[key]<1||config[key]>20)throw new Error('숙련도는 1~20입니다.');
+  config['teamMastery'+team]=teamMastery.validate(config['teamMastery'+team],config[key]);
  }
  config.seed??=24004;if(!Number.isInteger(config.seed))throw new Error('Seed는 정수여야 합니다.');
  config.moveInterval??=QA.moveInterval;if(!Number.isFinite(config.moveInterval)||config.moveInterval<=0)throw new Error('이동 간격은 양수여야 합니다.');
@@ -97,9 +99,9 @@ function CombatEngine(input){
  let purple=null,gray=null;
  const log=message=>events.push({time,type:'log',message}),flash=(unit,amount)=>events.push({time,type:'damage',unitId:unit.id,amount});
  function makeUnit(characterId,star,team,mastery,pos,instanceKey='0'){
-  const r=byId[characterId],m=1+(mastery-1)*.01,u={id:team+':'+characterId+':'+instanceKey,characterId,name:r.name,team,role:r.role,aff:[...r.affiliations],range:r.baseStats.range,main:r.main,star,x:pos.x,y:pos.y,initialX:pos.x,initialY:pos.y};
+  const r=byId[characterId],u={id:team+':'+characterId+':'+instanceKey,characterId,name:r.name,team,role:r.role,aff:[...r.affiliations],range:r.baseStats.range,main:r.main,star,x:pos.x,y:pos.y,initialX:pos.x,initialY:pos.y};
   u.coefficients=Object.fromEntries(Object.entries(coefficients[characterId]||{}).map(([k,v])=>[k,v[star-1]]));
-  u.base=Object.fromEntries(Object.entries(growth).map(([k,v])=>[k,r.baseStats[k]*v[star-1]*(k===r.main?m:1)]));u.equipment=[];resetCombatState(u);return u;
+  u.base=Object.fromEntries(Object.entries(growth).map(([k,v])=>[k,r.baseStats[k]*v[star-1]]));u.equipment=[];u.masteryLevel=mastery;resetCombatState(u);return u;
  }
  const sourceCatalog={
  '멧현우':{'도그파이트':'skill','허세':'passive'},'꿈델라':{'체크메이트':'skill','프로모션':'passive'},'다이린':{'만취':'skill','취기':'passive'},'유키멍':{'머리치기!':'skill','옷매무새 정리':'passive'},
@@ -487,10 +489,11 @@ units.forEach(roleBuff);lockSynergies();purple?.start();purple?.startFinal();gra
  // for a given seed while making initiative symmetric across seeds.
  let actions=[];for(const u of units.filter(u=>!u.dead)){if(u.ccUntil>time||u.channel)continue;let t=target(u);if(t&&time+1e-9>=u.nextAttack){actions.push({type:'attack',u,t});u.nextAttack=time+1/currentAs(u,t)}else if(!t&&time+1e-9>=u.nextMove){actions.push({type:'move',u});u.nextMove=time+config.moveInterval}}
  for(let i=actions.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[actions[i],actions[j]]=[actions[j],actions[i]]}for(const a of actions){if(a.type==='attack'){if(a.t&&!a.t.dead)basicAttack(a.u,a.t);else{let t=target(a.u);if(t)basicAttack(a.u,t)}}else if(a.type==='move'&&!a.u.dead)move(a.u)}let a=units.some(u=>u.team==='A'&&!u.dead),b=units.some(u=>u.team==='B'&&!u.dead);if(!a||!b||time>=60){battleOver=true;running=false;outcome=!a&&!b?'무승부':!a?'B팀 승리':!b?'A팀 승리':timeoutResult();log(`<b>${outcome}</b> · ${time.toFixed(1)}초`)}}
+ function applyTeamMastery(u){if(!byId[u.characterId]?.pveOnly)teamMastery.apply(u,config['teamMastery'+u.team]);}
  function applyEquipment(u){u.itemEffects=Object.create(null);u.itemHealingReductionUntil=0;for(const name of new Set(u.equipment))if(itemDB?.all[name]&&!itemDB.all[name].basic)u.itemEffects[name]={count:0,until:0,next:1,readyAt:0,delayed:[],targets:{},bonusApplied:false};for(const name of u.equipment){const st=itemDB?.all[name]?.stats||{};for(const key of ['hp','atk','amp','def'])if(st[key]){if(key==='hp'){u.maxHp+=st.hp;u.hp+=st.hp}else u[key]+=st[key]}if(st.as)u.as*=1+st.as;if(st.crit)u.critChance=(u.critChance||0)+st.crit;if(st.penFlat)u.penFlat=(u.penFlat||0)+st.penFlat}u.critDamage=2+(owns(u,'운명의 주사위')?0.10:0);u.itemLifesteal=u.name==='케네스'?(u.coefficients.lifesteal||.1):u.name==='이안'?(u.coefficients.lifesteal||.2):0;if(owns(u,'오토-암즈'))u.atk*=1.10;if(owns(u,'임세티'))u.amp*=1.15;if(owns(u,'미스릴 크롭')){u.maxHp*=1.20;u.hp*=1.20}if(owns(u,'가디언 슈트'))u.def*=1.10;}
- for(const team of ['A','B'])config['team'+team].forEach((e,i)=>{const u=makeUnit(e.characterId,e.star,team,config['mastery'+team],toCombatPosition(team,e.x,e.y),e.ownedId??i);u.equipment=[...(e.items||[])];u.masteryLevel=config['mastery'+team];applyEquipment(u);u.originalMaxHp=u.base.hp;units.push(u)});
+ for(const team of ['A','B'])config['team'+team].forEach((e,i)=>{const u=makeUnit(e.characterId,e.star,team,config['mastery'+team],toCombatPosition(team,e.x,e.y),e.ownedId??i);u.equipment=[...(e.items||[])];u.masteryLevel=config['mastery'+team];applyEquipment(u);applyTeamMastery(u);u.originalMaxHp=u.base.hp;units.push(u)});
  gray=GrayRuntime?.create({config,time:()=>time,units:()=>units,log,heal,isComplete:name=>!!itemDB?.all[name]&&!itemDB.all[name].basic})||null;
- purple=PurpleRuntime?.create({config,rng,log:(m)=>events.push({time,type:'log',message:m}),emit:(event)=>events.push(event),time:()=>time,units:()=>units,damage,heal,applyCC,dist,makeUnit,resetCombatState,itemDB,byId,affiliationTier,reduceSkillCooldown,clearDebuffs,finishDeath,resolveLethal,executeTarget,promoteCombatStar,applyEquipment})||null;
+ purple=PurpleRuntime?.create({config,rng,log:(m)=>events.push({time,type:'log',message:m}),emit:(event)=>events.push(event),time:()=>time,units:()=>units,damage,heal,applyCC,dist,makeUnit,resetCombatState,itemDB,byId,affiliationTier,reduceSkillCooldown,clearDebuffs,finishDeath,resolveLethal,executeTarget,promoteCombatStar,applyEquipment,applyTeamMastery})||null;
  const getBoardZones=()=>['A','B'].flatMap(t=>{const p=purple?.st[t],out=[];for(const q of shared[t].sniperPoints||[])out.push({...q,id:'sniper',team:t});for(const key of p?.tileSet||[]){const [x,y]=key.split(',').map(Number);out.push({x:boardEffects.ownX(t,x),y,id:'P25',team:t});}if(Number.isInteger(p?.corrosionRow))for(let x=0;x<3;x++)out.push({x:boardEffects.ownX(t==='A'?'B':'A',x),y:p.corrosionRow,id:'P40',team:t});for(const q of p?.flipCells||[])if(time<.85)out.push({...q,id:'P42',team:t,until:.85});return out;});
  const getResult=()=>JSON.parse(JSON.stringify({boardZones:getBoardZones(),augmentEvents:battleOver?events.filter(e=>e.type==='augment'):undefined,grayReport:gray?.snapshot()||null,purpleState:purple?{A:[...purple.ids.A],B:[...purple.ids.B]}:null,time,battleOver,outcome,personaStacks:{A:shared.A.persona||0,B:shared.B.persona||0},blueHunts:{A:blueState.A.hunt,B:blueState.B.hunt},itemKillCredits:{A:units.filter(u=>u.team==='A').reduce((s,u)=>s+(u.itemKillCredits||0),0),B:units.filter(u=>u.team==='B').reduce((s,u)=>s+(u.itemKillCredits||0),0)},units,synergies:prepared?synergySnapshot():null}));
  const api={getBoardZones,start:prepareBattle,step(){prepareBattle();tick(DT);return getResult()},run(){prepareBattle();while(!battleOver)tick(DT);return getResult()},getResult,drainEvents(){return events.splice(0)}};

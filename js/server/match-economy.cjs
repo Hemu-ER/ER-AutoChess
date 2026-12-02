@@ -7,10 +7,8 @@ const items=require('../shared/items.js');
 const gray=require('./gray-economy.cjs');
 const playable=roster.filter(u=>!u.pveOnly&&[1,2,3].includes(u.cost));
 const byId=new Map(playable.map(u=>[u.id,u]));
-const COST_WEIGHTS=[
- [3,80,20,0],[6,70,30,0],[9,57,38,5],[12,43,45,12],
- [15,30,47,23],[18,20,43,37],[19,14,38,48],[20,10,30,60]
-];
+const mastery=require('../shared/team-mastery.js');
+const COST_WEIGHTS=[[20,mastery.ODDS[1],mastery.ODDS[2],mastery.ODDS[3]]];
 const EXP_TO_NEXT={1:5,2:5,3:6,4:6,5:7,6:7,7:8,8:8,9:9,10:9,11:9,12:10,13:10,14:11,15:11,16:12,17:13,18:14,19:15};
 const POOL_CAP={1:18,2:15,3:12};
 const pick=arr=>arr[crypto.randomInt(arr.length)];
@@ -19,7 +17,7 @@ const isValidItem=id=>typeof id==='string'&&!!items.all[id];
 const itemSellPrice=id=>isValidItem(id)&&id!==items.REMOVER?(items.all[id].basic?2:5):0;
 const costOf=id=>byId.get(id)?.cost||0;
 const saleUnitValue=o=>o.star===1?costOf(o.characterId):Math.ceil(costOf(o.characterId)*copyValue(o)/2);
-const blank=()=>({credits:5,level:1,exp:0,shop:[],locked:false,owned:[],items:[],overflowItems:[],pendingUnits:[],nextUid:1,lastIncomeRound:1,settled:[],earned:[],augmentIds:[],purpleShopCount:0,purplePaidRerolls:0,purpleTarget:null,purpleShopRoundCount:0,purpleForgeCount:0});
+const blank=()=>({credits:5,level:1,exp:0,teamMastery:mastery.empty(),shop:[],locked:false,owned:[],items:[],overflowItems:[],pendingUnits:[],nextUid:1,lastIncomeRound:1,settled:[],earned:[],augmentIds:[],purpleShopCount:0,purplePaidRerolls:0,purpleTarget:null,purpleShopRoundCount:0,purpleForgeCount:0});
 function makeInitial(){
  const a=blank();
  const starter=pick(playable.filter(u=>u.cost===1));
@@ -221,6 +219,10 @@ function action(a,cmd,body={}){
  else if(cmd==='invest'){
   if(a.level===20||a.credits<2)throw Error('숙련도 투자 불가');
   const old=a.level;a.credits-=2;addExp(a,2);gray.afterInvest(a,old);
+ }else if(cmd==='team-stat'){
+  a.teamMastery=mastery.increase(a.teamMastery,a.level,body.stat);
+ }else if(cmd==='team-reset'){
+  const current=mastery.validate(a.teamMastery,a.level);if(!mastery.used(current)||a.credits<mastery.RESET_COST)throw Error('팀 강화 초기화 불가');a.credits-=mastery.RESET_COST;a.teamMastery=mastery.empty();
  }else if(cmd==='sell-unit'){
   const u=locate();a.credits+=saleUnitValue(u);
   for(const item of u.items||[])giveItem(a,item);

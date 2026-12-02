@@ -86,21 +86,21 @@
     if(!overlay.hidden)return;
     previousFocus=document.activeElement;
     error.hidden=true;error.textContent='';
-    clearGrace();forfeitSection.hidden=!onlineMatch();choose(0);overlay.hidden=false;window.LIVEHudMotion?.appear(card);
+    clearGrace();const training=!!window.LIVEMultiplayer?.getRoom?.()?.training;forfeitSection.querySelector('b').textContent=training?'기초훈련 중단':'경기 포기';forfeitStart.textContent=training?'중단하기':'포기하기';forfeitSection.setAttribute('aria-label',training?'기초훈련 중단':'게임 포기');forfeitSection.hidden=!onlineMatch();choose(0);overlay.hidden=false;window.LIVEHudMotion?.appear(card);
     document.body.classList.add('live-settings-open');
     applySettings();get('m1011Close').focus({preventScroll:true});
   }
   function tickGrace(){
     if(overlay.hidden||!gameOpen()||!onlineMatch()) {clearGrace();return;}
     const remaining=Math.max(0,Math.ceil((graceDeadline-Date.now())/1000));
-    forfeitCountdown.textContent=remaining>0?`${remaining}초 후 경기를 포기하고 로비로 이동`:'서버에 퇴장을 요청하는 중…';
+    forfeitCountdown.textContent=remaining>0?`${remaining}초 후 ${window.LIVEMultiplayer?.getRoom?.()?.training?'기초훈련을 중단하고':'경기를 포기하고'} 로비로 이동`:'서버에 퇴장을 요청하는 중…';
     if(remaining>0||submitting)return;
     clearInterval(graceTimer);graceTimer=null;submitting=true;forfeitCancel.disabled=true;
     window.LIVEMultiplayer.quitToLobby().then(()=>{
       submitting=false;forfeitCancel.disabled=false;clearGrace();overlay.hidden=true;document.body.classList.remove('live-settings-open');
     }).catch(e=>{
       submitting=false;forfeitCancel.disabled=false;clearGrace();
-      error.hidden=false;error.textContent='경기 포기에 실패했습니다: '+(e?.message||'서버 오류')+' · 다시 시도해 주십시오.';
+      error.hidden=false;error.textContent=(window.LIVEMultiplayer?.getRoom?.()?.training?'기초훈련 중단에 실패했습니다: ':'경기 포기에 실패했습니다: ')+(e?.message||'서버 오류')+' · 다시 시도해 주십시오.';
     });
   }
   get('m1011Close').addEventListener('click',close);

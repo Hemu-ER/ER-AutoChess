@@ -17,6 +17,8 @@ const augment=require('./match-augment.cjs');
 const grayEconomy=require('./gray-economy.cjs');
 const botManager=require('./match-bots.cjs');
 const research=require('./match-research.cjs');
+const training=require('./basic-training.cjs');
+const matchKind=r=>r.training?training.KINDS[r.game.round]:roundKind(r.game.round,r.game.schedule);
 const m7Roster=Object.fromEntries(supplyRoster.map(r=>[r.id,r]));
 const FARM_LINEUPS={
  1:[{characterId:'wild_boar',star:1,x:2,y:1},{characterId:'wild_dog',star:1,x:1,y:0}],
@@ -83,7 +85,7 @@ const validRepresentative=id=>typeof id==='string'&&!!m7Roster[id]?.implemented&
 const RESEARCH_FINISHES=Object.freeze(['cyan','gold','violet']);
 function researcherData(username){const account=accounts[username];if(!account)return null;return account.researcher??={version:2,finish:null,history:{},representative:null};}
 function researcherFinish(username){const f=accounts[username]?.researcher?.finish;return RESEARCH_FINISHES.includes(f)?f:'cyan';}
-function researcherView(username){const data=researcherData(username);const history=Object.values(data?.history||{}).sort((a,b)=>b.endedAt-a.endedAt);return {version:2,representative:validRepresentative(data?.representative)?data.representative:null,finish:researcherFinish(username),initialized:RESEARCH_FINISHES.includes(data?.finish),ownedFinishes:[...RESEARCH_FINISHES],matches:history.length,wins:history.filter(m=>m.outcome==='win').length,recent:history.slice(0,10)};}
+function researcherView(username){const data=researcherData(username);const history=Object.values(data?.history||{}).sort((a,b)=>b.endedAt-a.endedAt);return {training:accounts[username]?.training||{recommendation:false,completed:false},version:2,representative:validRepresentative(data?.representative)?data.representative:null,finish:researcherFinish(username),initialized:RESEARCH_FINISHES.includes(data?.finish),ownedFinishes:[...RESEARCH_FINISHES],matches:history.length,wins:history.filter(m=>m.outcome==='win').length,recent:history.slice(0,10)};}
 // One result per original human participant, keyed by server-generated match ID.
 let pendingResearchSave=false,lastResearchRetry=0;
 function captureResearchResult(r,forfeitSlot=null,disconnectSlots=[]){
@@ -149,10 +151,11 @@ function playerView(r,p){
   // Do not reveal hidden pair results; they are only visible when each participant's fight starts.
   // Each participant receives only their own deterministic PvE seed and loot data remains server-private.
   if(g.pve&&r.game.farmResults){const farm=r.game.farmResults[p.slot];if(farm){g.seed=farm.seed;g.farmKills=farm.killed||0;g.farmWon=!!farm.won;g.boardZones=farm.boardZones||[];g.augmentEvents=farm.augmentEvents||[];}}
+  if(r.training){g.trainingGuide=training.descriptor(r,p);g.trainingKinds=training.KINDS;}
   delete g.farmResults;
   delete g.pairs;delete g.pairPlan;delete g.nextPairPlan;delete g.nextPairReset;
  }
- return {code:r.code,roomId:r.code,training:!!r.training,displayName:r.displayName||'대기실',isPublic:r.isPublic!==false,maxPlayers:r.maxPlayers,hostPlayerId:r.hostPlayerId,revision:r.revision,players:[...r.players.values()].map(x=>({id:x.id,name:x.name,slot:x.slot,ready:x.ready,roundReady:!!x.roundReady,mastery:x.mastery||1,farmDone:!!x.farmDone,connected:x.connected,isBot:!!x.isBot,researcherFinish:x.isBot?null:researcherFinish(x.username),infusionIds:[...(x.augments||[])],...(x.id!==p.id&&g&&g.phase!=='augment'&&g.phase!=='augment-sync'?{scout:{sniperPool:x.sniperPool,bench:economy.reserveTeam(x.assets),inventory:[...(x.assets?.items||[])],credits:x.assets?.credits||0,purpleChoice:economy.purpleChoices(x),purpleLosses:x.purpleLosses||0,augments:(x.augments||[]).map(augId=>Object.values(augment.CARDS).flat().find(c=>c.id===augId)).filter(Boolean),synergies:{affiliations:[...new Set((x.team||[]).flatMap(e=>m7Roster[e.characterId]?.affiliations||[]))].map(name=>({name,count:new Set((x.team||[]).filter(e=>m7Roster[e.characterId]?.affiliations?.includes(name)).map(e=>e.characterId)).size})),roles:(x.team||[]).map(e=>({name:m7Roster[e.characterId]?.name||e.characterId,role:m7Roster[e.characterId]?.role||''}))}}}:{}),...(x.id===p.id?{sniperPool:x.sniperPool,assets:x.assets||null,purpleChoice:economy.purpleChoices(x),purpleLosses:x.purpleLosses||0,auctionEffects:(x.auctionEffects||[]).map(a=>({...a,info:auction.EFFECTS.find(e=>e.id===a.id)||null})),augments:(x.augments||[]).map(augId=>{const c=Object.values(augment.CARDS).flat().find(c=>c.id===augId);return c||null}).filter(Boolean)}:{}),eliminated:!!(g&&g.hp[x.slot]<=0),team:x.team,progress:x.progress})),messages:r.messages.slice(-60),started:!!r.started,game:g};
+ return {code:r.code,roomId:r.code,training:!!r.training,displayName:r.displayName||'대기실',isPublic:r.isPublic!==false,maxPlayers:r.maxPlayers,hostPlayerId:r.hostPlayerId,revision:r.revision,players:[...r.players.values()].map(x=>({id:x.id,name:x.name,slot:x.slot,ready:x.ready,roundReady:!!x.roundReady,mastery:x.mastery||1,teamMastery:x.assets?.teamMastery||null,farmDone:!!x.farmDone,connected:x.connected,isBot:!!x.isBot,researcherFinish:x.isBot?null:researcherFinish(x.username),infusionIds:[...(x.augments||[])],...(x.id!==p.id&&g&&g.phase!=='augment'&&g.phase!=='augment-sync'?{scout:{sniperPool:x.sniperPool,bench:economy.reserveTeam(x.assets),inventory:[...(x.assets?.items||[])],credits:x.assets?.credits||0,purpleChoice:economy.purpleChoices(x),purpleLosses:x.purpleLosses||0,augments:(x.augments||[]).map(augId=>Object.values(augment.CARDS).flat().find(c=>c.id===augId)).filter(Boolean),synergies:{affiliations:[...new Set((x.team||[]).flatMap(e=>m7Roster[e.characterId]?.affiliations||[]))].map(name=>({name,count:new Set((x.team||[]).filter(e=>m7Roster[e.characterId]?.affiliations?.includes(name)).map(e=>e.characterId)).size})),roles:(x.team||[]).map(e=>({name:m7Roster[e.characterId]?.name||e.characterId,role:m7Roster[e.characterId]?.role||''}))}}}:{}),...(x.id===p.id?{sniperPool:x.sniperPool,assets:x.assets||null,purpleChoice:economy.purpleChoices(x),purpleLosses:x.purpleLosses||0,auctionEffects:(x.auctionEffects||[]).map(a=>({...a,info:auction.EFFECTS.find(e=>e.id===a.id)||null})),augments:(x.augments||[]).map(augId=>{const c=Object.values(augment.CARDS).flat().find(c=>c.id===augId);return c||null}).filter(Boolean)}:{}),eliminated:!!(g&&g.hp[x.slot]<=0),team:x.team,progress:x.progress})),messages:r.messages.slice(-60),started:!!r.started,game:g};
 }
 const publicRoom=r=>({roomId:r.code,displayName:r.displayName||'공개 대기실',isPublic:r.isPublic!==false,maxPlayers:r.maxPlayers,hostPlayerId:r.hostPlayerId,revision:r.revision,players:[...r.players.values()].map(p=>({id:p.id,name:p.name,slot:p.slot,ready:p.ready,connected:p.connected,isBot:!!p.isBot})),messages:r.messages.slice(-60),started:!!r.started,game:r.game?{round:r.game.round,phase:r.game.phase,kind:r.game.kind,hp:r.game.hp,schedule:r.game.schedule}:null});
 function broadcast(r){captureResearchResult(r);r.revision++;for(const p of r.players.values()){const res=clients.get(p.id);if(res&&!res.destroyed)try{res.write(`event: state\ndata: ${JSON.stringify(playerView(r,p))}\n\n`)}catch{}}}
@@ -199,11 +202,12 @@ if(!authGuard(req,username,url.pathname==='/api/register'))return reply(res,429,
 if(url.pathname==='/api/register'){
  const nickname=validNickname(body.nickname);if(!nickname)return reply(res,400,{error:'닉네임은 2~16자로 입력하십시오.'});
  if(accounts[username]){authFailure(req,username,true);return reply(res,409,{error:'이미 사용 중인 아이디입니다.'});}
- const salt=crypto.randomBytes(16).toString('hex');accounts[username]={salt,hash:passwordHash(password,salt),nickname};await saveAccounts();authSuccess(username);
+ const salt=crypto.randomBytes(16).toString('hex');accounts[username]={salt,hash:passwordHash(password,salt),nickname,training:{recommendation:true,completed:false}};await saveAccounts();authSuccess(username);
 }else{const acc=accounts[username];if(!acc){authFailure(req,username);return reply(res,401,{error:'아이디 또는 비밀번호를 확인하십시오.'});}const expected=Buffer.from(acc.hash,'hex'),actual=Buffer.from(passwordHash(password,acc.salt),'hex');if(expected.length!==actual.length||!crypto.timingSafeEqual(expected,actual)){authFailure(req,username);return reply(res,401,{error:'아이디 또는 비밀번호를 확인하십시오.'});}authSuccess(username);}
 const session=id();sessions.set(session,username);return reply(res,200,{session,username,nickname:nickOf(username),profile:researcherView(username)});
 }
 if(url.pathname==='/api/me'){const username=authAccount(req,body);return username?reply(res,200,{username,nickname:nickOf(username),profile:researcherView(username)}):reply(res,401,{error:'로그인이 필요합니다.'})}
+if(url.pathname==='/api/training-recommendation'){const username=authAccount(req,body);if(!username||!accounts[username])return reply(res,401,{error:'로그인이 필요합니다.'});const acc=accounts[username];acc.training??={recommendation:false,completed:false};acc.training.recommendation=false;await saveAccounts();return reply(res,200,{ok:true});}
 if(url.pathname==='/api/profile'||url.pathname==='/api/profile-finish'||url.pathname==='/api/profile-representative'){
  const username=authAccount(req,body);if(!username||!accounts[username])return reply(res,401,{error:'로그인이 필요합니다.'});
  if(url.pathname==='/api/profile-representative'){if(body.characterId!==null&&!validRepresentative(body.characterId))return reply(res,400,{error:'선택할 수 없는 실험체입니다.'});researcherData(username).representative=body.characterId;await saveAccounts();}
@@ -216,8 +220,8 @@ if(url.pathname==='/api/profile'||url.pathname==='/api/profile-finish'||url.path
  if(url.pathname==='/api/rejoin'){
   const username=authAccount(req,body);
   if(!username)return reply(res,401,{error:'로그인이 필요합니다.'});
-  const matches=[...rooms.values()].filter(r=>!r.started||r.game?.phase!=='finished').sort((a,b)=>Number(b.started)-Number(a.started));
-  const found=matches.flatMap(r=>[...r.players.values()].filter(p=>p.username===username&&(!r.started||r.game.hp[p.slot]>0)).map(p=>({r,p})))[0];
+  const matches=[...rooms.values()].filter(r=>!r.started||r.game?.phase!=='finished'||r.training).sort((a,b)=>Number(a.game?.phase==='finished')-Number(b.game?.phase==='finished')||Number(b.started)-Number(a.started));
+  const found=matches.flatMap(r=>[...r.players.values()].filter(p=>p.username===username&&(!r.started||r.training||r.game.hp[p.slot]>0)).map(p=>({r,p})))[0];
   if(!found)return reply(res,404,{error:'복귀할 참가 중인 방이 없습니다.'});
   return reply(res,200,{token:found.p.token,playerId:found.p.id,room:playerView(found.r,found.p)});
  }
@@ -240,7 +244,7 @@ if(url.pathname==='/api/create'||url.pathname==='/api/training-create'){
  let code;do{code=crypto.randomBytes(12).toString('hex')}while(rooms.has(code));
  const displayName=String(body.roomName||'').replace(/[<>\u0000-\u001f]/g,'').trim().slice(0,32)||(isPublic?'공개 대기실':'비밀번호 대기실');
  const salt=isPublic?null:crypto.randomBytes(16).toString('hex');
- const r={code,training,displayName:training?'기본 조작 훈련':displayName,isPublic,roomPasswordSalt:salt,roomPasswordHash:isPublic?null:passwordHash(password,salt),createdAt:Date.now(),maxPlayers,players:new Map(),hostPlayerId:null,messages:[],revision:0};
+ const r={code,training,displayName:training?'기초훈련':displayName,isPublic,roomPasswordSalt:salt,roomPasswordHash:isPublic?null:passwordHash(password,salt),createdAt:Date.now(),maxPlayers,players:new Map(),hostPlayerId:null,messages:[],revision:0};
  rooms.set(code,r);return join(r,res,username);
 }
 if(url.pathname==='/api/join'){
@@ -260,6 +264,7 @@ if(url.pathname==='/api/join'){
  return join(r,res,username);
 }
 const auth=getPlayer(req,body);if(!auth)return reply(res,401,{error:'인증되지 않은 참가자입니다.'});const {r,p}=auth;
+if(r.training&&!p.isBot){const endpoint=url.pathname.slice(5),reason=training.validate(r,p,endpoint,body);if(reason)return reply(res,409,{error:reason});const d=training.descriptor(r,p);if(endpoint==='training-observe'){training.accepted(r,p,d,endpoint,body);broadcast(r);return reply(res,200,{ok:true});}if(endpoint==='training-retry'){training.retry(r);broadcast(r);return reply(res,200,{ok:true});}const end=res.end;res.end=function(...args){if(this.statusCode>=200&&this.statusCode<300&&training.accepted(r,p,d,endpoint,body))broadcast(r);return end.apply(this,args);};}
 if(url.pathname==='/api/leave'){removePlayer(p);return reply(res,200,{ok:true})}
 if(url.pathname==='/api/bot-add'){
  if(r.started)return reply(res,409,{error:'경기가 시작된 뒤에는 봇을 추가할 수 없습니다.'});
@@ -292,7 +297,7 @@ if(url.pathname==='/api/purple-config'){
  p.purpleChoice??={};p.purpleChoice[kind]=v;if(kind==='target')p.assets.purpleTarget=v;
  p.roundReady=false;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true});
 }
-if(url.pathname==='/api/round-ready'){if(!r.game||r.game.phase!=='prep'||r.game.hp[p.slot]<=0)return reply(res,409,{error:'준비 단계가 아닙니다.'});if(body.ready&&r.game.augment&&!r.game.augment.picks[p.slot])return reply(res,409,{error:'인퓨전을 선택한 뒤 준비 완료할 수 있습니다.'});if(r.training&&!p.isBot&&body.ready){const missing=trainingReadyReason(r,p);if(missing)return reply(res,409,{error:missing});}p.roundReady=!!body.ready;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
+if(url.pathname==='/api/round-ready'){if(!r.game||r.game.phase!=='prep'||r.game.hp[p.slot]<=0)return reply(res,409,{error:'준비 단계가 아닙니다.'});if(body.ready&&r.game.augment&&!r.game.augment.picks[p.slot])return reply(res,409,{error:'인퓨전을 선택한 뒤 준비 완료할 수 있습니다.'});p.roundReady=!!body.ready;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
  if(url.pathname==='/api/intro-complete'){
   const g=r.game;
   if(!g||g.phase!=='intro'||g.round!==Number(body.round)||g.hp[p.slot]<=0)return reply(res,409,{error:'라운드 연출 단계가 아닙니다.'});
@@ -372,9 +377,9 @@ if(url.pathname==='/api/economy'){
   if(body.round!=null&&Number(body.round)!==r.game.round)return reply(res,409,{error:'라운드가 변경되었습니다.'});
   const inventoryCombat=r.game.phase==='combat'&&r.game.kind==='pvp'&&!r.game.pve;
   if(r.game.phase!=='prep'&&!(inventoryCombat&&['craft','sell-item'].includes(body.cmd)))return reply(res,409,{error:'결투 중에는 인벤토리 아이템 합성·판매만 가능합니다.'});
-  const allowed=['buy','buy-board','reroll','lock','invest','sell-unit','sell-item','craft','forge','equip','equip-soldier','deploy','recall','swap'];
+  const allowed=['buy','buy-board','reroll','lock','invest','team-stat','team-reset','sell-unit','sell-item','craft','forge','equip','equip-soldier','deploy','recall','swap'];
   if(!allowed.includes(body.cmd))return reply(res,400,{error:'경제 명령이 올바르지 않습니다.'});
-  try{if(body.cmd==='buy'&&(!body.characterId||p.assets.shop[Number(body.index)]!==body.characterId))throw Error('상점 상품이 변경되었습니다. 다시 선택해 주세요.');if(r.training&&!p.isBot&&r.game.round===1&&body.cmd==='reroll')throw Error('첫 훈련에서는 지정된 실험체를 먼저 구매하십시오.');p.assets.infusionIds=p.augments||[];economy.action(p.assets,body.cmd,body);if(r.training&&!p.isBot&&r.game.round===2&&['invest','reroll'].includes(body.cmd))r.game.trainingActions[body.cmd]=true;p.progress.blueErebosSales=p.assets.blueErebosSales||0;p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;p.roundReady=false;refreshEarlyFinish(r);}catch(e){return reply(res,409,{error:e.message})}
+  try{if(body.cmd==='buy'&&(!body.characterId||p.assets.shop[Number(body.index)]!==body.characterId))throw Error('상점 상품이 변경되었습니다. 다시 선택해 주세요.');p.assets.infusionIds=p.augments||[];economy.action(p.assets,body.cmd,body);p.progress.blueErebosSales=p.assets.blueErebosSales||0;p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;p.roundReady=false;refreshEarlyFinish(r);}catch(e){return reply(res,409,{error:e.message})}
   broadcast(r);return reply(res,200,{ok:true});
  }
  if(url.pathname==='/api/team'&&p.assets){
@@ -402,8 +407,7 @@ if(url.pathname==='/api/economy'){
  if(url.pathname==='/api/team'){const rows=body.team;if(!Array.isArray(rows)||rows.length>3)return reply(res,400,{error:'배치 최대 3명'});const used=new Set();for(const u of rows){if(typeof u.characterId!=='string'||!/^[a-z-]{1,32}$/.test(u.characterId)||!Number.isInteger(u.x)||u.x<0||u.x>2||!Number.isInteger(u.y)||u.y<0||u.y>2||!Number.isInteger(u.star)||u.star<1||u.star>3)return reply(res,400,{error:'잘못된 배치'});const key=`${u.x},${u.y}`;if(used.has(key))return reply(res,400,{error:'중복 배치'});used.add(key);if(u.items!==undefined&&(!Array.isArray(u.items)||u.items.length>3))return reply(res,400,{error:'장비 초과'})}if(r.game&&r.game.phase!=='prep')return reply(res,409,{error:'준비 시간에만 배치 변경 가능'});if(r.game&&r.game.hp[p.slot]<=0)return reply(res,409,{error:'탈락자는 배치할 수 없습니다.'});p.team=rows.map(({characterId,x,y,star,items})=>({characterId,x,y,star,items:Array.isArray(items)?items.slice(0,3):[]}));p.mastery=Number.isInteger(body.mastery)?Math.min(20,Math.max(1,body.mastery)):1;p.ready=false;if(r.game?.phase==='prep'){p.roundReady=false;refreshEarlyFinish(r)}broadcast(r);return reply(res,200,{ok:true})}
 return reply(res,404,{error:'요청 없음'});
 }
-function trainingReadyReason(r,p){const a=p.assets,g=r.game;if(g.round===1){if(!a.owned.some(o=>o.characterId==='adela'&&o.location==='board'))return '아델라를 전장에 배치하십시오.';if(!a.owned.some(o=>o.characterId==='hyunwoo'&&o.star>=2&&o.location==='board'))return '현우를 2성으로 합성하여 배치하십시오.';}if(g.round===2){if(!a.owned.some(o=>o.location==='board'&&o.items.length))return '전장 실험체에게 장비를 장착하십시오.';if(!g.trainingActions?.invest||!g.trainingActions?.reroll)return '숙련도 투자와 상점 리롤을 각각 실행하십시오.';}return null;}
-function initializeMatch(r){r.started=true;if(!r.training)research.start(r);for(const member of r.players.values()){member.assets=economy.makeInitial();member.team=economy.ownTeam(member.assets);member.mastery=member.assets.level;member.augments=[];member.assets.augmentIds=[];member.purpleChoice={};member.purpleLosses=0;member.sniperPool=boardEffects.sniperPool();}for(const member of r.players.values())member.progress={exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};r.game={round:1,kind:'farm',phase:'prep',endsAt:r.training?Number.MAX_SAFE_INTEGER:Date.now()+60000,hp:Array.from({length:r.maxPlayers},(_,i)=>[...r.players.values()].some(p=>p.slot===i)?100:0),schedule:createSchedule(),byeCounts:{},previousByeSlot:null,lastOpponents:{},version:1,seed:0,battle:null,pairs:[],earlyEndsAt:null};r.game.augment=augment.open(living(r),1);if(r.training){const human=[...r.players.values()].find(x=>!x.isBot);const a=human.assets;a.owned[0].characterId='hyunwoo';a.credits=12;a.shop=['adela','hyunwoo','hyunwoo','aiden','hart'];human.team=economy.ownTeam(a);r.game.augment=augment.open(living(r),1,()=>0);r.game.augment.offers[human.slot]=['G009','G011','G045'];r.game.trainingActions={invest:false,reroll:false};}for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}}
+function initializeMatch(r){r.started=true;if(!r.training)research.start(r);for(const member of r.players.values()){member.assets=economy.makeInitial();member.team=economy.ownTeam(member.assets);member.mastery=member.assets.level;member.augments=[];member.assets.augmentIds=[];member.purpleChoice={};member.purpleLosses=0;member.sniperPool=boardEffects.sniperPool();}for(const member of r.players.values())member.progress={exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};r.game={round:1,kind:'farm',phase:'prep',endsAt:r.training?Number.MAX_SAFE_INTEGER:Date.now()+60000,hp:Array.from({length:r.maxPlayers},(_,i)=>[...r.players.values()].some(p=>p.slot===i)?100:0),schedule:createSchedule(),byeCounts:{},previousByeSlot:null,lastOpponents:{},version:1,seed:0,battle:null,pairs:[],earlyEndsAt:null};r.game.augment=augment.open(living(r),1);for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}if(r.training){r.game.augment=augment.open(living(r),1,()=>0);training.setup(r,augment);}}
 function join(r,res,username){const slot=Array.from({length:r.maxPlayers},(_,i)=>i).find(i=>![...r.players.values()].some(p=>p.slot===i));if(slot===undefined)return reply(res,409,{error:'대기실에 빈 자리가 없습니다.'});const p={id:id(),token:id(),room:r.code,username,name:nickOf(username),slot,ready:false,connected:false,disconnectedAt:Date.now(),team:[],progress:{exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false}};r.players.set(p.id,p);if(!r.hostPlayerId)r.hostPlayerId=p.id;r.messages.push({system:true,text:`${p.name} 입장`,at:Date.now()});if(r.training){const bot={id:id(),token:id(),room:r.code,username:null,name:'훈련 AI',slot:1,isBot:true,ready:true,connected:true,disconnectedAt:null,team:[]};r.players.set(bot.id,bot);p.ready=true;initializeMatch(r);}broadcast(r);reply(res,200,{token:p.token,playerId:p.id,room:playerView(r,p)})}
 
 // Early transition only when EVERY connected participant has completed this phase.
@@ -420,7 +424,7 @@ function refreshEarlyFinish(r){
 function prepareUpcomingPairs(r){
  const g=r.game;if(!g||g.kind!=='pvp'){if(g){g.nextPairs=[];g.nextByeSlot=null;}return;}
  const players=living(r).sort((a,b)=>a.slot-b.slot);
- const {pairs,bye,reset,plan}=pairSurvivors(players,g.hp,Math.random,{byeCounts:g.byeCounts||{},previousByeSlot:g.previousByeSlot,lastOpponents:g.lastOpponents||{},encounters:g.encounters||[],pairPlan:g.pairPlan});
+ const {pairs,bye,reset,plan}=pairSurvivors(players,g.hp,r.training?()=>0.999999:Math.random,{byeCounts:g.byeCounts||{},previousByeSlot:g.previousByeSlot,lastOpponents:g.lastOpponents||{},encounters:g.encounters||[],pairPlan:g.pairPlan});
  g.nextPairReset=reset;g.nextPairPlan=plan||null;
  g.nextPairs=pairs.map(([a,b])=>({a:a.slot,b:b.slot}));g.nextByeSlot=bye?.slot??null;
 }
@@ -444,7 +448,7 @@ function settlePurplePvp(r,pair){
  }
  for(const p of players)if(p.assets)p.team=economy.ownTeam(p.assets);
 }
-function finishGameIfNeeded(r){const g=r.game,alive=living(r);if(alive.length>1)return false;if(g.market)market.close(r);if(g.auction&&!g.auction.closed)auction.playerLeft(r,g.auction.lots[g.auction.index]?.bidderSlot);g.phase='finished';g.endsAt=Date.now();g.earlyEndsAt=null;g.endReason='elimination';g.winnerSlot=alive[0]?.slot??null;g.version++;broadcast(r);return true}
+function finishGameIfNeeded(r){if(r.training)return false;const g=r.game,alive=living(r);if(alive.length>1)return false;if(g.market)market.close(r);if(g.auction&&!g.auction.closed)auction.playerLeft(r,g.auction.lots[g.auction.index]?.bidderSlot);g.phase='finished';g.endsAt=Date.now();g.earlyEndsAt=null;g.endReason='elimination';g.winnerSlot=alive[0]?.slot??null;g.version++;broadcast(r);return true}
 function advanceRoom(r){
  const g=r.game;if(!g||g.phase==='finished'||Date.now()<Math.min(g.endsAt,g.earlyEndsAt||Infinity))return;
  if(g.phase==='augment'){
@@ -463,30 +467,30 @@ function advanceRoom(r){
   if(g.augment){augment.autoPick(g.augment,living(r));for(const ply of living(r))if(ply.assets){ply.assets.infusionIds=[...(ply.augments||[])];ply.assets.augmentIds=[...(ply.augments||[])];}g.augment=null;}
   const players=living(r).sort((a,b)=>a.slot-b.slot);
   if(finishGameIfNeeded(r))return;
-  g.kind=roundKind(g.round,g.schedule);
+  g.kind=matchKind(r);
   if(g.kind==='pvp'&&!Array.isArray(g.nextPairs))prepareUpcomingPairs(r);
   if(g.kind==='supply'){
-   g.supplyOptions=Object.fromEntries(players.map(p=>[p.slot,drawSupplyChoices()]));g.supplyResolved={};g.phase='supply';g.earlyEndsAt=null;g.endsAt=Date.now()+30000;g.version++;broadcast(r);return;
+   g.supplyOptions=Object.fromEntries(players.map(p=>[p.slot,r.training?[{type:'credits',value:8},{type:'exp',value:8},{type:'complete',value:0}]:drawSupplyChoices()]));g.supplyResolved={};g.phase='supply';g.earlyEndsAt=null;g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+30000;g.version++;broadcast(r);return;
   }
   if(!['farm','pvp'].includes(g.kind)){
    // Stage 1: explicit integration boundary. Later patches implement server-validated
    // trades, bids, boss combat and draft before currency is credited.
    g.phase='special';g.specialType=g.kind;
    if(g.kind==='boss'){
-    g.boss=boss.open(g.round,players);g.region='lab';g.specialNotice=null;g.earlyEndsAt=null;g.endsAt=Date.now()+7000;g.version++;broadcast(r);return;
+    g.boss=boss.open(g.round,players,r.training?boss.BOSSES[0]:undefined);g.region='lab';g.specialNotice=null;g.earlyEndsAt=null;g.endsAt=Date.now()+7000;g.version++;broadcast(r);return;
    }
    if(g.kind==='shop'){
     g.market=market.open();
     g.specialNotice=null;
-    g.earlyEndsAt=null;g.endsAt=Date.now()+120000;
+    g.earlyEndsAt=null;g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+120000;if(r.training){const bot=training.bot(r);economy.giveItem(bot.assets,require('../shared/items.js').baseNames[0]);market.act(r,bot,'list',{kind:'item',index:bot.assets.items.length-1,price:2});}
     g.version++;broadcast(r);return;
    }
    if(g.kind==='auction'){
-    g.auction=auction.open();g.specialNotice=null;g.earlyEndsAt=null;g.endsAt=g.auction.endsAt;g.version++;broadcast(r);return;
+    g.auction=auction.open();if(r.training){const names=require('../shared/items.js');g.auction=auction.open(Date.now(),[{index:0,kind:'complete',reward:{type:'item',item:names.recipes[0][0]},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null},{index:1,kind:'unit3',reward:{type:'unit',characterId:'aya',star:1},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null},{index:2,kind:'effect',reward:{type:'effect',effect:'assault'},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null}]);g.auction.endsAt=Number.MAX_SAFE_INTEGER;}g.specialNotice=null;g.earlyEndsAt=null;g.endsAt=g.auction.endsAt;g.version++;broadcast(r);return;
    }
    if(g.kind==='selection'){
-    g.selection={candidates:makeCandidates(g.round,players.length),order:draftOrder(players,g.hp),wave:0,resolved:{}};
-    g.earlyEndsAt=null;g.endsAt=Date.now()+15000;g.version++;broadcast(r);return;
+    g.selection={candidates:r.training?['aiden','hart','katja','sua'].map((characterId,id)=>({id,characterId,star:1,item:require('../shared/items.js').baseNames[id],itemTier:'basic',claimedBy:null})):makeCandidates(g.round,players.length),order:draftOrder(players,g.hp),wave:0,resolved:{}};
+    g.earlyEndsAt=null;g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+15000;g.version++;broadcast(r);return;
    }
    g.specialNotice='특수 라운드 서버 판정 연동 대기 · 이번 패치에서는 보상을 지급하지 않습니다.';
    g.earlyEndsAt=null;g.endsAt=Date.now()+15000;g.version++;broadcast(r);return;
@@ -522,8 +526,8 @@ function advanceRoom(r){
    g.farmResults={};
    for(const ply of players){
     try{
-     const seed=crypto.randomInt(1,2147483647);
-     const engine=new CombatEngine({sniperPools:{A:ply.sniperPool},teamA:ply.team,teamB:FARM_LINEUPS[g.round]||FARM_LINEUPS[3],masteryA:ply.mastery||1,masteryB:1,seed,moveInterval:.5,infusions:{A:ply.augments||[],B:[]},round:g.round,augmentsA:ply.augments||[],augmentsB:[],reservesA:economy.reserveTeam(ply.assets),purpleSpent:{A:g.purpleSpent?.[ply.slot]||0,B:0},purpleCredits:{A:ply.assets?.credits||0,B:0},purpleChoices:{A:economy.purpleChoices(ply),B:{}},purpleLosingStreak:{A:ply.purpleLosses||0,B:0},persistent:{A:{...ply.progress,blueErebosSales:ply.assets?.blueErebosSales||0},B:{}}});engine.start();const initialZones=engine.getBoardZones();research.remember(r,ply,engine.getResult().synergies?.A);const result=engine.run();
+     const seed=r.training?161600+g.round*10+ply.slot:crypto.randomInt(1,2147483647);
+     const engine=new CombatEngine({sniperPools:{A:ply.sniperPool},teamA:ply.team,teamB:FARM_LINEUPS[g.round]||FARM_LINEUPS[3],masteryA:ply.mastery||1,masteryB:1,teamMasteryA:ply.assets?.teamMastery,seed,moveInterval:.5,infusions:{A:ply.augments||[],B:[]},round:g.round,augmentsA:ply.augments||[],augmentsB:[],reservesA:economy.reserveTeam(ply.assets),purpleSpent:{A:g.purpleSpent?.[ply.slot]||0,B:0},purpleCredits:{A:ply.assets?.credits||0,B:0},purpleChoices:{A:economy.purpleChoices(ply),B:{}},purpleLosingStreak:{A:ply.purpleLosses||0,B:0},persistent:{A:{...ply.progress,blueErebosSales:ply.assets?.blueErebosSales||0},B:{}}});engine.start();const initialZones=engine.getBoardZones();research.remember(r,ply,engine.getResult().synergies?.A);const result=engine.run();
      g.farmResults[ply.slot]={seed,boardZones:initialZones,time:result.time,augmentEvents:result.augmentEvents||[],won:result.outcome==='A팀 승리',killed:(result.units||[]).filter(u=>u.team==='B'&&u.dead&&m7Roster[u.characterId]?.pveOnly).length};
     }catch(e){console.warn('PvE server simulation failed',e);g.farmResults[ply.slot]={seed:0,time:60,won:false,killed:0};}
    }
@@ -536,10 +540,10 @@ function advanceRoom(r){
    const pairs=(g.nextPairs||[]).map(pair=>[players.find(p=>p.slot===pair.a),players.find(p=>p.slot===pair.b)]);
    const bye=players.find(p=>p.slot===g.nextByeSlot)||null;g.byeSlot=bye?.slot??null;
    for(const [a,b] of pairs){
-    const seed=crypto.randomInt(1,2147483647);let battle;
+    const seed=r.training?161600+g.round:crypto.randomInt(1,2147483647);let battle;
     try{
      if(!a.team.length||!b.team.length)battle={outcome:!a.team.length&&!b.team.length?'양 팀 패배':!a.team.length?'B팀 승리':'A팀 승리',time:1,auto:true,personaTierA:0,personaTierB:0};
-     else{const engine=new CombatEngine({sniperPools:{A:a.sniperPool,B:b.sniperPool},teamA:a.team,teamB:b.team,masteryA:a.mastery||1,masteryB:b.mastery||1,seed,moveInterval:.5,arenaRegion:g.region,infusions:{A:a.augments||[],B:b.augments||[]},round:g.round,augmentsA:a.augments||[],augmentsB:b.augments||[],reservesA:economy.reserveTeam(a.assets),reservesB:economy.reserveTeam(b.assets),purpleSpent:{A:g.purpleSpent?.[a.slot]||0,B:g.purpleSpent?.[b.slot]||0},purpleCredits:{A:a.assets?.credits||0,B:b.assets?.credits||0},purpleChoices:{A:economy.purpleChoices(a),B:economy.purpleChoices(b)},purpleLosingStreak:{A:a.purpleLosses||0,B:b.purpleLosses||0},persistent:{A:{...a.progress,blueErebosSales:a.assets?.blueErebosSales||0},B:{...b.progress,blueErebosSales:b.assets?.blueErebosSales||0}}});engine.start();const initialZones=engine.getBoardZones(),initial=engine.getResult().synergies;research.remember(r,a,initial?.A);research.remember(r,b,initial?.B);const result=engine.run();const damageRanks=side=>{const all=result.units||[],sum=u=>Object.values(u.damage||{}).reduce((s,n)=>s+(Number(n)||0),0);return all.filter(u=>u.team===side&&u.role!=='소환수').map(u=>({id:u.id,name:u.name,damage:Math.round(sum(u)+all.filter(v=>v.team===side&&v.role==='소환수'&&v.ownerId===u.id).reduce((n,v)=>n+sum(v),0))})).sort((x,y)=>y.damage-x.damage)};
+     else{const engine=new CombatEngine({sniperPools:{A:a.sniperPool,B:b.sniperPool},teamA:a.team,teamB:b.team,masteryA:a.mastery||1,masteryB:b.mastery||1,teamMasteryA:a.assets?.teamMastery,teamMasteryB:b.assets?.teamMastery,seed,moveInterval:.5,arenaRegion:g.region,infusions:{A:a.augments||[],B:b.augments||[]},round:g.round,augmentsA:a.augments||[],augmentsB:b.augments||[],reservesA:economy.reserveTeam(a.assets),reservesB:economy.reserveTeam(b.assets),purpleSpent:{A:g.purpleSpent?.[a.slot]||0,B:g.purpleSpent?.[b.slot]||0},purpleCredits:{A:a.assets?.credits||0,B:b.assets?.credits||0},purpleChoices:{A:economy.purpleChoices(a),B:economy.purpleChoices(b)},purpleLosingStreak:{A:a.purpleLosses||0,B:b.purpleLosses||0},persistent:{A:{...a.progress,blueErebosSales:a.assets?.blueErebosSales||0},B:{...b.progress,blueErebosSales:b.assets?.blueErebosSales||0}}});engine.start();const initialZones=engine.getBoardZones(),initial=engine.getResult().synergies;research.remember(r,a,initial?.A);research.remember(r,b,initial?.B);const result=engine.run();const damageRanks=side=>{const all=result.units||[],sum=u=>Object.values(u.damage||{}).reduce((s,n)=>s+(Number(n)||0),0);return all.filter(u=>u.team===side&&u.role!=='소환수').map(u=>({id:u.id,name:u.name,damage:Math.round(sum(u)+all.filter(v=>v.team===side&&v.role==='소환수'&&v.ownerId===u.id).reduce((n,v)=>n+sum(v),0))})).sort((x,y)=>y.damage-x.damage)};
      battle={boardZones:initialZones,outcome:result.outcome,time:result.time,augmentEvents:result.augmentEvents||[],grayReport:result.grayReport||null,huntSuccessA:!!result.blueHunts?.A,huntSuccessB:!!result.blueHunts?.B,personaTierA:result.synergies?.A?.affiliations?.['페르소나']?.tier||0,personaTierB:result.synergies?.B?.affiliations?.['페르소나']?.tier||0,damageA:damageRanks('A'),damageB:damageRanks('B')}}
     }catch(e){battle={outcome:'무승부',time:0,error:String(e.message)}}
     if(battle.error||!Number.isFinite(battle.time)||battle.time<=0){g.endsAt=Date.now()+10000;g.prepNotice='전투 계산 재시도 대기 · 서버 전투 오류';g.earlyEndsAt=null;g.version++;console.warn('[M8-01] PvP invalid',{room:r.code,round:g.round,a:a.slot,b:b.slot,battle});broadcast(r);return}
@@ -572,7 +576,7 @@ function advanceRoom(r){
     const remaining=sel.candidates.filter(c=>c.claimedBy===null);if(!remaining.length)throw Error('선점 후보 부족');
     const candidate=remaining[crypto.randomInt(remaining.length)];candidate.claimedBy=slot;sel.resolved[slot]={characterId:candidate.characterId,star:1,item:candidate.item};const who=[...r.players.values()].find(p=>p.slot===slot);if(who?.assets){economy.grant(who.assets,{type:'selection',...sel.resolved[slot]},`r${g.round}:selection:${slot}`);who.team=economy.ownTeam(who.assets);who.mastery=who.assets.level;}
    }
-   sel.wave++;if(sel.wave<sel.order.length){g.endsAt=Date.now()+15000;g.version++;broadcast(r);return;}
+   sel.wave++;if(sel.wave<sel.order.length){g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+15000;g.version++;broadcast(r);return;}
   }
   g.phase='result';g.earlyEndsAt=null;g.endsAt=Date.now()+4000;g.version++;broadcast(r);return;
  }
@@ -583,8 +587,8 @@ function advanceRoom(r){
     if(!ply.assets)continue;
     const farm=g.farmResults?.[ply.slot];const n=farm?.won?Math.min(3,farm.killed||0):0;
     for(let i=0;i<n;i++){
-     economy.grant(ply.assets,{type:'basic',value:crypto.randomInt(7)},`r${g.round}:farm:${ply.slot}:${i}:base`);
-     if(crypto.randomInt(100)<5)economy.grant(ply.assets,{type:'basic',value:crypto.randomInt(7)},`r${g.round}:farm:${ply.slot}:${i}:bonus`);
+     economy.grant(ply.assets,{type:'basic',value:r.training?(i+g.round-1)%7:crypto.randomInt(7)},`r${g.round}:farm:${ply.slot}:${i}:base`);
+     if(!r.training&&crypto.randomInt(100)<5)economy.grant(ply.assets,{type:'basic',value:crypto.randomInt(7)},`r${g.round}:farm:${ply.slot}:${i}:bonus`);
     }
    }
   }
@@ -606,10 +610,10 @@ function advanceRoom(r){
  }
  if(g.phase==='result'){
   if(g.infiltrationSettledRound!==g.round){g.infiltrationSettledRound=g.round;for(const ply of living(r)){const ids=new Set((ply.team||[]).map(e=>e.characterId));const count=[...ids].filter(id=>m7Roster[id]?.affiliations?.includes('에레보스')).length;ply.progress.infiltration+=count;while(ply.progress.infiltration>=5){ply.progress.infiltration-=5;ply.progress.infiltrationRewards++;if(ply.assets)economy.grant(ply.assets,{type:'basic',value:crypto.randomInt(7)},`infiltration:${ply.slot}:${ply.progress.infiltrationRewards}`)}}}
-  if(r.training&&g.round>=2){g.phase='finished';g.endReason='training_complete';g.winnerSlot=null;g.endsAt=Date.now();g.earlyEndsAt=null;g.version++;broadcast(r);return;}
+  if(r.training&&g.round===training.FINAL){const human=training.human(r),pair=g.pairs.find(x=>x.a===human.slot||x.b===human.slot),won=pair?.battle.outcome===(pair?.a===human.slot?'A팀 승리':'B팀 승리');if(won){g.phase='finished';g.endReason='training_complete';g.winnerSlot=human.slot;g.endsAt=Date.now();g.earlyEndsAt=null;const acc=accounts[human.username];if(acc){acc.training={recommendation:false,completed:true};saveAccounts().catch(e=>console.error('기초훈련 기록 저장 실패',e.message));}}else{r.trainingRetry=true;g.endsAt=Number.MAX_SAFE_INTEGER;g.earlyEndsAt=null;}g.version++;broadcast(r);return;}
   if(finishGameIfNeeded(r))return;
-  g.round++;for(const player of living(r))if(player.assets){player.sniperPool=boardEffects.sniperPool();player.assets.augmentIds=[...(player.augments||[])];economy.roundIncome(player.assets,g.round);auction.onRoundIncome(player);player.mastery=player.assets.level;player.team=economy.ownTeam(player.assets)}g.kind=roundKind(g.round,g.schedule);prepareUpcomingPairs(r);const augmentRound=augment.ROUNDS.includes(g.round);g.phase='prep';g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+60000;g.battle=null;g.pairs=[];g.seed=0;g.pve=false;g.region=null;g.earlyEndsAt=null;g.specialType=null;g.specialNotice=null;g.introReady=null;g.introStartedAt=null;g.supplyOptions=null;g.supplyResolved=null;g.farmResults=null;g.selection=null;g.market=null;g.auction=null;g.boss=null;g.purpleSpent=null;g.augment=augmentRound?augment.open(living(r),g.round):null;g.missingTeamGraceStartedAt=null;for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}
-  if(r.training&&g.round===2){const human=living(r).find(x=>!x.isBot);if(human){const a=human.assets;if(!a.items.length&&!a.owned.some(o=>o.items.length))economy.giveItem(a,Object.keys(require('../shared/items.js').all).find(n=>require('../shared/items.js').all[n].basic));a.credits=Math.max(a.credits,4);}}
+  g.round++;for(const player of living(r))if(player.assets){player.sniperPool=boardEffects.sniperPool();player.assets.augmentIds=[...(player.augments||[])];economy.roundIncome(player.assets,g.round);auction.onRoundIncome(player);player.mastery=player.assets.level;player.team=economy.ownTeam(player.assets)}g.kind=matchKind(r);prepareUpcomingPairs(r);const augmentRound=augment.ROUNDS.includes(g.round);g.phase='prep';g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+60000;g.battle=null;g.pairs=[];g.seed=0;g.pve=false;g.region=null;g.earlyEndsAt=null;g.specialType=null;g.specialNotice=null;g.introReady=null;g.introStartedAt=null;g.supplyOptions=null;g.supplyResolved=null;g.farmResults=null;g.selection=null;g.market=null;g.auction=null;g.boss=null;g.purpleSpent=null;g.augment=augmentRound?augment.open(living(r),g.round):null;g.missingTeamGraceStartedAt=null;for(const member of r.players.values()){member.roundReady=false;member.farmDone=false}
+  if(r.training){if(g.round===6)g.augment=augment.open(living(r),6,()=>1);training.setup(r,augment);if(g.round===training.FINAL)training.snapshot(r);}
   g.version++;broadcast(r);
  }
 }
@@ -622,12 +626,12 @@ async function issueBotAction(bot,endpoint,body){
  return {ok:res.statusCode>=200&&res.statusCode<300,status:res.statusCode,data:res.payload?JSON.parse(res.payload):{}};
 }
 const gameClock=setInterval(()=>{if(pendingResearchSave&&Date.now()-lastResearchRetry>5000){lastResearchRetry=Date.now();pendingResearchSave=false;saveAccounts().catch(e=>{pendingResearchSave=true;console.error('Research record retry failed:',e.message);});}for(const r of rooms.values())try{
- if(r.started&&r.game?.phase!=='finished')botManager.tick(r,issueBotAction).catch(e=>console.error('bot tick:',e));
+ if(r.started&&r.game?.phase!=='finished'&&!(r.training&&r.game.specialType==='auction'))botManager.tick(r,issueBotAction).catch(e=>console.error('bot tick:',e));
  // A disconnected lobby member must not occupy a slot or permanently block its host.
  // Give reconnections a longer grace period than active-match disconnects.
  if(!r.started){for(const p of [...r.players.values()])if(!p.isBot&&!p.connected&&p.disconnectedAt&&Date.now()-p.disconnectedAt>30000)removePlayer(p);continue;}
  if(r.started&&r.game?.phase!=='finished'){
-  if(r.training){const human=[...r.players.values()].find(x=>!x.isBot);if(human&&!human.connected&&human.disconnectedAt&&Date.now()-human.disconnectedAt>30000){removePlayer(human);continue;}}
+  if(r.training){const human=[...r.players.values()].find(x=>!x.isBot);if(human&&!human.connected&&human.disconnectedAt&&Date.now()-human.disconnectedAt>15*60*1000){removePlayer(human);continue;}}
   const disconnectedSlots=[];
   for(const p of r.players.values())if(!r.training&&!p.isBot&&r.game.hp[p.slot]>0&&!p.connected&&p.disconnectedAt&&Date.now()-p.disconnectedAt>15000){if(r.game.market)market.cancelSeller(r,p.slot);if(r.game.auction)auction.playerLeft(r,p.slot);r.game.hp[p.slot]=0;disconnectedSlots.push(p.slot);
     if(r.game.phase==='special'&&r.game.specialType==='selection'&&r.game.selection){const sel=r.game.selection,index=sel.order.indexOf(p.slot);if(index>=0){sel.order.splice(index,1);if(index<sel.wave)sel.wave--;else if(index===sel.wave)r.game.endsAt=sel.wave<sel.order.length?Date.now()+15000:Date.now();}}

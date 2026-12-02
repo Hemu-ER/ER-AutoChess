@@ -5,6 +5,7 @@ const {roster}=require('../shared/roster.js');
 const {CARDS}=require('./match-augment.cjs');
 const db=require('../shared/items.js');
 const economy=require('./match-economy.cjs');
+const mastery=require('../shared/team-mastery.js');
 const units=new Map(roster.filter(u=>!u.pveOnly).map(u=>[u.id,u]));
 const cards=new Map(Object.values(CARDS).flat().map(c=>[c.id,c]));
 const styles=[{save:0,roll:3,focus:1.1,invest:1.2},{save:10,roll:2,focus:1.3,invest:1.5},{save:20,roll:3,focus:1.8,invest:.8},{save:10,roll:2,focus:1.0,invest:1}];
@@ -45,6 +46,8 @@ function nextAction(r,p,blocked=()=>false){
   if(best)return econ('equip',best);
   // Position by role; use legal empty slots only, avoid oscillating lateral moves.
   for(const u of board){if(blocked('deploy',u.uid))continue;const wanted=front(u)?2:ranged(u)?0:1;if(u.x!==wanted){const pos=bestPosition(u,board);if(pos&&pos.x===wanted)return econ('deploy',{uid:u.uid,...pos});}}
+  // Spend earned points without credits; favor the current squad's roles.
+  if(board.length&&mastery.remaining(a.level,a.teamMastery)>0){const tank=board.filter(u=>role(u)==='탱커').length,physical=board.filter(u=>units.get(u.characterId)?.main==='atk').length;const scores={hp:3+tank,offense:4+board.length-tank,def:2+tank,as:2+physical};const key=mastery.KEYS.filter(k=>(a.teamMastery?.[k]||0)<6).sort((x,y)=>scores[y]/(1+.4*(a.teamMastery?.[y]||0))-scores[x]/(1+.4*(a.teamMastery?.[x]||0)))[0];if(key)return econ('team-stat',{stat:key});}
   if(board.length&&a.level<20&&a.credits>=2&&a.credits-2>=reserve&&memo.invests<Math.ceil(style.invest*2)&&!blocked('invest',undefined)&&(g.round>=3||a.credits>=5)&&((economy.EXP_TO_NEXT[a.level]||99)-a.exp<=2||a.credits>=reserve+8))return econ('invest');
   if(a.credits>=2&&a.credits-2>=reserve&&memo.rolls<style.roll&&!blocked('reroll',undefined)&&(board.length<max||board.some(u=>u.star<3)&&g.round>=3))return econ('reroll');
   const strongest=[...board].sort((u,v)=>unitPower(v)-unitPower(u))[0],choices=p.purpleChoice||{};

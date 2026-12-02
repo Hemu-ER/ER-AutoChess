@@ -11,7 +11,7 @@ let appMode=null; // null=start, "game"=실제 게임 화면, "test"=전투 테�
 const ROUND_PREP_SECONDS=60, ROUND_RESULT_SECONDS=4, PLAYER_START_HP=100;
 let roundTimer=null;
 const roundState={active:false,phase:"idle",round:1,hp:{A:PLAYER_START_HP,B:PLAYER_START_HP},remaining:ROUND_PREP_SECONDS,lastOutcome:"",lastDamage:0};
-const gameState={credits:0,shop:[],shopLocked:false,owned:[],items:[],nextOwnedId:1,message:"",roundIncome:5,masteryLevel:1,masteryProgress:0,exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};
+const gameState={credits:0,shop:[],shopLocked:false,owned:[],items:[],nextOwnedId:1,message:"",roundIncome:5,masteryLevel:1,masteryProgress:0,teamMastery:LIVETeamMastery.empty(),exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false};
 const GAME_TEMP={startCredits:5,rerollCost:2,shopSize:5,benchSize:8,masteryInvestCost:2,masteryInvestExp:2,masteryNaturalExp:4,interestStep:10,interestCap:3};
 // M7-03: Lv.1→20 총 175 EXP. Lv.5/10/15 누적 필요량은 22/61/110 EXP.
 const MASTERY_EXP_TO_NEXT={1:5,2:5,3:6,4:6,5:7,6:7,7:8,8:8,9:9,10:9,11:9,12:10,13:10,14:11,15:11,16:12,17:13,18:14,19:15};
@@ -39,7 +39,7 @@ function m910BindShopFocus(dock){
  dock.querySelectorAll('[data-m910-focus]').forEach(b=>b.addEventListener('click',()=>{
   const n=b.dataset.m910Focus;if(m910ShopFocus.has(n))m910ShopFocus.delete(n);else if(m910ShopFocus.size>=3){gameState.message='관심 시너지는 최대 3개까지 지정할 수 있습니다.';return}else m910ShopFocus.add(n);
   try{localStorage.setItem('live_m910_shop_focus',JSON.stringify([...m910ShopFocus]))}catch{}
-  renderGameEconomy();
+  renderGameEconomy();window.LIVETraining?.observe('focus');
  }));
 }
 const BASIC_ITEMS=LIVEItems.baseNames;
@@ -188,7 +188,7 @@ function showInspector(u,rOverride=null,starOverride=null){
 document.addEventListener('click',e=>{const btn=e.target.closest?.('.inspect-detail-toggle');if(!btn)return;e.preventDefault();e.stopPropagation();const id=btn.dataset.detailId;if(expandedSkillDetails.has(id))expandedSkillDetails.delete(id);else expandedSkillDetails.add(id);const u=units.find(x=>x.characterId===id)||null;const r=byId[id];if(r)showInspector(u,r)});
 
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function config(seed=24004){const teamB=appMode==='game'?teams.B.filter(e=>byId[e.characterId]):teams.B;return {sniperPools:{A:window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.id===window.LIVEMultiplayer?.getPlayerId?.())?.sniperPool,B:window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom?.()?.game?.opponentSlot)?.scout?.sniperPool},teamA:teams.A.map(e=>({...e,items:[...(gameState.owned.find(o=>o.uid===e.ownedId)?.equipment||[])]})),teamB,masteryA:gameState.masteryLevel,masteryB:window.LIVEMultiplayer?.getRoom()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom()?.game?.opponentSlot)?.mastery||1,seed,moveInterval:0.5,infusions:{A:window.LIVEMultiplayer?.getRoom()?.players?.find(p=>p.id===window.LIVEMultiplayer?.getPlayerId?.())?.infusionIds||[],B:window.LIVEMultiplayer?.getRoom()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom()?.game?.opponentSlot)?.infusionIds||[]},  augmentsA:(window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.id===window.LIVEMultiplayer.getPlayerId())?.augments||[]).map(c=>c.id),
+function config(seed=24004){const teamB=appMode==='game'?teams.B.filter(e=>byId[e.characterId]):teams.B;return {sniperPools:{A:window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.id===window.LIVEMultiplayer?.getPlayerId?.())?.sniperPool,B:window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom?.()?.game?.opponentSlot)?.scout?.sniperPool},teamA:teams.A.map(e=>({...e,items:[...(gameState.owned.find(o=>o.uid===e.ownedId)?.equipment||[])]})),teamB,teamMasteryA:gameState.teamMastery,teamMasteryB:window.LIVEMultiplayer?.getRoom()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom()?.game?.opponentSlot)?.teamMastery,masteryA:gameState.masteryLevel,masteryB:window.LIVEMultiplayer?.getRoom()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom()?.game?.opponentSlot)?.mastery||1,seed,moveInterval:0.5,infusions:{A:window.LIVEMultiplayer?.getRoom()?.players?.find(p=>p.id===window.LIVEMultiplayer?.getPlayerId?.())?.infusionIds||[],B:window.LIVEMultiplayer?.getRoom()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom()?.game?.opponentSlot)?.infusionIds||[]},  augmentsA:(window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.id===window.LIVEMultiplayer.getPlayerId())?.augments||[]).map(c=>c.id),
   augmentsB:(window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom?.()?.game?.opponentSlot)?.scout?.augments||[]).map(c=>c.id),
   reservesA:(window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.id===window.LIVEMultiplayer.getPlayerId())?.assets?.owned||[]).filter(o=>o.location==='bench').map(o=>({characterId:o.characterId,star:o.star,items:[...(o.items||[])]})),
   reservesB:(window.LIVEMultiplayer?.getRoom?.()?.players?.find(p=>p.slot===window.LIVEMultiplayer?.getRoom?.()?.game?.opponentSlot)?.scout?.bench||[]).map(o=>({...o})),
@@ -203,17 +203,7 @@ function unique(field){return [...new Set(roster.flatMap(r=>field==="aff"?r.affi
 
 function roundDamage(round){const table={2:8,4:11,6:11,8:14,12:17,14:20,16:23};return table[round]??Math.min(35,23+Math.max(0,Math.floor((round-16)/2))*3)}
 function clearRoundTimer(){if(roundTimer!==null){clearInterval(roundTimer);roundTimer=null}}
-const SHOP_COST_ODDS=[
- {min:1,max:3,odds:{1:80,2:20,3:0}},
- {min:4,max:6,odds:{1:70,2:30,3:0}},
- {min:7,max:9,odds:{1:57,2:38,3:5}},
- {min:10,max:12,odds:{1:43,2:45,3:12}},
- {min:13,max:15,odds:{1:30,2:47,3:23}},
- {min:16,max:18,odds:{1:20,2:43,3:37}},
- {min:19,max:19,odds:{1:14,2:38,3:48}},
- {min:20,max:20,odds:{1:10,2:30,3:60}}
-];
-function shopCostOdds(level=gameState.masteryLevel){const row=SHOP_COST_ODDS.find(x=>level>=x.min&&level<=x.max)||SHOP_COST_ODDS[SHOP_COST_ODDS.length-1];return row.odds}
+function shopCostOdds(){return LIVETeamMastery.ODDS}
 function ownedCopies(characterId){return gameState.owned.filter(o=>o.characterId===characterId).reduce((sum,o)=>sum+Math.pow(3,Math.max(0,o.star-1)),0)}
 function poolCapacity(characterId){const r=byId[characterId];return r?UNIT_POOL_BY_COST[r.cost]||0:0}
 function poolRemaining(characterId,pendingShop=[]){return Math.max(0,poolCapacity(characterId)-ownedCopies(characterId)-pendingShop.filter(id=>id===characterId).length)}
@@ -309,11 +299,11 @@ function applyLiveEconomy(assets,phase){
  if(!assets)return;
  const stamp=JSON.stringify(assets),sameData=stamp===liveEconomyStamp;
  if(sameData&&phase===liveEconomyPhase)return;
- const oldPhase=liveEconomyPhase;
+ const oldPhase=liveEconomyPhase,oldMastery=JSON.stringify(gameState.teamMastery);
  liveEconomyStamp=stamp;liveEconomyPhase=phase;
  gameState.credits=assets.credits;gameState.shop=[...(assets.shop||[])];gameState.m1004GrayState=assets.grayState||null;gameState.m1004InfusionIds=[...(assets.augmentIds||[])];
  gameState.shopLocked=assets.locked;
- gameState.masteryLevel=assets.level;gameState.masteryProgress=assets.exp;
+ gameState.masteryLevel=assets.level;gameState.masteryProgress=assets.exp;gameState.teamMastery=LIVETeamMastery.validate(assets.teamMastery,assets.level);
  gameState.items=[...(assets.items||[])];gameState.soldierItems={...(assets.soldierItems||{})};
  gameState.pendingItemCount=(assets.overflowItems||[]).length;gameState.pendingUnitCount=(assets.pendingUnits||[]).length;
  gameState.owned=(assets.owned||[]).map(u=>({uid:u.uid,characterId:u.characterId,star:u.star,location:u.location,equipment:[...(u.items||[])],x:u.x,y:u.y}));
@@ -324,7 +314,7 @@ function applyLiveEconomy(assets,phase){
   const changed=JSON.stringify(teams.A)!==JSON.stringify(authoritative);
   if(changed&&phase==='prep'&&oldPhase==='prep')m1015CapturePlacementOrigins();
   if(changed)teams.A=authoritative;
-  if(roundState.phase==='prep'&&!running&&phase==='prep'&&oldPhase==='prep'&&changed)reset();
+  if(roundState.phase==='prep'&&!running&&phase==='prep'&&oldPhase==='prep'&&(changed||oldMastery!==JSON.stringify(gameState.teamMastery)))reset();
  }
  renderGameEconomy();
  // Economy snapshots also change equipment without changing the formation.
@@ -619,7 +609,7 @@ function ensureRoundUI(){
 // not the future weighted special-round scheduler.
 function liveRoundKind(round){
  const labels={farm:'파밍',pvp:'결투',supply:'보급',shop:'상점',auction:'경매',boss:'보스',experiment:'번외 실험',selection:'선점'};
- const order=window.LIVEMultiplayer?.getRoom?.()?.game?.schedule;
+ const game=window.LIVEMultiplayer?.getRoom?.()?.game;if(game?.trainingKinds)return labels[game.trainingKinds[round]]||'훈련 완료';const order=game?.schedule;
  if(order&&[7,9,11,13,15].includes(round))return labels[order[(round-7)/2]]||'특수';
  const known={1:'파밍',2:'결투',3:'파밍',4:'결투',5:'보급',6:'결투',10:'파밍'};return known[round]||'결투';
 }
@@ -995,7 +985,7 @@ function renderGameEconomy(){
  // The special-round player market still needs the bench drag source.
  const showEconomy=scene==='formation'||(roundState.phase==='special'&&liveMarketVisible());
  if(appMode!=='game'||!showEconomy){
-  p.innerHTML='';if(dock)dock.remove();renderLiveBattleDeck(scene);renderItemPanel();m1017RenderStageIntel();return;
+  p.innerHTML='';if(dock)dock.remove();window.LIVEMasteryUI.close();renderLiveBattleDeck(scene);renderItemPanel();m1017RenderStageIntel();return;
  }
  window.LIVEStageIntel?.clear?.();
  renderLiveBattleDeck(scene);
@@ -1007,13 +997,13 @@ function renderGameEconomy(){
  // 보드/게임 화면에는 설명성 상태 문구를 출력하지 않는다. 전황과 실제 전투 UI만 표시.
  p.innerHTML='';
  if(!dock){dock=document.createElement('section');dock.id='gameBottomDock';dock.className='game-bottom-dock';document.body.appendChild(dock)}dock.classList.toggle('m1111-readonly',!prep);
- const interest=roundInterest(gameState.credits);
- const max=masteryExpToNext(),prog=Math.min(max||0,gameState.masteryProgress),pct=max?prog/max*100:100,bonus=Math.max(0,gameState.masteryLevel-1);
+ const interest=roundInterest(gameState.credits);if(!prep||shopDockCollapsed)window.LIVEMasteryUI.close();
+ const max=masteryExpToNext(),prog=Math.min(max||0,gameState.masteryProgress),pct=max?prog/max*100:100;
  const m909ProgressStart=gameState.masteryLevel===m909MasteryLevel?Math.max(0,m909MasteryProgress):0;
- dock.classList.toggle('collapsed',shopDockCollapsed);let nextMarkup=`<button type="button" class="dock-toggle" id="dockToggle" aria-expanded="${shopDockCollapsed?'false':'true'}">${shopDockCollapsed?'상점 열기':'상점 접기'}</button><div class="dock-side"><span class="dock-label">보유 크레딧</span><span class="dock-credit">${creditHtml(gameState.credits,'credit-wallet')}</span><span class="m11-interest">이자 +${interest}C</span><div class="dock-actions"><button class="econ-btn reroll-btn" id="shopReroll" ${prep?'':'disabled'}><span>↻ 리롤</span>${creditHtml(GAME_TEMP.rerollCost)}</button><button class="econ-btn shop-lock-btn ${gameState.shopLocked?'locked':''}" id="shopLock" ${prep?'':'disabled'}>${gameState.shopLocked?'🔒 고정 중':'🔓 상점 고정'}</button></div></div><div class="dock-center"><div class="dock-shop">${shopCards}</div><div class="bench-zone"><div class="bench-head"><span>대기 실험체</span><b>${benchOwned.length}/${GAME_TEMP.benchSize}</b></div><div class="bench-row">${bench}</div>${livePendingSupplyUnits.length?`<div class="supply-bench-queue" role="status">보급 실험체 ${livePendingSupplyUnits.map(o=>esc(displayName(byId[o.characterId]))+' ★'+o.star).join(', ')} 영입 대기 · 벤치 자리를 비워 주십시오.</div>`:''}</div></div><div class="dock-mastery"><div class="mastery-line"><span><span class="dock-label">팀 숙련도</span><br><b>Lv.${gameState.masteryLevel}</b></span><small>적응형 능력치 +${bonus}%</small></div><div class="mastery-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="팀 숙련도 경험치"><i style="width:${m909ProgressStart}%"></i></div><small>${gameState.masteryLevel>=20?'MAX':`${prog} / ${max} 경험치 · 라운드마다 +${GAME_TEMP.masteryNaturalExp} 경험치`}</small><div class="shop-odds" aria-label="상점 등장 확률">${[1,2,3].map(c=>`<span><small>${c}코</small><b>${shopCostOdds()[c]}%</b></span>`).join('')}</div><button class="econ-btn mastery-buy" id="masteryInvest" ${prep&&gameState.masteryLevel<20?'':'disabled'}><span>숙련도 경험치 +${GAME_TEMP.masteryInvestExp}</span>${creditHtml(GAME_TEMP.masteryInvestCost)}</button></div>`;
+ dock.classList.toggle('collapsed',shopDockCollapsed);let nextMarkup=`<button type="button" class="dock-toggle" id="dockToggle" aria-expanded="${shopDockCollapsed?'false':'true'}">${shopDockCollapsed?'상점 열기':'상점 접기'}</button><div class="dock-side"><span class="dock-label">보유 크레딧</span><span class="dock-credit">${creditHtml(gameState.credits,'credit-wallet')}</span><span class="m11-interest">이자 +${interest}C</span><div class="dock-actions"><button class="econ-btn reroll-btn" id="shopReroll" ${prep?'':'disabled'}><span>↻ 리롤</span>${creditHtml(GAME_TEMP.rerollCost)}</button><button class="econ-btn shop-lock-btn ${gameState.shopLocked?'locked':''}" id="shopLock" ${prep?'':'disabled'}>${gameState.shopLocked?'🔒 고정 중':'🔓 상점 고정'}</button></div></div><div class="dock-center"><div class="dock-shop">${shopCards}</div><div class="bench-zone"><div class="bench-head"><span>대기 실험체</span><b>${benchOwned.length}/${GAME_TEMP.benchSize}</b></div><div class="bench-row">${bench}</div>${livePendingSupplyUnits.length?`<div class="supply-bench-queue" role="status">보급 실험체 ${livePendingSupplyUnits.map(o=>esc(displayName(byId[o.characterId]))+' ★'+o.star).join(', ')} 영입 대기 · 벤치 자리를 비워 주십시오.</div>`:''}</div></div><div class="dock-mastery"><div class="mastery-line"><span><span class="dock-label">팀 숙련도</span><br><b>Lv.${gameState.masteryLevel}</b></span><small class="m1117-points">${LIVETeamMastery.remaining(gameState.masteryLevel,gameState.teamMastery)} P</small></div><div class="mastery-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="팀 숙련도 경험치"><i style="width:${m909ProgressStart}%"></i></div><small>${gameState.masteryLevel>=20?'MAX':`${prog} / ${max} 경험치 · 라운드마다 +${GAME_TEMP.masteryNaturalExp} 경험치`}</small><div class="shop-odds" aria-label="상점 등장 확률">${[1,2,3].map(c=>`<span><small>${c}코</small><b>${shopCostOdds()[c]}%</b></span>`).join('')}</div><button class="econ-btn mastery-buy" id="masteryInvest" ${prep&&gameState.masteryLevel<20?'':'disabled'}><span>숙련도 경험치 +${GAME_TEMP.masteryInvestExp}</span>${creditHtml(GAME_TEMP.masteryInvestCost)}</button>${window.LIVEMasteryUI.markup(gameState,prep)}</div>`;
  const rebuild=dock._liveMarkup!==nextMarkup;
  if(rebuild){dock._liveMarkup=nextMarkup;dock.innerHTML=nextMarkup;const wallet=document.createElement('div');wallet.className='dock-economy';wallet.append(dock.querySelector('.dock-side'),dock.querySelector('.dock-mastery'));dock.append(wallet);
- dock.style.setProperty('--m910-shop-columns',String(Math.max(5,gameState.shop.length)));dock.querySelector('#dockToggle')?.addEventListener('click',()=>{shopDockCollapsed=!shopDockCollapsed;const closing=shopDockCollapsed,t=dock.querySelector('#dockToggle');t.textContent=closing?'상점 열기':'상점 접기';t.setAttribute('aria-expanded',String(!closing));dock._liveMarkup=null;dock._m1111FoldPhase=roundState.phase;window.LIVEHudMotion?.foldDock(dock,closing);});dock.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{if(!b._m11SuppressClick)buyShop(+b.dataset.buy,b.dataset.inspectCharacter)}));dock.querySelector('#shopReroll')?.addEventListener('click',rerollShop);dock.querySelector('#shopLock')?.addEventListener('click',toggleShopLock);dock.querySelector('#masteryInvest')?.addEventListener('click',investMastery);bindEconomyInspect(dock);bindShopSynergyTags(dock);bindShopPointerDrag(dock);bindOwnedPointerDrag(dock);bindItemTooltips(dock);normalizeVisuals(dock);}
+ dock.style.setProperty('--m910-shop-columns',String(Math.max(5,gameState.shop.length)));dock.querySelector('#dockToggle')?.addEventListener('click',()=>{shopDockCollapsed=!shopDockCollapsed;if(shopDockCollapsed)window.LIVEMasteryUI.close();const closing=shopDockCollapsed,t=dock.querySelector('#dockToggle');t.textContent=closing?'상점 열기':'상점 접기';t.setAttribute('aria-expanded',String(!closing));dock._liveMarkup=null;dock._m1111FoldPhase=roundState.phase;window.LIVEHudMotion?.foldDock(dock,closing);});dock.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{if(!b._m11SuppressClick)buyShop(+b.dataset.buy,b.dataset.inspectCharacter)}));dock.querySelector('#shopReroll')?.addEventListener('click',rerollShop);dock.querySelector('#shopLock')?.addEventListener('click',toggleShopLock);dock.querySelector('#masteryInvest')?.addEventListener('click',investMastery);window.LIVEMasteryUI.bind(dock,gameState,prep,onlineEconomyAction,()=>{reset();renderGameEconomy()});bindEconomyInspect(dock);bindShopSynergyTags(dock);bindShopPointerDrag(dock);bindOwnedPointerDrag(dock);bindItemTooltips(dock);normalizeVisuals(dock);}
  renderItemPanel();requestAnimationFrame(()=>boardView.layoutBoard());
   if(m1015PlacementOrigins){
    dock.querySelectorAll('.bench-unit[data-owned-drag]').forEach(el=>m1015AnimatePlacement(el,el.dataset.ownedDrag,'bench'));
@@ -1033,7 +1023,7 @@ function startRoundMode(){
  if(running||battle)reset();
  teams={A:[],B:[]};
  livePendingSupplyUnits.length=0;liveSupplyApplied=false;
- Object.assign(gameState,{credits:GAME_TEMP.startCredits,shop:[],shopLocked:false,owned:[],items:[],nextOwnedId:1,message:'',roundIncome:5,masteryLevel:1,masteryProgress:0,exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false});
+ Object.assign(gameState,{credits:GAME_TEMP.startCredits,shop:[],shopLocked:false,owned:[],items:[],nextOwnedId:1,message:'',roundIncome:5,masteryLevel:1,masteryProgress:0,teamMastery:LIVETeamMastery.empty(),exploration:{visited:[],stacks:0},infiltration:0,infiltrationRewards:0,bloodMoonGranted:false});
  Object.assign(roundState,{active:true,phase:'prep',round:1,hp:{A:PLAYER_START_HP,B:PLAYER_START_HP},remaining:ROUND_PREP_SECONDS,lastOutcome:'',lastDamage:0});
  liveEconomyStamp='';liveEconomyPhase='';
  const room=window.LIVEMultiplayer.getRoom();
@@ -1059,8 +1049,8 @@ function liveSupplyRefreshTimer(){
  const deadline=Math.min(net.endsAt||Infinity,net.earlyEndsAt||Infinity);
  const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
  const clock=panel.querySelector('[data-supply-clock]'),bar=panel.querySelector('[data-supply-progress]');
- if(clock)clock.textContent=String(remaining).padStart(2,'0');
- if(peek)peek.textContent=String(remaining);
+ if(clock)clock.textContent=remaining>3600?'훈련':String(remaining).padStart(2,'0');
+ if(peek)peek.textContent=remaining>3600?'훈련':String(remaining);
  if(bar)bar.style.width=`${Math.min(100,remaining/30*100)}%`;
  panel.classList.toggle('supply-urgent',remaining<=5);
 }
@@ -1119,7 +1109,7 @@ function liveSupplyUi(net,slot){
       <span class="supply-card-action">${picked?(selected?'✓ 선택한 보상':'선택 종료'):'보급품 확보 <span aria-hidden="true">↗</span>'}</span>
     </button>`}).join('')}
    </div>
-   <footer class="supply-footer"><span data-supply-status role="status">${picked?'선택 완료. 다른 플레이어의 선택을 기다리는 중입니다.':'선택 제한 30초 · 시간 만료 시 무작위 지급'}</span><span class="supply-footer-mark"></span></footer>
+   <footer class="supply-footer"><span data-supply-status role="status">${picked?'선택 완료. 다른 플레이어의 선택을 기다리는 중입니다.':net.trainingGuide?'기초훈련 · 보상을 선택하십시오.':'선택 제한 30초 · 시간 만료 시 무작위 지급'}</span><span class="supply-footer-mark"></span></footer>
   </div>`;
   el.querySelectorAll('[data-supply]').forEach(b=>b.addEventListener('click',async()=>{
    if(el.dataset.pending==='1')return;
@@ -1185,14 +1175,14 @@ function liveSelectionUi(net,slot){
  const stamp=JSON.stringify([net.round,sel.wave,sel.candidates.map(c=>c.claimedBy),done,slot]);
  if(el.dataset.stamp!==stamp){
   el.dataset.stamp=stamp;
-  el.innerHTML=`<div class="live-selection-card m910-selection-stage"><div class="m910-selection-crest" aria-hidden="true">◇ </div><div class="live-selection-top"><div><h2>${net.round}라운드 · 선점</h2><p>체력이 낮은 참가자부터 한 명씩 선택 · 1성 실험체와 장비 한 묶음</p></div><div class="live-selection-clock"><span>남은 선택 시간</span><b data-selection-timer>15</b><small>초</small></div></div><p class="live-selection-turn ${active&&!done?'its-my-turn':''}">${done?'✓ 선택 완료 · 다음 차례 대기':active?'선택 차례입니다! 아래 묶음 중 하나를 선택하십시오.':'다른 참가자의 선택을 기다리는 중…'}</p><div class="live-selection-options">${sel.candidates.map((c,i)=>{const unit=byId[c.characterId],taken=c.claimedBy!==null;return `<button type="button" data-select-pick="${i}" class="live-selection-option ${taken?'taken':''} ${active&&!done&&!taken?'available':''}" ${taken||!active||done?'disabled':''}><div class="live-selection-unit">${characterPortrait(unit,'live-market-portrait')}</div><div class="live-selection-identity"><b>${esc(unit?displayName(unit):c.characterId)}</b><small>★1 · ${esc(unit?.cost||'?')}C · ${esc(unit?.role||'')} / ${esc((unit?.affiliations||[]).join('·'))}</small></div><div class="live-selection-loot"><span title="${esc(itemTooltip(c.item))}">${itemIconMarkup(c.item)}</span><div><small>${c.itemTier==='complete'?'완성 장비':'기본 장비'}</small><b>${esc(LIVEItems.displayName(c.item))}</b><small>${esc(itemStatsText(c.item))}</small></div></div><span class="live-selection-pick-label">${taken?'선점됨':active&&!done?'선택하기':'대기'}</span></button>`}).join('')}</div><p class="live-selection-message">남은 시간 내 선택하지 않으면 자동 무작위 배정됩니다.</p></div>`;
+  el.innerHTML=`<div class="live-selection-card m910-selection-stage"><div class="m910-selection-crest" aria-hidden="true">◇ </div><div class="live-selection-top"><div><h2>${net.round}라운드 · 선점</h2><p>체력이 낮은 참가자부터 한 명씩 선택 · 1성 실험체와 장비 한 묶음</p></div><div class="live-selection-clock"><span>남은 선택 시간</span><b data-selection-timer>15</b><small>초</small></div></div><p class="live-selection-turn ${active&&!done?'its-my-turn':''}">${done?'✓ 선택 완료 · 다음 차례 대기':active?'선택 차례입니다! 아래 묶음 중 하나를 선택하십시오.':'다른 참가자의 선택을 기다리는 중…'}</p><div class="live-selection-options">${sel.candidates.map((c,i)=>{const unit=byId[c.characterId],taken=c.claimedBy!==null;return `<button type="button" data-select-pick="${i}" class="live-selection-option ${taken?'taken':''} ${active&&!done&&!taken?'available':''}" ${taken||!active||done?'disabled':''}><div class="live-selection-unit">${characterPortrait(unit,'live-market-portrait')}</div><div class="live-selection-identity"><b>${esc(unit?displayName(unit):c.characterId)}</b><small>★1 · ${esc(unit?.cost||'?')}C · ${esc(unit?.role||'')} / ${esc((unit?.affiliations||[]).join('·'))}</small></div><div class="live-selection-loot"><span title="${esc(itemTooltip(c.item))}">${itemIconMarkup(c.item)}</span><div><small>${c.itemTier==='complete'?'완성 장비':'기본 장비'}</small><b>${esc(LIVEItems.displayName(c.item))}</b><small>${esc(itemStatsText(c.item))}</small></div></div><span class="live-selection-pick-label">${taken?'선점됨':active&&!done?'선택하기':'대기'}</span></button>`}).join('')}</div><p class="live-selection-message">${net.trainingGuide?'기초훈련 · 차례가 되면 보상을 선택하십시오.':'남은 시간 내 선택하지 않으면 자동 무작위 배정됩니다.'}</p></div>`;
   el.querySelectorAll('[data-select-pick]').forEach(btn=>btn.addEventListener('click',async()=>{
    const i=Number(btn.dataset.selectPick);el.querySelectorAll('[data-select-pick]').forEach(b=>b.disabled=true);
    try{const response=await fetch('/api/selection-pick',{method:'POST',headers:{'content-type':'application/json','x-live-token':window.LIVEMultiplayer?.getToken?.()||''},body:JSON.stringify({choice:i})});if(!response.ok)throw Error((await response.json()).error||'선점 선택 실패')}
    catch(e){const msg=el.querySelector('.live-selection-message');if(msg)msg.textContent=e.message;el.dataset.stamp='';}
   }));
  }
- const timer=el.querySelector('[data-selection-timer]');if(timer)timer.textContent=Math.max(0,Math.ceil((net.endsAt-Date.now())/1000));
+ const timer=el.querySelector('[data-selection-timer]');if(timer)timer.textContent=net.endsAt> Date.now()+3600000?'훈련':Math.max(0,Math.ceil((net.endsAt-Date.now())/1000));
 }
 let livePreviousUnitStats=new Map(),liveLastHit=0;const liveHitUntil=new Map(),liveAttackUntil=new Map();
 function liveRenderHitEffects(){
@@ -1254,7 +1244,7 @@ let m901ScoutSlot=null,m901ScoutPlayers=[],m907ScoutTab='board';
 function liveOpenScouting(slot){
  if(!Number.isInteger(slot))return;
  m901ScoutSlot=m901ScoutSlot===slot?null:slot;
- liveRenderScouting();
+ liveRenderScouting();if(m901ScoutSlot!==null)window.LIVETraining?.observe('scout');
 }
 function liveRenderScouting(){
  let panel=document.querySelector('#m901Scouting');
@@ -1277,8 +1267,8 @@ function liveRenderScouting(){
    const tier=Number(x.count||0)>=3?3:Number(x.count||0)>=2?2:1;return `<div class="m907-scout-entry m910-scout-synergy"><b>${esc(x.name)} · ${Number(x.count||0)}명</b><small>${esc(m910Effect(synergyEffectText(x.name,tier)))}</small></div>`;
   }),...(syn.roles||[]).map(x=>`<div class="m907-scout-entry m910-scout-synergy"><b>${esc(x.name)} · ${esc(x.role||'')}</b><small>${esc(m910Effect(synergyEffectText(x.role||'',1)))}</small></div>`)].join('')||'<p>시너지 정보가 없습니다.</p>';
  const detail={board:`<div class="m901-scout-grid">${cells}</div><p>장비 아이콘에 마우스를 올리면 이름을 확인할 수 있습니다.</p>`,bench:listUnits(bench),inventory:`<div class="m907-scout-list">${inventory.length?inventory.map(x=>{const name=typeof x==='string'?x:x.name||x.id||'';return `<div class="m907-scout-entry m910-scout-item">${LIVEItems.all[name]?itemIconMarkup(name):'<span class="m910-scout-fallback">◈</span>'}<span><b>${esc(LIVEItems.displayName?.(name)||name)}</b><small>${esc(m910Effect(itemTooltip(name)))}</small></span></div>`}).join(''):'<p>보유 아이템 없음</p>'}</div><p>크레딧 ${Number(scout.credits||0)}C</p>`,augments:augHtml,synergies:synergiesHtml};
- const stamp=JSON.stringify([m901ScoutSlot,target.name,target.team,scout,m907ScoutTab]);if(panel.dataset.stamp===stamp)return;panel.dataset.stamp=stamp;
- panel.innerHTML=`<header><div><small>상대 정찰</small><strong>${esc(target.name)}</strong></div><button type="button" data-close-scout aria-label="정찰 창 닫기">×</button></header><nav class="m907-scout-tabs" aria-label="정찰 카테고리">${tabs.map(([id,label])=>`<button type="button" class="${m907ScoutTab===id?'active':''}" data-scout-tab="${id}">${label}</button>`).join('')}</nav><div class="m907-scout-content">${detail[m907ScoutTab]||detail.board}</div>`;
+ const stamp=JSON.stringify([m901ScoutSlot,target.name,target.team,target.mastery,target.teamMastery,scout,m907ScoutTab]);if(panel.dataset.stamp===stamp)return;panel.dataset.stamp=stamp;
+ panel.innerHTML=`<header><div><small>상대 정찰 · Lv.${Number(target.mastery)||1}</small><strong>${esc(target.name)}</strong></div><button type="button" data-close-scout aria-label="정찰 창 닫기">×</button></header><nav class="m907-scout-tabs" aria-label="정찰 카테고리">${tabs.map(([id,label])=>`<button type="button" class="${m907ScoutTab===id?'active':''}" data-scout-tab="${id}">${label}</button>`).join('')}</nav><div class="m907-scout-content">${detail[m907ScoutTab]||detail.board}<p class="m1117-scout-summary">팀 강화 · ${esc(window.LIVEMasteryUI.summary(target.teamMastery))}</p></div>`;
  normalizeVisuals(panel);
 }
 function liveUpdateHpStandings(net,players,slot){
@@ -1370,7 +1360,7 @@ function liveMarketUi(net,slot,players){
   panel.querySelector('#liveMarketReady').onclick=()=>send('ready',{ready:!state.ready?.[slot]});
   bindItemTooltips(panel);
  }
- const time=panel.querySelector('#liveMarketTime');if(time)time.textContent=remaining+'초';
+ const time=panel.querySelector('#liveMarketTime');if(time)time.textContent=remaining>3600?'훈련':remaining+'초';
 }
 
 // M8-04: server-authoritative three-lot public auction.
@@ -1423,7 +1413,7 @@ function liveAuctionUi(net,slot,players){
   panel.querySelector('#liveAuctionToggle').onclick=()=>{liveAuctionCollapsed=!liveAuctionCollapsed;panel.classList.toggle('m808-collapsed',liveAuctionCollapsed);const t=panel.querySelector('#liveAuctionToggle');t.textContent=liveAuctionCollapsed?'경매 열기 ▴':'경매 접기 ▾';t.setAttribute('aria-expanded',String(!liveAuctionCollapsed));};
   panel.querySelector('#liveAuctionForm')?.addEventListener('submit',async e=>{e.preventDefault();const amount=Number(panel.querySelector('#liveAuctionAmount').value),btn=panel.querySelector('[type="submit"]');if(!Number.isSafeInteger(amount)||amount<=lot.bid){liveAuctionNotice='현재 최고가보다 최소 1C 높게 입찰하십시오.';panel.querySelector('#liveAuctionNotice').textContent=liveAuctionNotice;return;}btn.disabled=true;try{await window.LIVEMultiplayer.auction(amount);liveAuctionNotice='입찰 성공 · 서버 응답 대기';}catch(error){liveAuctionNotice=error.message||'입찰 실패';}finally{if(btn.isConnected)btn.disabled=false;const n=panel.querySelector('#liveAuctionNotice');if(n)n.textContent=liveAuctionNotice;}});
  }
- const t=panel.querySelector('#liveAuctionTime');if(t)t.textContent=Math.max(0,Math.ceil((a.endsAt-Date.now())/1000))+'초';
+ const t=panel.querySelector('#liveAuctionTime');if(t)t.textContent=a.endsAt>Date.now()+3600000?'훈련':Math.max(0,Math.ceil((a.endsAt-Date.now())/1000))+'초';
  const result=a.lastResult;const resultKey=result?[net.round,result.lotIndex,result.status,result.winnerSlot].join(':'):'';
  if(resultKey&&resultKey!==liveAuctionLastResultKey){liveAuctionLastResultKey=resultKey;const ended=a.lots[result.lotIndex];if(ended){const reward=ended.reward;const label=reward.type==='item'?LIVEItems.displayName(reward.item):reward.type==='unit'?displayName(byId[reward.characterId])+' '+('★'.repeat(reward.star)):reward.type==='unit-choice'?'2코스트 실험체 선택권':reward.info?.name||reward.effect;const text=result.status==='sold'?(result.winnerSlot===slot?'낙찰 성공 · '+label+' 획득 ('+result.price+'C)':member(result.winnerSlot)+' 낙찰 · '+label+' ('+result.price+'C)'):'유찰 · '+label;liveShowAuctionResult(text,result.winnerSlot===slot&&result.status==='sold');}}
 }

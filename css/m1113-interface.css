@@ -9,17 +9,6 @@
 .m904-infusion-tip .m1113-infusion-icon{margin-right:4px;width:22px;height:22px;}
 .m1113-room-capacity{color:#c5e1e8;padding:12px;border-left:2px solid #9bc6d0;background:#12303d66;margin:0;}
 /* Read actual game state; never substitute a separate shop or combat UI. */
-#m1113TrainingGuide{position:fixed;z-index:17000;left:12px;top:43%;width:min(280px,23vw);max-height:38dvh;overflow:auto;background:#102733f5;border:1px solid #81a9b9;color:#dceaf0;box-shadow:0 5px 18px #0008;padding:10px;font-size:13px;line-height:1.5;}
-#m1113TrainingGuide header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#abceda;}
-#m1113TrainingGuide button{background:#1c3d4b;color:#deedf0;border:1px solid #7397a5;padding:5px 8px;cursor:pointer;font:inherit;}
-#m1113TrainingGuide h2{margin:3px 0;font-size:17px;color:#e2f1f3;}
-#m1113TrainingGuide p{margin:4px 0 10px;}
-#m1113TrainingGuide .m1113-training-actions{display:flex;gap:5px;flex-wrap:wrap;}
-#m1113TrainingGuide [data-training-step]{color:#a6cbd4;}
-#m1113TrainingGuide.folded .m1113-training-content{display:none;}
-#m1113TrainingGuide.over-augment{top:8px;left:12px;max-width:280px;}
-#m1113TrainingGuide [hidden]{display:none!important;}
-@media(max-width:760px){#m1113TrainingGuide{top:39%;width:min(220px,34vw);font-size:11px;padding:6px;}#m1113TrainingGuide h2{font-size:14px;}#liveAugmentPanel .m902-emblem{width:64px;height:64px;}#m1113TrainingGuide.over-augment{top:4px;left:4px;}}
 
 /* M11-14 targeted presentation fixes */
 #board.live-perspective .unit-hud.compact-hud{grid-template-columns:max-content minmax(0,1fr);gap:4px;overflow:visible;}
@@ -39,3 +28,4 @@
 #liveSelectionPanel .live-selection-loot{min-height:0;padding:3px;}.live-selection-loot>span img{width:32px!important;height:32px!important;}.live-selection-pick-label{padding:3px!important;}
 #liveSelectionPanel .live-selection-identity small,#liveSelectionPanel .live-selection-loot small{font-size:11px!important;line-height:1.15;}
 @media(max-width:650px){#liveSelectionPanel .live-selection-options{grid-template-columns:repeat(2,minmax(0,1fr));}#liveSelectionPanel .live-selection-card{overflow-y:auto!important;}}
+@media(max-width:760px){#liveAugmentPanel .m902-emblem{width:64px;height:64px;}}
