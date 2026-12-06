@@ -16,7 +16,7 @@ function collectPrep({team=[],ids=[],choice={},pool=[],byId={},focus={},dragRole
  const groups=[...new Set(team.map(u=>u.characterId))].map(id=>team.filter(u=>u.characterId===id));const fusion=has('P33')?(groups.find(g=>g.length>=3)||team.filter(u=>u.star>=2).slice(0,1)):null;
  const count=snipers.reduce((n,u)=>n+(fusion?.[0]?.characterId===u.characterId?3:1),0);
  const wantsSniper=focus.id==='sniper'||focus.id==='B021'||focus.synergy==='저격수'||(byId[focus.characterId]?.affiliations||[]).includes('저격수');
- const n=Math.min(2,Math.max(count,candidate?1:0,wantsSniper?2:0));
+ const n=Math.min(2,Math.max(count,wantsSniper?2:0));
  for(let i=0;i<n;i++){const p=pool[i];if(!p)continue;const active=i<count&&!!at(p.x,p.y)&&aff(at(p.x,p.y)).includes('저격수');add(p,'sniper',active?'배치 적용 예정':i>=count?'후보 위치 · 저격수 수에 따라 활성화':'저격수 배치 시 활성화',active);if(has('B021')&&i<count)add(p,'B021','저격수 배치 시 후방 관통 사격',active);}
  if(has('G067'))add({x:1,y:1},'G067','전투 시작 5초간 받는 피해 감소',!!at(1,1));
  if(has('P25'))mark((choice.tiles||team.slice(0,2).map(u=>[u.x,u.y])).map(([x,y])=>({x,y})),'P25','전투 시작 2초 무적 · 기본 공격 및 스킬 피해 증가');
