@@ -887,5 +887,395 @@ const roster=[
 {"id":"boss_wickeline","name":"위클라인","cost":0,"role":"보스","affiliations":[],"baseStats":{"hp":14200,"atk":166,"amp":0,"range":1,"def":60,"as":0.70},"implemented":true,"main":"atk","pveOnly":true,"asset":{"sd":"assets/characters/boss_wickeline.webp"}}
 
 ];
+roster.push(...[
+ {
+  "id": "shoichi",
+  "name": "쇼이치",
+  "cost": 2,
+  "role": "암살자",
+  "baseStats": {
+   "hp": 910,
+   "atk": 48,
+   "amp": 112,
+   "range": 1,
+   "def": 31,
+   "as": 0.92
+  },
+  "main": "amp",
+  "skin": "히트맨 쇼이치",
+  "affiliations": [
+   "청부업자",
+   "단검"
+  ],
+  "asset": {
+   "sd": "assets/characters/shoichi.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "daniel",
+  "name": "다니엘",
+  "cost": 1,
+  "role": "암살자",
+  "baseStats": {
+   "hp": 825,
+   "atk": 53,
+   "amp": 65,
+   "range": 1,
+   "def": 28,
+   "as": 0.9
+  },
+  "main": "atk",
+  "skin": "화이트데이 다니엘",
+  "affiliations": [
+   "발렌타인",
+   "단검"
+  ],
+  "asset": {
+   "sd": "assets/characters/daniel.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "tazia",
+  "name": "타지아",
+  "cost": 2,
+  "role": "근거리 스킬",
+  "baseStats": {
+   "hp": 1000,
+   "atk": 46,
+   "amp": 108,
+   "range": 1,
+   "def": 35,
+   "as": 0.86
+  },
+  "main": "amp",
+  "skin": "발렌타인 타지아",
+  "affiliations": [
+   "발렌타인"
+  ],
+  "asset": {
+   "sd": "assets/characters/tazia.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "eva",
+  "name": "이바",
+  "cost": 3,
+  "role": "원거리 스킬",
+  "baseStats": {
+   "hp": 950,
+   "atk": 48,
+   "amp": 125,
+   "range": 3,
+   "def": 30,
+   "as": 0.82
+  },
+  "main": "amp",
+  "skin": "발렌타인 이바",
+  "affiliations": [
+   "발렌타인",
+   "VF폭주"
+  ],
+  "asset": {
+   "sd": "assets/characters/eva.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "emma",
+  "name": "엠마",
+  "cost": 3,
+  "role": "암살자",
+  "baseStats": {
+   "hp": 955,
+   "atk": 48,
+   "amp": 125,
+   "range": 1,
+   "def": 32,
+   "as": 0.9
+  },
+  "main": "amp",
+  "skin": "사관후보생 엠마",
+  "affiliations": [
+   "사관후보생",
+   "마술사"
+  ],
+  "asset": {
+   "sd": "assets/characters/emma.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "eleven",
+  "name": "일레븐",
+  "cost": 1,
+  "role": "탱커",
+  "baseStats": {
+   "hp": 1180,
+   "atk": 43,
+   "amp": 80,
+   "range": 1,
+   "def": 43,
+   "as": 0.68
+  },
+  "main": "amp",
+  "skin": "사관후보생 일레븐",
+  "affiliations": [
+   "사관후보생"
+  ],
+  "asset": {
+   "sd": "assets/characters/eleven.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "luke",
+  "name": "루크",
+  "cost": 2,
+  "role": "전사",
+  "baseStats": {
+   "hp": 1050,
+   "atk": 60,
+   "amp": 68,
+   "range": 1,
+   "def": 36,
+   "as": 0.82
+  },
+  "main": "atk",
+  "skin": "사관후보생 루크",
+  "affiliations": [
+   "사관후보생",
+   "청부업자"
+  ],
+  "asset": {
+   "sd": "assets/characters/luke.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "jan",
+  "name": "얀",
+  "cost": 1,
+  "role": "근거리 스킬",
+  "baseStats": {
+   "hp": 935,
+   "atk": 46,
+   "amp": 90,
+   "range": 1,
+   "def": 32,
+   "as": 0.83
+  },
+  "main": "amp",
+  "skin": "사관후보생 얀",
+  "affiliations": [
+   "사관후보생",
+   "운동선수"
+  ],
+  "asset": {
+   "sd": "assets/characters/jan.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "echion",
+  "name": "에키온",
+  "cost": 2,
+  "role": "암살자",
+  "baseStats": {
+   "hp": 965,
+   "atk": 59,
+   "amp": 65,
+   "range": 1,
+   "def": 32,
+   "as": 0.82
+  },
+  "main": "atk",
+  "skin": "뒷골목 에키온",
+  "affiliations": [
+   "뒷골목",
+   "VF폭주"
+  ],
+  "asset": {
+   "sd": "assets/characters/echion.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "karla",
+  "name": "칼라",
+  "cost": 2,
+  "role": "원거리 스킬",
+  "baseStats": {
+   "hp": 865,
+   "atk": 46,
+   "amp": 108,
+   "range": 3,
+   "def": 27,
+   "as": 0.85
+  },
+  "main": "amp",
+  "skin": "뒷골목 칼라",
+  "affiliations": [
+   "뒷골목"
+  ],
+  "asset": {
+   "sd": "assets/characters/karla.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "piolo",
+  "name": "피올로",
+  "cost": 1,
+  "role": "근거리 스킬",
+  "baseStats": {
+   "hp": 960,
+   "atk": 48,
+   "amp": 88,
+   "range": 1,
+   "def": 33,
+   "as": 0.8
+  },
+  "main": "amp",
+  "skin": "스트리트 파이터 피올로",
+  "affiliations": [
+   "뒷골목"
+  ],
+  "asset": {
+   "sd": "assets/characters/piolo.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "william",
+  "name": "윌리엄",
+  "cost": 3,
+  "role": "원거리 평타",
+  "baseStats": {
+   "hp": 935,
+   "atk": 68,
+   "amp": 65,
+   "range": 3,
+   "def": 29,
+   "as": 0.85
+  },
+  "main": "atk",
+  "skin": "뒷골목 윌리엄",
+  "affiliations": [
+   "뒷골목",
+   "운동선수"
+  ],
+  "asset": {
+   "sd": "assets/characters/william.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "leon",
+  "name": "레온",
+  "cost": 1,
+  "role": "근거리 스킬",
+  "baseStats": {
+   "hp": 980,
+   "atk": 46,
+   "amp": 84,
+   "range": 1,
+   "def": 34,
+   "as": 0.8
+  },
+  "main": "amp",
+  "skin": "썸머 파티 레온",
+  "affiliations": [
+   "수영복",
+   "운동선수"
+  ],
+  "asset": {
+   "sd": "assets/characters/leon.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "fiora",
+  "name": "피오라",
+  "cost": 2,
+  "role": "근거리 스킬",
+  "baseStats": {
+   "hp": 990,
+   "atk": 47,
+   "amp": 105,
+   "range": 1,
+   "def": 34,
+   "as": 0.87
+  },
+  "main": "amp",
+  "skin": "하우스키퍼 피오라",
+  "affiliations": [
+   "운동선수",
+   "메이드"
+  ],
+  "asset": {
+   "sd": "assets/characters/fiora.webp"
+  },
+  "implemented": true
+ },
+ {
+  "id": "priya",
+  "name": "프리야",
+  "cost": 2,
+  "role": "서포터",
+  "baseStats": {
+   "hp": 900,
+   "atk": 45,
+   "amp": 105,
+   "range": 3,
+   "def": 30,
+   "as": 0.8
+  },
+  "main": "amp",
+  "skin": "테니스부 프리야",
+  "affiliations": [
+   "운동선수",
+   "헌신"
+  ],
+  "asset": {
+   "sd": "assets/characters/priya.webp"
+  },
+  "implemented": true
+ }
+]);
+Object.assign(roster.find(r=>r.id==="johann"),{
+ "id": "johann",
+ "name": "요한",
+ "cost": 2,
+ "role": "서포터",
+ "baseStats": {
+  "hp": 950,
+  "atk": 50,
+  "amp": 120,
+  "range": 3,
+  "def": 33,
+  "as": 0.8
+ },
+ "main": "amp"
+});
+Object.assign(roster.find(r=>r.id==="charlotte"),{
+ "id": "charlotte",
+ "name": "샬럿",
+ "cost": 3,
+ "role": "서포터",
+ "baseStats": {
+  "hp": 1050,
+  "atk": 55,
+  "amp": 150,
+  "range": 3,
+  "def": 38,
+  "as": 0.85
+ },
+ "main": "amp"
+});
+roster.find(r=>r.id==='cathy').affiliations.push('단검');
+roster.find(r=>r.id==='mirka').affiliations.push('뒷골목');
 function freeze(v){if(v&&typeof v==='object'){Object.freeze(v);for(const x of Object.values(v))freeze(x)}return v}
 for(const r of roster)freeze(r);freeze(roster);const byId=Object.freeze(Object.fromEntries(roster.map(r=>[r.id,r])));const api={roster,byId};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ERRoster=api;})(globalThis);

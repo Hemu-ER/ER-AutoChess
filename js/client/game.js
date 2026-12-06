@@ -67,9 +67,160 @@ const identityInfo={
  johann:{name:'요한',skin:'악마사냥꾼 요한'},nadine:{name:'나딘',skin:'악마사냥꾼 나딘'},bernice:{name:'버니스',skin:'악마사냥꾼 버니스'},rozzi:{name:'로지',skin:'하우스키퍼 로지'},aya:{name:'아야',skin:'하우스키퍼 아야'},mirka:{name:'미르카',skin:'와일드 메이드 미르카'},charlotte:{name:'샬럿',skin:'샬럿'},katja:{name:'카티야',skin:'카페 알바 카티야'},haze:{name:'헤이즈',skin:'카페 매니저 헤이즈'},aiden:{name:'에이든',skin:'카페 매니저 에이든'},elena:{name:'엘레나',skin:'바이올렛 엘레나'},silvia:{name:'실비아',skin:'퀸 실비아'},alex:{name:'알렉스',skin:'조커 알렉스'},nina:{name:'니나',skin:'살아 있는 마리오네트'}
 };
 const displayName=r=>identityInfo[r?.id]?.name||r?.name||'?';
-const skinName=r=>identityInfo[r?.id]?.skin||r?.name||'-';
+const skinName=r=>r?.skin||identityInfo[r?.id]?.skin||r?.name||'-';
 
-const skillInfo={
+const skillInfo={...{
+ "shoichi": {
+  "active": [
+   "비약",
+   "단검 표식을 소모해 대상과 같은 가로줄을 벤다."
+  ],
+  "passive": [
+   "부당거래",
+   "10초마다 최후열 적에게 단검 표식을 남긴다. 평타 적중 시 대기시간이 3초 줄어든다."
+  ]
+ },
+ "daniel": {
+  "active": [
+   "그림자 가위",
+   "세 번째 평타마다 최근접 적의 세로줄을 공격한다. 표식이 다른 줄에 있으면 주 대상 피해의 일부를 전달한다."
+  ],
+  "passive": [
+   "영감",
+   "최후열 적 하나를 표식으로 지정하고 우선 공격한다. 적이 쓰러지면 다시 지정한다."
+  ]
+ },
+ "tazia": {
+  "active": [
+   "스틸레토",
+   "2초마다 최근접 적을 공격하고 인접 파편을 회수해 추가 피해를 준다. 3개 이상이면 2초간 행동불능."
+  ],
+  "passive": [
+   "아르띠지아나토",
+   "평타가 추가 피해를 주고 빈 칸에 유리 파편을 남긴다."
+  ]
+ },
+ "eva": {
+  "active": [
+   "VF 방출",
+   "VF가 100이 되면 소모해 2초 동안 같은 가로줄을 12회 공격한다. 방출 중에는 행동불능에 면역이다."
+  ],
+  "passive": [
+   "텔레키네시스",
+   "아군의 평타와 스킬로 VF를 모은다. VF 1당 받는 피해가 0.3% 감소한다."
+  ]
+ },
+ "emma": {
+  "active": [
+   "Change★",
+   "전투 시작, 직접 처치 또는 아군 사망 시 적 전체에 피해를 주고 2초간 변이시킨다. 재사용 대기시간 5초."
+  ],
+  "passive": [
+   "CheerUP♥",
+   "2초마다 평타를 강화하고 보호막을 얻는다. 변이된 적을 때리면 추가 피해만큼 회복한다."
+  ]
+ },
+ "eleven": {
+  "active": [
+   "다 덤벼보라구!",
+   "체력이 처음 절반 이하가 되면 7초간 매초 자신을 회복하고 인접한 적에게 피해를 준다."
+  ],
+  "passive": [
+   "힘내자고!",
+   "평타마다 체력 비율이 가장 낮은 아군 하나를 회복한다."
+  ]
+ },
+ "luke": {
+  "active": [
+   "애프터 서비스",
+   "표식이 있는 적을 평타로 때리면 중첩에 따라 추가 피해를 준다. 체력이 5% 미만으로 남으면 처형한다."
+  ],
+  "passive": [
+   "청소 완료",
+   "적중 시 표식과 공격속도를 쌓는다. 직접 처치하면 잃은 체력 일부를 회복한다."
+  ]
+ },
+ "jan": {
+  "active": [
+   "니 스트라이크",
+   "3초마다 최근접 적을 공격한다. 의지 5중첩을 소모하면 피해가 증가하고 1.5초간 행동불능을 건다."
+  ],
+  "passive": [
+   "열혈의 의지",
+   "평타에 추가 피해를 더하고 평타와 일반 니 스트라이크로 의지를 쌓는다."
+  ]
+ },
+ "echion": {
+  "active": [
+   "독사의 칼날",
+   "두 번째 평타마다 최후열 가로줄을 베고 주 대상에게 최대 체력 비례 피해를 준다. 개인 폭주 중에는 매 평타에 발동한다."
+  ],
+  "passive": [
+   "개인 VF폭주",
+   "칼날을 두 번 쓰면 2초간 공격속도가 50% 증가한다. 3초 회복 후 다시 VF를 모은다."
+  ]
+ },
+ "karla": {
+  "active": [
+   "회수",
+   "작살 3개를 회수해 각 작살이 꽂힌 적의 가로줄을 공격한다."
+  ],
+  "passive": [
+   "작살 장전",
+   "평타가 추가 피해를 주고 무작위 적에게 작살을 꽂는다."
+  ]
+ },
+ "piolo": {
+  "active": [
+   "쌍절난격",
+   "2초마다 최근접 적과 같은 세로줄을 공격한다."
+  ],
+  "passive": [
+   "튕겨내기",
+   "상하좌우로 인접하지 않은 적에게 받는 피해가 감소한다."
+  ]
+ },
+ "william": {
+  "active": [
+   "쉐도우 볼",
+   "5초간 공격력·공격속도가 증가하고 평타에 추가 피해를 더한다. 직접 처치하면 2초 연장되며 최대 9초 유지된다."
+  ],
+  "passive": [
+   "캐치볼",
+   "강화 상태가 아닐 때 평타로 캐치볼을 쌓는다. 3중첩이면 쉐도우 볼을 사용한다."
+  ]
+ },
+ "leon": {
+  "active": [
+   "파도타기",
+   "전투 시작과 이후 5초마다 인접 칸을 공격하고 현재 칸과 인접 칸에 6초간 물웅덩이를 남긴다."
+  ],
+  "passive": [
+   "인간 어뢰",
+   "자신의 웅덩이 위에서는 공속과 평타 피해가 증가한다. 웅덩이를 밟은 적은 공속이 감소한다."
+  ]
+ },
+ "fiora": {
+  "active": [
+   "팡뜨",
+   "평타가 적중할 때마다 최근접 적과 같은 가로줄을 찌른다."
+  ],
+  "passive": [
+   "뚜셰",
+   "팡뜨가 적중한 대상에게 표식을 남긴다. 4중첩인 적이 다시 맞으면 표식이 폭발한다."
+  ]
+ },
+ "priya": {
+  "active": [
+   "개화의 선율",
+   "평타 2회 또는 피격 10회마다 적의 칸에 꽃을 심는다. 같은 칸의 꽃을 터뜨리면 주변 적에게 피해를 주고 아군 전체를 회복한다."
+  ],
+  "passive": [
+   "자연의 응답",
+   "전용 머리 장비 천상의 메아리를 지닌다. 스킬 사용 시 아군 전체에 4초간 중첩 가능한 보호막을 부여한다."
+  ]
+ }
+},
  hyunwoo:{active:['도그파이트','기본 공격 3회 후 다음 기본 공격에서 도그파이트를 발동하고 체력을 회복.'],passive:['허세','도그파이트 사용 후 2초간 방어력 증가 + 행동 불능 무시.']},
  adela:{active:['체크메이트','10초마다 0.5초 정신 집중 후 적 전체에 스킬 피해. 대상의 [폰] 중첩이 높을수록 강해짐. 집중 중 무적 + 행동 불능 면역.'],passive:['프로모션','기본 공격에 스킬 증폭 비례 추가 피해 + [폰] 1중첩(최대 3).']},
  dailin:{active:['만취','[취기] 100중첩 시 모두 소모. 3초간 공격 속도 +100% 및 기본 공격 추가 피해.'],passive:['취기','기본 공격마다 [취기] 5중첩. 매 10중첩마다 마지막 대상에게 추가 피해.']},
@@ -95,13 +246,13 @@ const skillInfo={
  isol:{active:['Mok제 폭탄','전투 시작 후 10초마다 모든 적에게 공격력에 스킬 계수를 곱한 피해를 입힙니다.'],passive:['유격전','전투 시작 시 공격력·공격 속도 증가.']},
  chloe:{active:['생명 공유','클로에 또는 니나가 체력 5% 이하일 때 한쪽만 발동. 발동자는 불사, 받는 기본/스킬 피해 70%를 상대에게 전이. 생명줄인 상대가 죽으면 발동자도 사망. 동시에 조건 충족 시 클로에 우선.'],passive:['살아 있는 마리오네트','전투 시작 시 자기 진영의 안전한 빈 칸에 [니나] 소환. 니나는 독립적으로 이동·공격·피격하며 실험체 시너지/트리거에는 포함되지 않음.']},
  sua:{active:['오딧세이','4초마다 현재 대상과 같은 행의 모든 적에게 스킬 피해 + 입힌 피해 비례 회복.'],passive:['마음의 양식','모든 기본 공격에 스킬 증폭 비례 추가 피해 + 체력 회복.']},
- johann:{active:['구원의 성역','2칸 이내 아군 체력 45% 이하에서 전투당 1회. 4초간 방어력 증가 + 매초 최대 체력 20%와 요한 스킬 증폭에 비례해 대량 회복.'],passive:['빛의 가호','행동 불능 면역. 요한과 2칸 이내 아군의 공격 속도·공격력·스킬 증폭 증가.']},
+ johann:{active:['구원의 성역','2칸 이내 아군 체력 45% 이하에서 전투당 1회. 4초간 방어력 증가 + 매초 대상 최대 체력 10/12/15% + 요한 스킬 증폭 45/60/85% 회복.'],passive:['빛의 가호','행동 불능 면역. 요한과 2칸 이내 아군의 공격 속도·공격력·스킬 증폭 증가.']},
  nadine:{active:['늑대 맹습','[야성] 15중첩 시 다음 기본 공격 3회에 공격력 비례 추가 피해.'],passive:['야성','매초 [야성]이 증가(최대 15). 중첩에 따라 공격 속도만 증가.']},
  bernice:{active:['레그샷','기본 공격 3회 후 공격 대상과 같은 열의 모든 적에게 공격력 비례 피해 + 공격 속도 감소.'],passive:['산탄','기본 공격은 공격력 90% 피해. 동시에 같은 열의 다른 적들에게 공격력 50% 산탄 피해.']},
  rozzi:{active:['셈텍스탄 Mk-II','기본 공격 5회 후 적 최대 체력 비례 추가 피해.'],passive:['더블샷','기본 공격 행동 1회에 실제 기본 공격 2회 수행.']},
  aya:{active:['공포탄','적이 인접하면 전투당 1회 적 전체에 스킬 피해 + 행동 불능.'],passive:['고정 사격','기본 공격 3회 후 다음 5회 기본 공격의 공격 속도 +100% 및 스킬 증폭 비례 추가 피해.']},
  mirka:{active:['크래시 해머','[리펄스 게이지] 100 이상에서 모두 소모해 체력 비례 보호막. 현재 대상과 인접 적에게 체력 비례 피해 + 행동 불능.'],passive:['리펄스 게이지','매초 +1, 자신의 HP 1% 감소마다 +2, 기본 공격마다 +5.']},
- charlotte:{active:['기적 실현','10초마다 아군 전체에게 1초 무적.'],passive:['치유의 빛','기본 공격 3회 후 자신과 2칸 이내 실험체를 회복하고 공격력·스킬 증폭 강화.']},
+ charlotte:{active:['기적 실현','8초마다 아군 전체가 1/1.5/2초간 무적.'],passive:['치유의 빛','기본 공격 3회 후 자신과 2칸 이내 실험체를 회복하고 공격력·스킬 증폭 강화. 샬럿이 생존하는 동안 아군 전체가 받는 피해 10/20/30% 감소.']},
  katja:{active:['조준 사격','기본 공격 2회마다 저격. 멀수록 피해 증가.'],passive:['잿빛 사신','조준 사격 후 다음 기본 공격 추가 피해.']},
  haze:{active:['웨폰 케이스','2초마다 40mm 유탄 / 산탄 포화 / 액셀러레이션 로켓 중 남은 무기를 무작위로 사용.'],passive:['웨폰 케이스','세 무기를 각각 한 번씩 사용하면 재장전.']},
  aiden:{active:['뇌격 / 전자포','기본 5초 쿨타임, 기본 공격마다 1초 감소. 뇌격 3회 시 과전하 돌입.'],passive:['과전하','3초간 사거리 3·치명타 100%. 과전하 도중 전자포 사용.']},
@@ -143,10 +294,163 @@ const coefficientLabelOverrides={
 };
 const characterDetailExtras={
  hyunwoo:['도그파이트: 기본 공격 3회 후 다음 공격에서 발동','허세 지속시간: 2초'],adela:['체크메이트: 10초 주기 · 0.5초 집중','폰 최대 3중첩'],dailin:['취기: 기본 공격당 +5 · 100에서 만취','만취 지속시간: 3초 · 공격속도 +100%'],yuki:['머리치기: 기본 공격 5회 후','단추: 전투 시작 2개 · 0.5초 집중 후 복구'],rio:['정사필중: 8초 주기 · 0.5초 집중','인접 적 피해: 주 대상의 50%'],justina:['섬멸 포격: 기본 공격 2회 후'],jenny:['페르소나: 기본 공격 2회 후 다음 타격','죽음의 연기 무적: 1.5초'],nicky:['다혈질: HP 50% 이하','가드 피해 경감: 80%'],shurin:['결심응진: 기본 공격 3회마다','만검귀종 후 강화 지속: 3초'],marcus:['지각변동: 10초 주기','충격 행동 불능: 0.5초'],ian:['해방: 사망 시 1회','해방 전 공격력: -20% · 해방 후 공격력: 120%'],yumin:['풍류운산: 전투 시작 즉시','행동 불능: 1초 후 0.5초'],
- 'debi-marlene':['트윈즈 러시: 전투 시작 즉시 + 모드 5중첩 소모','모드 전환 후 강화 기본 공격: 5회'],garnet:['처형식: 전투 시작 1회','행동 불능: 1초 · 방어력 감소 10%'],kenneth:['억압된 분노: 기본 공격당 +1, 최대 5','업화 강화 지속: 5초'],irem:['물고기: 3초마다 획득','방울 대상 공격 시 냥냥 펀치'],laura:['황혼의 도둑: 10초 주기','행동 불능: 1초'],bianca:['진조의 군림: 8초 주기'],cathy:['외과 전문의: 기본 공격 2회마다 외상+OP','OP 피해: 고정 피해'],abigail:['바이너리 스핀: 기본 공격 3회 후'],leny:['골트베르: 3초마다 아군 전체 부여','효과 소비: 레니 2칸 이내 아군 기본 공격','2회 적용 후 다음 레니 기본 공격에 트랩 · CC 0.5초'],hart:['Peacemaker: 사망 피해 시 체력 1 · 전투당 1회','하트 포함 전체 실험체 불사: 3초 · 종료 직전 전체 회복'],isol:['Mok제 폭탄: 10초 주기'],chloe:['생명 공유 기준: HP 5% 이하','피해 전이: 기본/스킬 피해 70%'],sua:['오딧세이: 4초 주기'],johann:['구원의 성역: 2칸 이내 아군 HP 45% 이하 · 전투당 1회','지속: 4초 · 1초마다 회복','요한: 행동 불능 면역'],nadine:['야성: 매초 +2 · 최대 15','15중첩에서 늑대 맹습 · 다음 기본 공격 3회','야성은 공격속도만 증가'],bernice:['레그샷: 기본 공격 3회마다','공격속도 감소: 30% · 3초'],rozzi:['더블샷: 공격 행동당 실제 기본 공격 2회','셈텍스탄: 실제 기본 공격 10회마다'],aya:['공포탄: 인접 적 존재 시 전투당 1회 · CC 0.5초','고정 사격: 기본 공격 3회 후 다음 5회 · AS +100%'],mirka:['리펄스: 초당 +1 · HP 1% 손실당 +2 · 기본 공격당 +5','100 이상에서 크래시 해머 · CC 1초'],charlotte:['치유의 빛: 기본 공격 3회마다 · 자신 포함 2칸 이내','공격 버프 지속: 3초','기적 실현: 10초마다 아군 전체 1초 무적','치유의 노래: 치유의 빛 발동 시 아군 전체 AMP 70% 회복']
+ 'debi-marlene':['트윈즈 러시: 전투 시작 즉시 + 모드 5중첩 소모','모드 전환 후 강화 기본 공격: 5회'],garnet:['처형식: 전투 시작 1회','행동 불능: 1초 · 방어력 감소 10%'],kenneth:['억압된 분노: 기본 공격당 +1, 최대 5','업화 강화 지속: 5초'],irem:['물고기: 3초마다 획득','방울 대상 공격 시 냥냥 펀치'],laura:['황혼의 도둑: 10초 주기','행동 불능: 1초'],bianca:['진조의 군림: 8초 주기'],cathy:['외과 전문의: 기본 공격 2회마다 외상+OP','OP 피해: 고정 피해'],abigail:['바이너리 스핀: 기본 공격 3회 후'],leny:['골트베르: 3초마다 아군 전체 부여','효과 소비: 레니 2칸 이내 아군 기본 공격','2회 적용 후 다음 레니 기본 공격에 트랩 · CC 0.5초'],hart:['Peacemaker: 사망 피해 시 체력 1 · 전투당 1회','하트 포함 전체 실험체 불사: 3초 · 종료 직전 전체 회복'],isol:['Mok제 폭탄: 10초 주기'],chloe:['생명 공유 기준: HP 5% 이하','피해 전이: 기본/스킬 피해 70%'],sua:['오딧세이: 4초 주기'],johann:['구원의 성역: 2칸 이내 아군 HP 45% 이하 · 전투당 1회','지속: 4초 · 1초마다 회복','요한: 행동 불능 면역'],nadine:['야성: 매초 +2 · 최대 15','15중첩에서 늑대 맹습 · 다음 기본 공격 3회','야성은 공격속도만 증가'],bernice:['레그샷: 기본 공격 3회마다','공격속도 감소: 30% · 3초'],rozzi:['더블샷: 공격 행동당 실제 기본 공격 2회','셈텍스탄: 실제 기본 공격 10회마다'],aya:['공포탄: 인접 적 존재 시 전투당 1회 · CC 0.5초','고정 사격: 기본 공격 3회 후 다음 5회 · AS +100%'],mirka:['리펄스: 초당 +1 · HP 1% 손실당 +2 · 기본 공격당 +5','100 이상에서 크래시 해머 · CC 1초'],charlotte:['치유의 빛: 기본 공격 3회마다 · 자신 포함 2칸 이내','공격 버프 지속: 3초','기적 실현: 8초마다 아군 전체 1/1.5/2초 무적','치유의 노래: 치유의 빛 발동 시 아군 전체 AMP 70% 회복']
 };
 function fmtCoeff(v,type){if(type==='flat')return fmtStat(v,1);return `${fmtStat(v*100,1)}%`}
+const contentDetail={
+ "shoichi": {
+  "passive": [
+   "부당거래",
+   "10초마다 현재 최후열 적 1명에게 AMP 35/45/55% 피해, 단검 표식 1개. 전투 시작 후 10초부터 카운트. 평타 적중마다 남은 시간 3초 감소. 최소 발동 간격 2초. 기존 표식이 있으면 새 표식을 만들지 않는다."
+  ],
+  "active": [
+   "비약",
+   "표식 생성 즉시 소모하고 대상의 가로줄 적 각각에게 AMP 55/70/85% 피해. P의 첫 타격으로 표적이 사망했다면 해당 위치 가로줄은 그대로 처리. 한 P당 1회, 추가 피해로 P 쿨다운 감소 금지."
+  ]
+ },
+ "daniel": {
+  "passive": [
+   "영감",
+   "전투 시작 즉시 최후열 표식, 사망 때 즉시 재지정. 캐시와 동일한 후열 우선 기본 공격/이동 로직."
+  ],
+  "active": [
+   "그림자 가위",
+   "평타 3회마다 가장 가까운 적 기준 세로줄 적 각각 ATK 65/80/100% 피해. 표식 대상이 해당 세로줄에 없으면 가위의 주 대상에 입힌 실제 HP 피해의 35/40/45%만큼 추가 일반 피해(이미 방어 적용된 값이므로 재감산 없이 전달, 표식 대상 피해감소는 적용). 여러 적 피해 합산 공유 금지, 동일 대상 중복 금지. 공유 피해가 스킬 발동을 만들지 않는다."
+  ]
+ },
+ "tazia": {
+  "passive": [
+   "아르띠지아나토",
+   "평타 AMP 12/16/20% 추가 피해. 평타마다 실제 빈 칸 중 무작위 1칸에 파편 생성. 소유자별 칸당 1개, 최대 8개, 10초 지속, 사망 시 제거. 빈 칸 없으면 생성 생략."
+  ],
+  "active": [
+   "스틸레토",
+   "2초마다 최근접 적 1명 AMP 50/65/80% 피해. 대상 인접 4칸의 파편 제거 후 총 AMP 20/25/30% × 제거 수 추가 피해 1회. 3개 이상이면 2초 행동불능 유지. 제거 최대 4개(직접 피해 최대 AMP 130/165/200%)."
+  ]
+ },
+ "eva": {
+  "passive": [
+   "텔레키네시스",
+   "전투 시작 VF 0, 아군 실험체(자신 포함) 실제 평타 적중당 +4, 독립 액티브 시전당 +8. 최대 100, VF 1당 받는 피해 −0.3%(최대 30%). 다단·추가 타격 중복 적립 금지."
+  ],
+  "active": [
+   "VF 방출",
+   "VF 100 도달 시 전량 소모, 2초간 12회. 고정 가로줄 안 각각 AMP 8/10/12%/틱(총 96/120/144%). 방출 중 VF 0 유지, 재적립 불가, 행동불능 면역, 기본 공격 및 이동 정지. 사망 시 종료. 범위에 들어와 있는 적에게만 각 틱 피해. 게이지 소모 때문에 방출 중 VF 피해 감소 없음."
+  ]
+ },
+ "emma": {
+  "active": [
+   "Change★",
+   "시작 시 즉시, 본인 적 처치 또는 아군 실험체 사망 시 적 전원 AMP 35/45/60% 피해 + 변이 2초. 내부 재사용 대기시간 5초(초기 발동 포함). 쿨 중 사건은 추가 발동하지 않으며, 동시 사망은 1회로 합친다. 변이는 행동불능 정본을 사용, 지속시간 누적 금지."
+  ],
+  "passive": [
+   "CheerUP♥",
+   "2초마다 강화 평타 1회 충전, 최대 1회 보유. 강화 평타 AMP 35/45/60% 추가 피해 및 AMP 45/60/80% 보호막 3초(재부여 시 갱신, 미중첩). · 사관후보생 [변이 증폭]: 변이 상태인 적에게 사관후보생 실험체가 가하는 피해 +8%/+15%. 다수 엠마 효과는 중첩하지 않으며, 이미 변이 중인 대상에만 적용. (3) 아군 사관후보생이 변이 적을 직접 처치 시 엠마 Change★의 남은 쿨다운 1초 감소. 시전 이후 쿨다운 주기당 1회, 실제 최소 시전 간격 4초, 초기 시전 및 기존 사건 발동 제약 유지(쿨다운 감소 자체는 시전을 유발하지 않음)."
+  ]
+ },
+ "eleven": {
+  "active": [
+   "다 덤벼보라구!",
+   "생존 상태로 HP 50% 이하 최초 도달 시 7초, 1초마다 총 7회. 자신 HP 회복 = 자신의 최대 HP 3/3.5/4% + AMP 12/16/20%. 인접 적 각각 일반 피해 = 자신의 최대 HP 0.8/1/1.2% + AMP 15/20/25%. 첫 틱은 발동 후 1초."
+  ],
+  "passive": [
+   "힘내자고!",
+   "평타마다 가장 HP 비율 낮은 생존 아군(자신 포함) 1명 회복 = 자신의 최대 HP 0.35/0.45/0.55% + AMP 5/7/9%. 동률 ID. 지속 회복과 평타 회복 독립. · 사관후보생 [회복 전이]: 액티브 자가 회복의 실제 유효 회복량 중 25%/50%를 가장 낮은 HP 비율의 다른 생존 아군에게 추가 회복. (3) 액티브 지속 중 받는 피해 10% 감소(다른 DR과 곱). 복제 회복은 자신 회복량에서 차감하지 않고 재전이 금지. 다른 생존 아군 없으면 생략."
+  ]
+ },
+ "luke": {
+  "passive": [
+   "청소 완료",
+   "본인이 적 실험체 처치 시 잃은 HP 12/16/20% 회복. 평타 또는 독립 액티브 행동마다 적당 표식 최대 3, AS +5% 중첩 최대 8(총 +40%), 5초 내 신규 적중 시 전체 중첩 지속 갱신. 표식은 전투 종료/대상 사망까지. · 사관후보생 [표식 확산]: 본인이 적 실험체 처치 시 남은 적 전원에게 청소 완료 표식 1/2개 부여(기존 최대 3 유지). (3) 자신의 AS 스택 2개 추가(총 상한 8, 지속시간 기존 규칙). 처치당 1회; 표식 확산 자체는 피해/스킬/AS 스택 발동 금지."
+  ],
+  "active": [
+   "애프터 서비스",
+   "이미 표식이 있는 적을 평타 적중하면 해당 평타 전 표식 수×ATK 10/13/16% 추가 피해(3중첩 최대 30/39/48%). 소모 없음. 평타 이후 표식 부여. 자신의 추가타는 새 표식·AS 스택·재발동을 만들지 않는다."
+  ]
+ },
+ "jan": {
+  "passive": [
+   "열혈의 의지",
+   "평타 AMP 10/13/17% 추가 피해, 실제 평타/액티브 독립 행동당 의지 +1, 최대 5. · 사관후보생 [중첩 보존]: 강화 니 스트라이크 시전 직후 열혈의 의지 1/2중첩 획득. (3) 이후 2회 실제 평타에 각각 AMP 15% 추가 일반 피해. 재발동 시 횟수 갱신(최대 2), 다단/추가 피해로 소비 및 중첩 획득 금지."
+  ],
+  "active": [
+   "니 스트라이크",
+   "3초마다 최근접 적 AMP 85/105/130% 피해. 의지 5중첩이면 전량 소모하고 AMP 145/180/220% 피해 및 행동불능 1.5초. 강화 발동 자체는 의지 재적립 없음. 미강화 발동은 1중첩."
+  ]
+ },
+ "echion": {
+  "active": [
+   "독사의 칼날",
+   "평타 2회마다 현재 최후열 기준 가로줄 적 각각 ATK 45/55/70%, 주 대상 추가 대상 최대 HP 1.5/2/2.5% 일반 피해. 개인 VF폭주 동안 평타 1회마다 같은 스킬."
+  ],
+  "passive": [
+   "개인 VF폭주",
+   "비폭주 중 스킬 사용당 +50 VF, 100 도달하면 2초 폭주(AS +50%), 후속 3초 회복. 발동 시작 5초 후 VF 0 및 재충전 허용. 폭주·회복 중 VF 적립 불가; 회복 중 스킬은 다시 2평타 조건. 기존 평타 카운터는 폭주 진입/종료 시 초기화."
+  ]
+ },
+ "karla": {
+  "passive": [
+   "작살 장전",
+   "평타 AMP 12/16/20% 추가 피해, 살아 있는 무작위 적 1명에게 작살 생성(소유자별 최대 3, 같은 적 중첩 가능). 표식은 대상 사망 시 제거."
+  ],
+  "active": [
+   "회수",
+   "총 3개 도달 즉시 모두 제거하고 작살당 해당 대상 가로줄 전원 AMP 28/35/45% 피해. 3개가 같은 줄이면 최대 AMP 84/105/135%. 표식은 평타마다 최대 1개, 1회 시전에서 아이템/인퓨전 시전 훅 1회."
+  ]
+ },
+ "piolo": {
+  "active": [
+   "쌍절난격",
+   "2초마다 최근접 적 같은 세로줄의 적 각각 AMP 50/65/80% 피해."
+  ],
+  "passive": [
+   "튕겨내기",
+   "적이 자신과 상하좌우 인접하지 않은 경우 받는 피해 14/20/27% 감소. 기존 CC·피해감소와 곱연산. 자기 피해/환경 피해 적용 안 함."
+  ]
+ },
+ "william": {
+  "passive": [
+   "캐치볼",
+   "비강화 상태 평타당 1중첩, 최대 3."
+  ],
+  "active": [
+   "쉐도우 볼",
+   "3중첩 소모 후 5초간 ATK 10/15/20%, AS 12/18/24% 증가, 평타마다 ATK 12/16/20% 추가 피해(강화 후 현재 ATK 기준). 자신 처치당 +2초 연장, 1회 발동 총 9초 상한. 지속 중 충전 불가, 종료 시 0중첩부터."
+  ]
+ },
+ "leon": {
+  "active": [
+   "파도타기",
+   "시작 즉시 및 5초마다 자신 상하좌우 인접 칸 적 각각 AMP 60/75/95% 피해. 인접 칸에 물웅덩이 생성(자신의 현재 칸도 물웅덩이만 생성, 피해 없음). 6초 지속, 중첩/중복 생성 시 지속 갱신."
+  ],
+  "passive": [
+   "인간 어뢰",
+   "자신의 웅덩이 위에서는 평타 AMP 15/20/25% 추가 피해 및 AS 12/16/20% 증가. 웅덩이에 있는 적 AS 12/16/20% 감소. 여러 레온의 웅덩이가 겹치면 최고 수치만 적용. 칸에서 나가면 해제, 사망 시 본인 웅덩이 제거."
+  ]
+ },
+ "fiora": {
+  "active": [
+   "팡뜨",
+   "실제 평타 적중마다 최근접 적 가로줄 적 각각 AMP 22/28/35% 피해. 평타당 1회 시전. 발동 수치 자체는 보존하되, 요명월 등 아이템의 별도 시전 효과는 동일 소유자당 최소 1초 간격."
+  ],
+  "passive": [
+   "뚜셰",
+   "자기의 팡뜨로 피해를 준 적마다 표식 +1. 4중첩 대상이 이후 팡뜨에 맞으면 표식 전량 소모, AMP 65/80/100% 추가 피해. 폭발은 표식 재부여 금지(5번째 팡뜨에 폭발). 표식은 대상 사망/전투 종료까지."
+  ]
+ },
+ "priya": {
+  "active": [
+   "개화의 선율",
+   "평타 2회 또는 적에게 독립 공격 행동 10회 피격 시(동시에 만족하면 1회, 두 카운터 모두 초기화), 최근접 적 AMP 25/32/40% 피해. 해당 적 칸에 꽃 생성. 자기 꽃이 이미 있으면 제거하고 해당 칸 및 상하좌우 적 각각 AMP 45/55/70% 추가 피해, 생존 아군 전체 AMP 22/30/40% 회복. 꽃 10초, 칸당 소유자별 1개, 최대 4개, 사망 시 제거. 발동 최저 간격 1초."
+  ],
+  "passive": [
+   "자연의 응답",
+   "전용 머리 장비 천상의 메아리(해제/합성/다른 실험체 이전/판매 불가, 프리야 판매 시 소멸, 장비칸 1개 점유). AMP +10 + 숙련도×2.5: Lv1 12.5 / Lv10 35 / Lv15 47.5 / Lv20 60. 성급 배율 별도 적용 없음. 프리야 외 장비 판매/교체 경제에 영향 없음."
+  ]
+ }
+};
 function coefficientDetailHtml(id,star){
+ if(contentDetail[id])return '<div class="skill-detail-panel">'+Object.values(contentDetail[id]).map(([title,detail])=>'<p><b>'+esc(title)+'</b> '+esc(detail.replace(/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g,(_,a,b,c)=>[a,b,c][Math.min(3,star)-1]||a))+'</p>').join('')+'</div>';
  const table=combatCoefficients[id]||{},rows=[];
  for(const [key,vals] of Object.entries(table)){
   const meta=coefficientLabelOverrides[`${id}.${key}`]||coefficientLabels[key]||[key,'','ratio'];
@@ -355,7 +659,7 @@ function equipItem(uid,i){if(isOnlineMatch()){onlineEconomyAction('equip',{uid:u
  const unit=gameState.owned.find(o=>o.uid===uid),item=gameState.items[i];if(!unit||!item)return;
  const eq=unit.equipment||(unit.equipment=[]);if(LIVEItems.bloodInfo?.(item)&&unit.characterId!=='justina'){gameState.message='혈색반월은 유스티나만 장착 가능합니다.';renderGameEconomy();return}const blood=eq.findIndex(n=>LIVEItems.bloodInfo?.(n));if(blood>=0){const upgraded=LIVEItems.craft(eq[blood],item);if(upgraded){eq[blood]=upgraded;gameState.items.splice(i,1);gameState.message=`${LIVEItems.displayName(upgraded)} · 스탯 흡수 완료`;reset();renderGameEconomy();return}}const basic=LIVEItems.all[item].basic,existing=eq.findIndex(n=>LIVEItems.all[n]?.basic);
  if(basic&&existing>=0){const result=LIVEItems.craft(eq[existing],item);if(!result)return;eq[existing]=result}
- else{if(eq.length>=3){gameState.message='장비 슬롯이 가득 찼습니다.';renderGameEconomy();return}eq.push(item)}
+ else{if(eq.length>=(unit.characterId==='priya'?2:3)){gameState.message='장비 슬롯이 가득 찼습니다.';renderGameEconomy();return}eq.push(item)}
  gameState.items.splice(i,1);gameState.message=`${displayName(byId[unit.characterId])} · ${item} 지급`;mergeOwnedUnits();reset();renderGameEconomy();
 }
 function sellInventoryItem(i){if(gameState.items[i]===LIVEItems.REMOVER)return;if(isOnlineMatch()){onlineEconomyAction('sell-item',{index:i});return;}if(!canEditInventoryOnly())return;const item=gameState.items.splice(i,1)[0];if(!item)return;const price=LIVEItems.all[item].basic?2:5;gameState.credits+=price;gameState.message=`${item} 판매 · +${price}C`;mergeOwnedUnits();renderGameEconomy()}
@@ -363,11 +667,11 @@ const ITEM_ICON_PATH='assets/items/';
 const ITEM_ICON_NAMES={'방탄 조끼':'방탄조끼','슈팅스타의 자켓':'슈팅스타 자켓'};
 function itemIcon(name){if(name===LIVEItems.REMOVER)return 'assets/items/live-remover.svg';return LIVEItems.bloodInfo?.(name)?ITEM_ICON_PATH+'bloodmoon.webp':ITEM_ICON_PATH+encodeURIComponent(ITEM_ICON_NAMES[name]||name)+'.webp'}
 const ITEM_EFFECT_HINTS={'혈색반월':'유스티나 전용 · 액티브 섬멸 포격 범위 적 전체로 확장 · 흡수 아이템의 스탯 50%만 누적',"오토-암즈": "기본 공격력 +10%", "블레이드 부츠": "스킬 적중 시 2초간 공격 속도 +15%", "스펙터": "매초 인접 적에게 ATK 20% 피해", "아오자이": "받는 피해 20%를 3초 동안 지연", "미스릴 퀴버": "기본 공격 3회마다 최대 HP 6% 보호막 (1초)", "레이더": "기본 공격 3회마다 ATK 비례 추가 피해 및 회복", "서슬가시 체인": "피해 대상 회복량 -20% (5초)", "임세티": "스킬 증폭 +15%", "레버넌트": "매초 인접 적에게 AMP 25% 피해", "요명월": "액티브 사용 시 인접 적에게 AMP 60% 피해", "텔루리안 타임피스": "기본 공격마다 AMP 20% 추가 피해", "천룡잠": "치명타 시 액티브 피해 +2%, 최대 5중첩", "용의 비늘": "퍼센트 방어 관통 +15%p", "미스릴 크롭": "체력 +20%", "배틀 슈트": "공격자 거리 1/2/3에 따라 피해 감소 5/10/15%", "팬텀 자켓": "기본 공격마다 공격 속도 +5%, 최대 4중첩; 최대 중첩 체력 +10%", "타이탄 아머": "2초마다 다음 기본 공격에 추가 체력 비례 피해", "유령 신부의 드레스": "주변 1칸 적 방어력 -10% 오라", "가디언 슈트": "방어력 +10%", "길리 슈트": "기본 공격마다 공격 속도 +5%, 최대 4중첩; 최대 중첩 방어력 +10%", "화령장": "치명타 적중 시 받는 피해 -2%, 최대 5중첩", "슈팅스타의 자켓": "기본 공격 대상 방어력 -5%, 최대 2중첩", "살라딘의 화살통": "기본 공격마다 공격 속도 +5%, 최대 4중첩; 최대 중첩 적응형 +5%", "레가투스": "치명타 시 ATK·AS +5%, 최대 3중첩", "블래스터 헬멧": "5초마다 다음 기본 공격에 ATK 100% 추가 피해", "운명의 주사위": "치명타 피해 +10%p", "프시케의 칼날": "적 실험체 처치 시 +1C", "아이언 메이든": "퍼센트 방어 관통 +15%"};
-function itemStatsText(name){const item=LIVEItems.all[name];if(!item)return '';const labels={atk:'공격력',amp:'스킬 증폭',hp:'체력',def:'방어력',as:'공격속도',crit:'치명타 확률',penFlat:'고정 방어 관통'};return Object.entries(item.stats).map(([k,v])=>`${labels[k]||k} +${['as','crit'].includes(k)?Math.round(v*100)+'%':v}`).join(' · ')}
+function itemStatsText(name){if(name==='천상의 메아리')return '프리야 전용 · 스킬 증폭 +10 + 숙련도 × 2.5';const item=LIVEItems.all[name];if(!item)return '';const labels={atk:'공격력',amp:'스킬 증폭',hp:'체력',def:'방어력',as:'공격속도',crit:'치명타 확률',penFlat:'고정 방어 관통'};return Object.entries(item.stats).map(([k,v])=>`${labels[k]||k} +${['as','crit'].includes(k)?Math.round(v*100)+'%':v}`).join(' · ')}
 function itemSalePrice(name){if(name===LIVEItems.REMOVER)return 0;return LIVEItems.all[name]?.basic?2:5}
 function itemTooltip(name){const id=LIVEItems.bloodInfo?.(name)?'혈색반월':name;return `${LIVEItems.displayName(name)} | ${itemStatsText(name)||'스탯 없음'}${ITEM_EFFECT_HINTS[id]?' | 고유: '+ITEM_EFFECT_HINTS[id]:''}`;}
 function itemIconMarkup(name){return `<img src="${esc(itemIcon(name))}" alt="${esc(name)}" draggable="false">`}
-function equippedSlots(o){const arr=o?.equipment||[];return `<span class="live-equip-slots">${Array.from({length:Math.max(3,arr.length)},(_,i)=>i).map(i=>arr[i]?`<span class="live-equip-slot" data-item-tooltip="${esc(arr[i])}" title="${esc(itemTooltip(arr[i]))}">${itemIconMarkup(arr[i])}</span>`:`<span class="live-equip-slot empty" title="빈 장비 슬롯">+</span>`).join('')}</span>`}
+function equippedSlots(o){const arr=o?.equipment||o?.items||[];const gear=o?.characterId==='priya'?['천상의 메아리',...arr.filter(n=>n!=='천상의 메아리')]:arr;return `<span class="live-equip-slots">${Array.from({length:Math.max(3,gear.length)},(_,i)=>i).map(i=>gear[i]?`<span class="live-equip-slot" data-item-tooltip="${esc(gear[i])}" title="${esc(itemTooltip(gear[i]))}">${itemIconMarkup(gear[i])}</span>`:`<span class="live-equip-slot empty" title="빈 장비 슬롯">+</span>`).join('')}</span>`}
 
 // An equipment change does not necessarily move a unit, so the regular render()
 // path might not run. Update only the board badges and preserve pointer/drag state.
@@ -407,6 +711,7 @@ function updateCraftPreview(d,x,y){const p=ensureCraftPreview();const hit=boardV
 function closeCraftPreview(){const p=document.querySelector('#liveCraftPreview');if(p){p.hidden=true;p._target?.classList.remove('craft-target');p._target=null;p._name=null}}
 // 도감 인원 조건: 특수 1인 효과와 역할 배치 효과는 인원 단계가 아님.
 function codexSynergyStages(name){
+ if(contentStages[name])return contentStages[name].map(n=>[n+"명",synergyEffectText(name,n)]);
  if(name==='에레보스')return [['잠입 성장',synergyEffectText(name,1)],['2명',synergyEffectText(name,2)],['3명',synergyEffectText(name,3)]];
  if(['현우정신','애증','치유의 노래','고양이','무기상인','여행자'].includes(name))return [['특수 조건',synergyEffectText(name,1)]];
  if(['전사','탱커','원거리 평타','원거리 스킬','근거리 스킬','암살자','서포터'].includes(name))return [['배치/역할 효과',synergyEffectText(name,1)]];
@@ -450,7 +755,7 @@ function openLiveCodex(){
  let dlg=document.querySelector('#liveCodex');if(!dlg){dlg=document.createElement('div');dlg.id='liveCodex';document.body.appendChild(dlg)}
  const entries={
  infusion:(window.LIVEInfusionCatalog||[]).map(c=>({tier:c.tier,search:[c.name,c.tier,c.description,c.target,c.targetType,window.LIVEInfusionText.summary(c)].join(' '),html:`<article class="m904-infusion-entry m909-infusion-detail">${infusionIcon(c.id,'codex-infusion-icon')}<small>${esc(window.LIVEInfusionText.stage(c.tier))} · ${esc(c.tier==='blue'?(c.targetType==='role'?'역할 특화':'소속 특화'):'공통')}</small>${c.tier==='blue'?`<span class="m1013-codex-specialty">특화 시너지 · ${esc(c.target)} (${c.targetType==='role'?'역할':'소속'})</span>`:''}<h4>${esc(c.name)}</h4><p>${esc(window.LIVEInfusionText.summary(c))}</p><details class="m1013-codex-infusion-more"><summary>상세 설명 보기</summary><p>${esc(window.LIVEInfusionText.explain(c))}</p></details>${c.id==='P07'?'<details class="m1008-codex-detail"><summary>여섯 가지 발동 효과</summary><p>① 적 전체 최대 체력의 12% 피해 · ② 아군 전체 최대 체력의 20% 회복 · ③ 아군 전체 최대 체력의 25% 보호막 · ④ 적 전체 행동불능 0.8초 · ⑤ 4초간 아군 피해량 35% 증가 · ⑥ 사망한 아군 1명 체력 25%로 부활(없으면 아군 전체 최대 체력의 15% 보호막)</p><small>1.5초 후 첫 발동, 이후 7초마다 여섯 효과 중 하나가 무작위로 발동합니다.</small></details>':''}</article>`})),
- items:Object.keys(LIVEItems.all).map(n=>({search:n+' '+itemStatsText(n)+' '+(ITEM_EFFECT_HINTS[n]||'')+' '+(LIVEItems.all[n].materials||[]).join(' '),html:`<article class="codex-item-card"><div class="codex-item-head">${itemIconMarkup(n)}<h4>${esc(n)}</h4></div><p class="codex-item-stats">${esc(m909DisplayStat(itemStatsText(n)))}</p>${ITEM_EFFECT_HINTS[n]?`<p class="codex-item-effect"><b>고유효과</b> ${esc(m910Effect(ITEM_EFFECT_HINTS[n]))}</p>`:''}${LIVEItems.all[n].basic?'':`<p class="codex-tier">조합: ${esc((LIVEItems.all[n].materials||[]).join(' + '))}</p>`}</article>`})),
+ items:[...Object.keys(LIVEItems.all),'천상의 메아리'].map(n=>({search:n+' '+itemStatsText(n)+' '+(ITEM_EFFECT_HINTS[n]||'')+' '+(LIVEItems.all[n].materials||[]).join(' '),html:`<article class="codex-item-card"><div class="codex-item-head">${itemIconMarkup(n)}<h4>${esc(n)}</h4></div><p class="codex-item-stats">${esc(m909DisplayStat(itemStatsText(n)))}</p>${ITEM_EFFECT_HINTS[n]?`<p class="codex-item-effect"><b>고유효과</b> ${esc(m910Effect(ITEM_EFFECT_HINTS[n]))}</p>`:''}${LIVEItems.all[n].bound?'<p>프리야 전용 머리 장비</p>':LIVEItems.all[n].basic?'':`<p class="codex-tier">조합: ${esc((LIVEItems.all[n].materials||[]).join(' + '))}</p>`}</article>`})),
  synergy:Object.keys(SYNERGY_EFFECT_TEXT).map(n=>{const stages=codexSynergyStages(n);return {search:n+' '+stages.map(x=>x[0]+' '+x[1]).join(' '),html:`<article class="codex-synergy-card"><h4>${esc(n)}</h4>${stages.map(([label,effect])=>`<div class="codex-synergy-stage"><b>${esc(label)}</b><p>${esc(m909DisplayStat(effect))}</p></div>`).join('')}</article>`}}),
  characters:roster.filter(r=>!r.pveOnly).map(r=>{const skill=skillInfo[r.id]||{};const active=skill.active||[];const passive=skill.passive||[];const nickname=skinName(r);return {cost:r.cost,role:r.role,aff:r.affiliations||[],search:[r.name,displayName(r),nickname,r.role,...(r.affiliations||[]),...active,...passive].join(' '),html:`<article class="codex-character-card" tabindex="0" role="button" aria-label="${esc(displayName(r))} 상세 스킬 및 성급별 계수 열기" data-codex-card="${esc(r.id)}"><div class="codex-character-art">${characterPortrait(r,'codex-character-portrait')}</div><div class="codex-character-details"><h4>${esc(displayName(r))}</h4><p class="codex-character-nickname">${esc(nickname)}</p><p class="codex-character-meta">${esc(r.cost)}C · ${esc(r.role)} · ${esc((r.affiliations||[]).join(' / '))}</p><div class="codex-skill"><b>ACTIVE · ${esc(active[0]||'없음')}</b><p>${esc(m910Effect(active[1]||'설명 없음'))}</p></div><div class="codex-skill"><b>PASSIVE · ${esc(passive[0]||'없음')}</b><p>${esc(m910Effect(passive[1]||'설명 없음'))}</p></div><button type="button" class="m904-codex-detail-trigger" data-codex-unit="${esc(r.id)}" aria-label="${esc(displayName(r))} 상세 정보 열기">상세 스킬 · 성급별 계수 보기 →</button></div></article>`}})
  };
@@ -1729,7 +2034,74 @@ function rosterCard(team,r){
    <span class="impl">${statusLabel(r)}</span>
  </button>`;
 }
+const contentStages={
+ "청부업자": [
+  1,
+  2
+ ],
+ "발렌타인": [
+  1,
+  2
+ ],
+ "사관후보생": [
+  2,
+  3
+ ],
+ "단검": [
+  1
+ ],
+ "VF폭주": [
+  1,
+  2
+ ],
+ "마술사": [
+  1
+ ],
+ "운동선수": [
+  2,
+  3
+ ],
+ "뒷골목": [
+  2,
+  3
+ ]
+};
+const contentEffects={
+ "청부업자": [
+  "결투 +1C",
+  "결투 +3C"
+ ],
+ "발렌타인": [
+  "받은 체력 피해의 30%를 최대 체력의 20%까지 저장한다. 스킬 시전 시 가장 위급한 다른 아군을 저장량 + 대상 최대 체력의 8%만큼 회복한다. 재사용 4초.",
+  "받은 체력 피해의 45%를 최대 체력의 30%까지 저장한다. 스킬 시전 시 가장 위급한 다른 아군을 저장량 + 대상 최대 체력의 12%만큼 회복하고 자신도 그 절반을 회복한다. 재사용 4초."
+ ],
+ "사관후보생": [
+  "특성 해금 · 각 사관후보생의 고유 효과가 활성화된다. 실험체 상세에서 효과를 확인할 수 있다.",
+  "특성 강화 · 각 사관후보생의 고유 효과가 강화되고 추가 효과를 얻는다."
+ ],
+ "단검": [
+  "배치 시 최후열 대상 피해 +10%",
+  "—"
+ ],
+ "VF폭주": [
+  "처음 5초 주는 피해 −15%, 받는 피해 −20%; 이후 주는 피해 +12%, 받는 피해 +8%",
+  "처음 5초 주는 피해 −20%, 받는 피해 −30%; 이후 주는 피해 +22%, 받는 피해 +12%"
+ ],
+ "마술사": [
+  "HP 40% 이하 최초 도달 적 전원 변이 1초",
+  "—"
+ ],
+ "운동선수": [
+  "매초 주능력치 +1.25%, 최대 12중첩(15%)",
+  "매초 +2%, 최대 12중첩(24%)"
+ ],
+ "뒷골목": [
+  "소속 배치 역할 효과 합계의 25% 공유",
+  "합계의 40% 공유"
+ ]
+};
 const SYNERGY_EFFECT_TEXT={
+ ...Object.fromEntries(Object.keys(contentStages).map(k=>[k,n=>contentEffects[k][Math.max(0,contentStages[k].findLastIndex(threshold=>threshold<=n))]])),
  "고양이":()=>`이렘 배치: 전·중열은 근거리 스킬/HP +20%/DEF +15%, 후열은 원거리 스킬/AS +20%/AMP +15%. 사거리 3.`,
  "헌신":t=>`회복 시 적 전체 스킬 피해: 실제 회복량 ${t>=3?12:8}% + 시전자 최대 HP ${t>=3?.10:.06}%.`,
  "피의 나선":t=>`기본 공격 3회마다 인접 1칸 적 광역 스킬 피해(적응형 ${t>=2?100:60}%) 및 실제 피해 ${t>=2?30:20}% 자기 회복.`,
@@ -1772,11 +2144,11 @@ function bindSynergyTooltips(root=document){root.querySelectorAll?.(".synergy-ti
 document.addEventListener("pointerdown",e=>{if(!e.target.closest?.(".synergy-tip-chip"))hideSynergyCursorTip()});
 function synergySummary(team){
  const rs=[...new Map(teams[team].map(e=>byId[e.characterId]).filter(Boolean).map(r=>[r.id,r])).values()],count=n=>rs.filter(r=>Array.isArray(r.affiliations)&&r.affiliations.includes(n)).length;
- const live=battle?.getResult?.().synergies?.[team], names=["파자마","바니걸","수영복","마츠리","프리즌","군악대","새해","악마사냥꾼","메이드","애증","치유의 노래","에레보스","카페","페르소나","여행자","고양이","헌신","피의 나선","무기상인","저격수","사냥꾼","검사","리로드"];
+ const live=battle?.getResult?.().synergies?.[team], names=["파자마","바니걸","수영복","마츠리","프리즌","군악대","새해","악마사냥꾼","메이드","애증","치유의 노래","에레보스","카페","페르소나","여행자","고양이","헌신","피의 나선","무기상인","저격수","사냥꾼","검사","리로드",...Object.keys(contentStages)];
  const hy=teams[team].find(e=>e.characterId==='hyunwoo'),hyOn=!!hy&&hy.x===2&&!teams[team].some(e=>e!==hy&&e.x===2);
  const parts=[];
  if(hy)parts.push(synergyChip("현우정신",`현우정신 ${hyOn?'1단계 ON':'1 · 미발동'}`,1,hyOn?'synergy-on':'synergy-off'));
- parts.push(...names.map(n=>{const c=count(n);if(!c)return"";let tier=live?.affiliations?.[n]?.tier??((n==="군악대"||n==="새해"||n==="에레보스"||n==="페르소나"||n==="여행자")?c:(n==="애증"||n==="치유의 노래")?1:c>=3?3:c>=2?2:0);let label=tier?`${n} ${tier}단계 ON`:`${n} ${c} · 미발동`;return synergyChip(n,label,Math.max(1,tier||c),tier?"synergy-on":"synergy-off")}).filter(Boolean));
+ parts.push(...names.map(n=>{const c=count(n);if(!c)return"";let tier=live?.affiliations?.[n]?.tier??(contentStages[n]?.filter(i=>i<=c).pop()??(contentStages[n]?0:undefined))??((n==="군악대"||n==="새해"||n==="에레보스"||n==="페르소나"||n==="여행자")?c:(n==="애증"||n==="치유의 노래")?1:c>=3?3:c>=2?2:0);let label=tier?`${n} ${tier}단계 ON`:`${n} ${c} · 미발동`;return synergyChip(n,label,Math.max(1,tier||c),tier?"synergy-on":"synergy-off")}).filter(Boolean));
  const roles=live?.roles||teams[team].map(e=>{const r=byId[e.characterId];if(!r)return null;const d=e.x,role=r.role,active=(role==='전사'||role==='근거리 스킬')?d>=1:role==='탱커'?d===2:(role==='원거리 평타'||role==='원거리 스킬')?d<=1:(role==='암살자'||role==='서포터')?true:null;return{name:r.name,role,active}}).filter(Boolean);
  return `<div class="synergy-strip">${parts.length?parts.join(""):"<em>소속 없음</em>"}<i></i>${roles.map(x=>synergyChip(x.role,`${esc(x.role)}${x.active===true?" ON":x.active===false?" OFF":""}`,1,`role-chip ${x.active===false?"synergy-off":""}`)).join("")}</div>`
 }
@@ -1850,6 +2222,9 @@ document.addEventListener('pointerdown',e=>{if(characterTipState.mobile&&!e.targ
 document.addEventListener('click',e=>{const detail=e.target.closest?.('[data-char-detail]'),brief=e.target.closest?.('[data-char-brief]');if(!detail&&!brief)return;e.preventDefault();e.stopPropagation();if(characterTipState.unit&&characterTipState.mobile){characterTipState.detail=!!detail;renderCharacterCursorTip()}});
 
 function m7UnitStatus(u){const result=[],details=[];const add=(title,icon,desc)=>{details.push(desc);result.push(`<span class="m7-state" title="${esc(desc)}" aria-label="${esc(desc)}">${icon}<b>${esc(title)}</b></span>`)};
+ if(u.content18?.vf>0)add(u.content18.vf,'VF','보유 VF');
+ if(u.characterId==='eva'&&u.content18?.ticks)add('방출','VF','VF 방출 중');
+ if(u.morphEnd>time)add('변이','✦','변이 '+(u.morphEnd-time).toFixed(1)+'초');
  if(u.coldStacks>0)add(u.coldStacks,'❄','냉기 '+u.coldStacks+'/100');if(u.freezeUntil>time)add((u.freezeUntil-time).toFixed(1),'◈','빙결 · 남은 '+(u.freezeUntil-time).toFixed(1)+'초');else if(u.ccUntil>time)add((u.ccUntil-time).toFixed(1),'⏳','행동 불능 '+(u.ccUntil-time).toFixed(1)+'초');
  if(u.tauntedUntil>time)add((u.tauntedUntil-time).toFixed(1),'⚠','도발');if(u.alexDefenseUntil>time)add('-15%','⬡','방어력 감소');
  if(u.skill?.aidenCharges>0)add(u.skill.aidenCharges,'⚡','전하 '+u.skill.aidenCharges+'/3');if(u.skill?.aidenOverUntil>time)add((u.skill.aidenOverUntil-time).toFixed(1),'⚡','과전하');

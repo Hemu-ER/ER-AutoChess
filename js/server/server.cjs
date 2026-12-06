@@ -396,7 +396,7 @@ if(url.pathname==='/api/economy'){
    uidSet.add(uid);used.add(unit.x+','+unit.y);updates.push({mine,x:unit.x,y:unit.y});
   }
   const prospective=p.assets.owned.filter(o=>uidSet.has(o.uid));
-  if(p.augments?.includes('P01')&&prospective[3]?.items?.length)return reply(res,409,{error:'네 번째 실험체는 장비를 착용할 수 없습니다.'});
+  if(p.augments?.includes('P01')&&(prospective[3]?.items?.length||prospective[3]?.characterId==='priya'))return reply(res,409,{error:'네 번째 실험체는 장비를 착용할 수 없습니다.'});
   if(p.assets.owned.filter(o=>!uidSet.has(o.uid)).length>8)return reply(res,409,{error:'벤치가 가득 찼습니다.'});
   const current=p.assets.owned.filter(o=>o.location==='board');if(current.length===updates.length&&updates.every(({mine,x,y})=>mine.location==='board'&&mine.x===x&&mine.y===y))return reply(res,200,{ok:true,unchanged:true});
   for(const o of p.assets.owned){o.location='bench';o.x=null;o.y=null}
@@ -435,6 +435,7 @@ function settlePurplePvp(r,pair){
  for(const [slot,won,lost,opponentSlot] of [[pair.a,outcome==='A팀 승리',outcome==='B팀 승리',pair.b],[pair.b,outcome==='B팀 승리',outcome==='A팀 승리',pair.a]]){
   const p=players.find(v=>v.slot===slot),foe=players.find(v=>v.slot===opponentSlot);
   if(!p?.assets)continue;
+  const contractors=pair.battle?.contractors?.[slot===pair.a?"A":"B"];if(contractors&&foe)economy.grant(p.assets,{type:"credits",value:contractors>=2?3:1},`r${r.game.round}:contractor:${slot}`);
   grayEconomy.settlePvP(p.assets,{round:r.game?.round||0,won,lost,kills:pair.battle?.grayReport?.[slot===pair.a?'A':'B']?.kills||0});
   if(p.augments?.includes('P36')){
    if(won){p.assets.credits+=2;p.purpleLosses=0;}
@@ -544,7 +545,7 @@ function advanceRoom(r){
     try{
      if(!a.team.length||!b.team.length)battle={outcome:!a.team.length&&!b.team.length?'양 팀 패배':!a.team.length?'B팀 승리':'A팀 승리',time:1,auto:true,personaTierA:0,personaTierB:0};
      else{const engine=new CombatEngine({sniperPools:{A:a.sniperPool,B:b.sniperPool},teamA:a.team,teamB:b.team,masteryA:a.mastery||1,masteryB:b.mastery||1,teamMasteryA:a.assets?.teamMastery,teamMasteryB:b.assets?.teamMastery,seed,moveInterval:.5,arenaRegion:g.region,infusions:{A:a.augments||[],B:b.augments||[]},round:g.round,augmentsA:a.augments||[],augmentsB:b.augments||[],reservesA:economy.reserveTeam(a.assets),reservesB:economy.reserveTeam(b.assets),purpleSpent:{A:g.purpleSpent?.[a.slot]||0,B:g.purpleSpent?.[b.slot]||0},purpleCredits:{A:a.assets?.credits||0,B:b.assets?.credits||0},purpleChoices:{A:economy.purpleChoices(a),B:economy.purpleChoices(b)},purpleLosingStreak:{A:a.purpleLosses||0,B:b.purpleLosses||0},persistent:{A:{...a.progress,blueErebosSales:a.assets?.blueErebosSales||0},B:{...b.progress,blueErebosSales:b.assets?.blueErebosSales||0}}});engine.start();const initialZones=engine.getBoardZones(),initial=engine.getResult().synergies;research.remember(r,a,initial?.A);research.remember(r,b,initial?.B);const result=engine.run();const damageRanks=side=>{const all=result.units||[],sum=u=>Object.values(u.damage||{}).reduce((s,n)=>s+(Number(n)||0),0);return all.filter(u=>u.team===side&&u.role!=='소환수').map(u=>({id:u.id,name:u.name,damage:Math.round(sum(u)+all.filter(v=>v.team===side&&v.role==='소환수'&&v.ownerId===u.id).reduce((n,v)=>n+sum(v),0))})).sort((x,y)=>y.damage-x.damage)};
-     battle={boardZones:initialZones,outcome:result.outcome,time:result.time,augmentEvents:result.augmentEvents||[],grayReport:result.grayReport||null,huntSuccessA:!!result.blueHunts?.A,huntSuccessB:!!result.blueHunts?.B,personaTierA:result.synergies?.A?.affiliations?.['페르소나']?.tier||0,personaTierB:result.synergies?.B?.affiliations?.['페르소나']?.tier||0,damageA:damageRanks('A'),damageB:damageRanks('B')}}
+     battle={contractors:{A:new Set(a.team.filter(e=>m7Roster[e.characterId]?.affiliations?.includes("청부업자")).map(e=>e.characterId)).size,B:new Set(b.team.filter(e=>m7Roster[e.characterId]?.affiliations?.includes("청부업자")).map(e=>e.characterId)).size},boardZones:initialZones,outcome:result.outcome,time:result.time,augmentEvents:result.augmentEvents||[],grayReport:result.grayReport||null,huntSuccessA:!!result.blueHunts?.A,huntSuccessB:!!result.blueHunts?.B,personaTierA:result.synergies?.A?.affiliations?.['페르소나']?.tier||0,personaTierB:result.synergies?.B?.affiliations?.['페르소나']?.tier||0,damageA:damageRanks('A'),damageB:damageRanks('B')}}
     }catch(e){battle={outcome:'무승부',time:0,error:String(e.message)}}
     if(battle.error||!Number.isFinite(battle.time)||battle.time<=0){g.endsAt=Date.now()+10000;g.prepNotice='전투 계산 재시도 대기 · 서버 전투 오류';g.earlyEndsAt=null;g.version++;console.warn('[M8-01] PvP invalid',{room:r.code,round:g.round,a:a.slot,b:b.slot,battle});broadcast(r);return}
     duration=Math.max(duration,Math.min(60,Math.ceil(battle.time)+2));g.pairs.push({a:a.slot,b:b.slot,seed,battle});

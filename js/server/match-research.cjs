@@ -3,7 +3,7 @@
 const {roster}=require('../shared/roster.js');
 const byId=Object.fromEntries(roster.map(r=>[r.id,r]));
 const single=new Set(['페르소나','에레보스','여행자','고양이','무기상인','저격수','사냥꾼','피의 나선','리로드','군악대','새해']);
-function tier(name,count){return single.has(name)?count:['애증','치유의 노래'].includes(name)?Math.min(1,count):count>=3?3:count>=2?2:0;}
+function tier(name,count){return ['발렌타인','VF폭주','청부업자'].includes(name)?Math.min(count,2):['단검','마술사'].includes(name)?Math.min(count,1):single.has(name)?count:['애증','치유의 노래'].includes(name)?Math.min(1,count):count>=3?3:count>=2?2:0;}
 function lineup(p){return (p.team||[]).map(u=>({characterId:u.characterId,star:u.star,x:u.x,y:u.y,items:[...(u.items||[])]}));}
 function formationSynergies(team,p={}){
  const counts=new Map(),roles=new Map(),unique=new Map();for(const u of team)if(!unique.has(u.characterId))unique.set(u.characterId,u);

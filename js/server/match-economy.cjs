@@ -13,7 +13,7 @@ const EXP_TO_NEXT={1:5,2:5,3:6,4:6,5:7,6:7,7:8,8:8,9:9,10:9,11:9,12:10,13:10,14:
 const POOL_CAP={1:18,2:15,3:12};
 const pick=arr=>arr[crypto.randomInt(arr.length)];
 const copyValue=o=>3**(o.star-1);
-const isValidItem=id=>typeof id==='string'&&!!items.all[id];
+const isValidItem=id=>typeof id==='string'&&!!items.all[id]&&!items.all[id].bound;
 const itemSellPrice=id=>isValidItem(id)&&id!==items.REMOVER?(items.all[id].basic?2:5):0;
 const costOf=id=>byId.get(id)?.cost||0;
 const saleUnitValue=o=>o.star===1?costOf(o.characterId):Math.ceil(costOf(o.characterId)*copyValue(o)/2);
@@ -123,8 +123,10 @@ function acceptPending(a){
 }
 function grantUnit(a,id,star=1,gear=[]){
  if(!byId.has(id)||![1,2,3].includes(star))throw Error('잘못된 실험체 보상');
- if(!Array.isArray(gear)||gear.length>3||gear.some(x=>!isValidItem(x)||x===items.REMOVER))throw Error('잘못된 장비 보상');
- const o={uid:a.nextUid++,characterId:id,star,location:'bench',x:null,y:null,items:[...gear]};
+ if(!Array.isArray(gear)||gear.length>(id==='priya'?3:4)||gear.some(x=>!isValidItem(x)||x===items.REMOVER))throw Error('잘못된 장비 보상');
+ const slots=(a.augmentIds?.includes('P09')?4:3)-(id==='priya'?1:0);
+ const o={uid:a.nextUid++,characterId:id,star,location:'bench',x:null,y:null,items:gear.slice(0,slots)};
+ for(const extra of gear.slice(slots))giveItem(a,extra);
  a.pendingUnits.push(o);acceptPending(a);
  return o.uid;
 }
@@ -195,7 +197,7 @@ function buyToBoard(a,body){
   const uid=draft.nextUid++;
   draft.owned.push({uid,characterId:id,star:1,location:'board',x,y,items:[]});
   const fourth=draft.augmentIds?.includes('P01')?draft.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth?.items.length)throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
+  if(fourth&&(fourth.items.length||fourth.characterId==='priya'))throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
   draft.credits-=cost;draft.shop[i]=null;gray.afterBuy(draft,uid,cost);
   tryMerge(draft);acceptPending(draft);
  }
@@ -238,7 +240,7 @@ function action(a,cmd,body={}){
   u.location='board';u.x=x;u.y=y;
   // P01: the final (fourth) deployed unit must never retain equipment, regardless of how it moved.
   const fourth=a.augmentIds?.includes('P01')?a.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth?.items.length){Object.assign(u,beforeU);if(existing)Object.assign(existing,beforeOther);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
+  if(fourth&&(fourth.items.length||fourth.characterId==='priya')){Object.assign(u,beforeU);if(existing)Object.assign(existing,beforeOther);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
   acceptPending(a);
  }else if(cmd==='recall'){
   const u=locate();if(u.location!=='board')throw Error('배치되지 않은 유닛');
@@ -250,7 +252,7 @@ function action(a,cmd,body={}){
   const pos1={location:a1.location,x:a1.x,y:a1.y},pos2={location:b1.location,x:b1.x,y:b1.y};
   Object.assign(a1,pos2);Object.assign(b1,pos1);
   const fourth=a.augmentIds?.includes('P01')?a.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth?.items.length){Object.assign(a1,pos1);Object.assign(b1,pos2);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
+  if(fourth&&(fourth.items.length||fourth.characterId==='priya')){Object.assign(a1,pos1);Object.assign(b1,pos2);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
   acceptPending(a);
  }else if(cmd==='sell-item'){
   const i=Number(body.index);if(!Number.isInteger(i)||i<0||i>=a.items.length)throw Error('아이템 위치 오류');
@@ -292,7 +294,7 @@ function action(a,cmd,body={}){
   if(j>=0){
    const made=items.craft(eq[j],name);if(!made)throw Error('장비 조합 실패');
    eq[j]=made;gray.afterCraft(a);
-  }else{if(eq.length>=(a.augmentIds?.includes('P09')?4:3))throw Error('장비 슬롯 제한');eq.push(name)}
+  }else{if(eq.length>=(a.augmentIds?.includes('P09')?4:3)-(u.characterId==='priya'?1:0))throw Error('장비 슬롯 제한');eq.push(name)}
   a.items.splice(i,1);flushOverflow(a);
  }else throw Error('알 수 없는 경제 명령');
  reconcileSoldierItems(a);return a;

@@ -3,7 +3,7 @@
 const coords=Array.from({length:9},(_,i)=>({x:i%3,y:Math.floor(i/3)}));
 const names={G030:'각개전투',G047:'양면 작전',G067:'중앙 통제',G068:'양옆의 호위',B001:'나 하나면 충분해',B017:'내 영역이야!',B021:'후방 관통 사격',P06:'삼목의 왕',P10:'제왕의 군대',P18:'관중석의 영웅들',P25:'전장 설계자',P32:'징집 망령',P40:'침식 지대',P42:'뒤집힌 무대',sniper:'저격 포인트',nina:'니나 소환',role:'역할 시너지',johann:'빛의 가호 / 구원의 성역'};
 const roleCols=role=>role==='탱커'?[2]:['전사','근거리 스킬'].includes(role)?[1,2]:['원거리 평타','원거리 스킬'].includes(role)?[0,1]:[];
-const kind={P40:'danger',P25:'boost',G067:'boost',sniper:'sniper',B021:'sniper',P42:'danger',P32:'spawn',nina:'spawn',P10:'spawn',johann:'support',B017:'support',G068:'support'};
+const kind={물웅덩이:'boost','유리 파편':'danger',꽃:'support',P40:'danger',P25:'boost',G067:'boost',sniper:'sniper',B021:'sniper',P42:'danger',P32:'spawn',nina:'spawn',P10:'spawn',johann:'support',B017:'support',G068:'support'};
 const priority={danger:0,boost:1,sniper:2,support:3,spawn:4,guide:5};
 const glyph={danger:'',boost:'◆',sniper:'◎',support:'+',spawn:'✦',guide:''};
 const boardValid=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<6&&y>=0&&y<3;
@@ -44,6 +44,7 @@ function refresh(){if(!model)return;const m=model,view=m.view,room=root.LIVEMult
  if(prep){zones=collectPrep({team:m.teams.A,ids:me?.infusionIds||m.gameState?.m1004InfusionIds||[],choice:me?.purpleChoice||{},pool:me?.sniperPool||[],byId:m.byId,focus,dragRole:document.querySelector('#board')?.dataset.rolePreview||''});}
  const fighting=active&&m.phase==='combat'&&m.battle&&!room?.game?.bye&&!room?.game?.battle?.auto;
  if(fighting){const net=room?.game,auth=net?.kind==='boss'?net.boss?.personal?.boardZones:net?.pve?net.boardZones:net?.battle?.boardZones;const actual=m.battle.getBoardZones?.()||[];zones=(Array.isArray(auth)?auth:actual).filter(z=>!z.until||m.time<z.until).map(z=>z.id==='P25'?{...z,detail:m.time<2?'무적 및 피해 증가':'피해 증가'}:z.id==='sniper'?{...z,detail:'출전 위치 기준 관통 효과'}:z);
+  if(Array.isArray(auth)){zones=zones.filter(z=>!z.dynamic);zones.push(...actual.filter(z=>z.dynamic));}
   if(lastCombat!==m.battle){lastCombat=m.battle;seen=new Set();flashes=[];}
   for(const u of m.units){if(seen.has(u.id))continue;seen.add(u.id);if(u.dead)continue;if(u.purpleGhost||u.characterId==='nina')flashes.push({x:u.x,y:u.y,id:u.purpleGhost?'P32':'nina',team:u.team,until:m.time+.75});}
   flashes=flashes.filter(z=>m.time<z.until);zones.push(...flashes);
