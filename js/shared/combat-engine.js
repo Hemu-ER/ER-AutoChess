@@ -8,49 +8,8 @@ const boardEffects=typeof module==='object'&&module.exports?require('./board-eff
 const teamMastery=typeof module==='object'&&module.exports?require('./team-mastery.js'):root.LIVETeamMastery;
 const contentAffs=['청부업자','발렌타인','사관후보생','단검','VF폭주','마술사','운동선수','뒷골목'];
 const BOARD_W=6,BOARD_H=3,DT=.05,QA={moveInterval:.5,rioDistance:{1:1,2:2/3,3:1/3},marcusCc:1,lauraCc:1,ayaCc:.5,mirkaCc:1,berniceSlow:.30,berniceSlowDur:3,debiModeAs:.15,debiModeDef:10,iremStartAs:0,johannSanctuary:4,charlotteBuffDur:3};
-const coefficients={
- hyunwoo:{dog:[1.25,1.8,3],heal:[.05,.07,.10],bluffDef:[10,20,35]},
- adela:{check:[1.8,2.4,4],pawn:[.5,.75,1.5],promotion:[.4,.55,.9]},
- dailin:{drunk:[1,1.5,2.5],ten:[.5,.75,1],entry:[1.5,2,3.5]},
- yuki:{head:[2,2.5,4],button:[.5,.75,1.5]},
- rio:{shot:[3.4,4.5,7.5],kaeyumiMax:[.35,.45,.75]},
- justina:{bomb:[1,1.3,1.9],boost:[.45,.6,1.0]},
- jenny:{persona:[1.5,2,3],revive:[.2,.3,.5],reviveAs:[.3,.5,1]},
- nicky:{hot:[.2,.3,.5],guardChance:[.2,.2,.4],counter:[.75,1,1.7]},
- shurin:{aoe:[2,2.5,4.5],resolve:[1,1.5,2.5]},
- marcus:{quake:[1.5,2,3],shock:[1.5,2,3.5]},
- ian:{revive:[.4,.5,.7],reviveAs:[.5,.75,1.5],lifesteal:[.2,.3,.5]},
- yumin:{start:[1,1.35,2.25],windDot:[.4,.6,1],windExtra:[.75,1,2]},
- 'debi-marlene':{rush:[1.5,2,3.5],currentHp:[.03,.04,.07]},
- garnet:{chain:[.10,.15,.25],basicReduce:[.15,.25,.40],execute:[.10,.15,.25]},
- kenneth:{shield:[1,2,4],lifesteal:[.10,.15,.25],rage:[.20,.30,.60]},
- irem:{punch:[1.15,1.8,3.1],fishShield:[.6,1,1.6]},
- laura:{twilight:[1.5,2,3.5],thief:[1,1.5,2.5]},
- bianca:{dominion:[3.3,4.5,7.5],maxHp:[.12,.17,.27]},
- cathy:{op:[1.4,1.9,2.9],maxHp:[.10,.14,.20],teamHeal:[.08,.12,.20]},
- abigail:{spin:[1,1.5,2.5],shred:[.05,.08,.15]},
- leny:{trap:[1.5,2,3.5],goldberg:[.35,.55,.90]},
- hart:{peacemakerHeal:[.10,.15,.25],feedback:[.30,.40,.60]},
- isol:{bomb:[1,1.5,2.5],start:[.15,.25,.50]},
- chloe:{ninaHp:[.70,.70,.70],ninaAtk:[.70,.70,.70],ninaDef:[.80,.80,.80],ninaAs:[1,1,1]},
- sua:{odyssey:[1.15,1.6,2.8],lifesteal:[.15,.25,.40],mind:[.25,.45,.85],heal:[.008,.015,.03]},
- johann:{sanctuaryDef:[30,45,70],sanctuaryHp:[.1,.12,.15],sanctuaryAmp:[.45,.6,.85],aura:[.1,.16,.25]},
- nadine:{wild:[.025,.0375,.05],wolf:[1,1.5,3]},
- bernice:{pellet:[1.05,1.05,1.05],scatter:[.60,.60,.60],leg:[1,1.5,2.5]},
- rozzi:{semtex:[.12,.16,.24],double:[.75,.80,.90]},
- aya:{fear:[1.25,2,3.5],fixed:[.40,.60,1.20]},
- mirka:{shield:[.10,.18,.32],crash:[.06,.10,.18]},
- charlotte:{heal:[.75,1.05,1.55],buff:[.10,.15,.30]}
-};
-Object.assign(coefficients,{
- katja:{shot:[1.20,1.55,2.30],reaper:[.35,.50,.75]},
- haze:{grenade:[.75,1.05,1.65],shotgun:[.90,1.30,2],rocket:[.70,1,1.55],rocketHp:[.02,.035,.055]},
- aiden:{thunder:[1,1.5,2.4],cannon:[2,2.8,4.2],cannonHp:[.03,.05,.08]},
- elena:{danceAmp:[.20,.30,.50],danceHp:[.005,.0075,.01]},
- silvia:{speedHeal:[.20,.30,.45],speedDamage:[.55,.75,.90],maneuver:[.30,.45,.75]},
- alex:{bombard:[.15,.30,.50]}
-});
-const growth={hp:[1,1.7,2.8],atk:[1,1.7,2.8],amp:[1,1.7,2.8],def:[1,1.15,1.4],as:[1,1.05,1.15]};
+const data=typeof module==='object'&&module.exports?require('./game-data.js'):root.LIVEGameData;
+const {coefficients,growth,rangeRules,isAdjacent,areaOffsets,rangeIncludes,baseStatsAt,affiliationTier,roleRules,itemRules}=data;
 function toCombatPosition(team,x,y){return{x:team==='A'?x:5-x,y}}
 function validateConfig(input){
  const config=JSON.parse(JSON.stringify(input));
@@ -83,7 +42,7 @@ const ARENA_REGIONS = Object.freeze({
  police:{name:'경찰서',detail:'전투 개시 시 전원 4초 행동 불능'},
  church:{name:'성당',detail:'회복받은 실험체 공격 속도 +15% (5초)'},
  temple:{name:'절',detail:'전투 개시 시 전원 최대 HP의 20% 보호막'},
- cemetery:{name:'묘지',detail:'악마 사냥 디버프 대상 적응형 능력치 15% 감소 (5초)'},
+ cemetery:{name:'묘지',detail:'악마 사냥 디버프 대상 적응형 15% 감소 (5초)'},
  estate:{name:'고급주택가',detail:'전투 개시 시 양 팀 클리닝 100스택'}
 });
 function pickArenaRegion(code,round){
@@ -102,7 +61,7 @@ function CombatEngine(input){
  function makeUnit(characterId,star,team,mastery,pos,instanceKey='0'){
   const r=byId[characterId],u={id:team+':'+characterId+':'+instanceKey,characterId,name:r.name,team,role:r.role,aff:[...r.affiliations],range:r.baseStats.range,main:r.main,star,x:pos.x,y:pos.y,initialX:pos.x,initialY:pos.y};
   u.coefficients=Object.fromEntries(Object.entries(coefficients[characterId]||{}).map(([k,v])=>[k,v[star-1]]));
-  u.base=Object.fromEntries(Object.entries(growth).map(([k,v])=>[k,r.baseStats[k]*v[star-1]]));u.equipment=[];u.masteryLevel=mastery;resetCombatState(u);return u;
+  u.base=baseStatsAt(r,star);u.equipment=[];u.masteryLevel=mastery;resetCombatState(u);return u;
  }
  const sourceCatalog={
  '멧현우':{'도그파이트':'skill','허세':'passive'},'꿈델라':{'체크메이트':'skill','프로모션':'passive'},'다이린':{'만취':'skill','취기':'passive'},'유키멍':{'머리치기!':'skill','옷매무새 정리':'passive'},
@@ -196,9 +155,10 @@ function CombatEngine(input){
  u.def+=Number(bb.defFlat)||0;
  u.wickelineDamage=u.role==='소환수'?0:Math.max(0,Number(bb.wickeline)||0);u.wickelineReadyAt=6;
  if(config.boss&&u.team==='B'&&u.role==='보스'){const st=config.boss.stats||{};u.maxHp=Number(st.hp)||u.maxHp;u.hp=u.maxHp;u.atk=Number(st.atk)||u.atk;u.def=Number(st.def)||u.def;u.as=Math.max(.25,u.as);}
- u.sniperPointActive=false;u.blueShields=[];u.blueSpirit=0;u.blueJackpot=0;u.blueCafeCasts=0;u.blueCatUsed=false;u.blueKills=0;u.blueResonance=0;u.blueResonanceReady=false;u.blueHits=0;u.blueSupportUsed=false;u.basicCount=0;u.bladeStacks=0;u.spiralActions=0;u.reloadActions=0;u.reloadRapid=0;u.reloadFifth=false;u.merchantArmed=false;u.hunterMark=null;u.nextAttack=Infinity;u.nextMove=config.moveInterval;u.damage={basic:0,skill:0,passive:0,synergy:0};u.damageTaken=0;u.healingDone=0;u.healingReceived=0;u.shieldAbsorbed=0;resetSourceStats(u);u.dead=false;u.ccUntil=0;u.channel=null;u.hot=false;u.boost=false;u.sleepUntil=0;u.prisonStacks=0;u.newYear=null;u.bandUntil=0;u.arenaChurchUntil=0;u.arenaDemonUntil=0;u.arenaDemonRatio=0;u.festivalUntil=0;u.festivalTier=0;u.shurin={phase:'normal',normalAttacks:0,resolveUses:0,burstUntil:0,totalResolveUses:0,totalAoeUses:0};u.wind={};u.nextWindTick=1;u.yuminCcDone=false;u.nextQuake=10;u.shock=false;u.nextShot=6;u.freezeUntil=0;u.bombardUntil=0;u.alexDefenseUntil=0;u.alexDefenseRatio=0;u.tauntedUntil=0;u.tauntTarget=null;u.adaptiveDebuffUntil=0;u.personaStacks=0;u.travelerStacks=Math.max(0,Math.min(10,Number(config.persistent?.[u.team]?.exploration?.stacks||0)));
- u.skill={invulnUntil:0,immortalUntil:0,dogReady:false,bluffUntil:0,pawns:Object.create(null),drunk:0,drunkUntil:0,buttons:2,buttonChannelUntil:0,personaReady:false,revived:false,ianRevived:false,mode:'marlene',modeStacks:0,modeBonusLeft:0,chainDone:false,kennethStacks:0,kennethBuffUntil:0,shield:0,fish:true,bell:Object.create(null),thief:false,nextLaura:10,nextBianca:4,biancaRest:false,trauma:Object.create(null),cathyHealTicks:0,abigailCount:0,lenyGoldbergAt:3,lenyApplied:0,lenyTrapReady:false,hartUsed:false,isolNext:10,chloeShared:false,lifeShareMode:null,nina:null,nextSua:4,johannUsed:false,wild:0,wolfLeft:0,berniceCount:0,slowUntil:0,rozziCount:0,ayaFixedLeft:0,ayaFearUsed:false,mirkaGauge:0,lastHp:u.maxHp,nextCharlotte:8,charlotteBuffUntil:0,katjaShots:0,katjaReaper:false,hazeNext:1.7,hazeWeapons:[0,1,2],aidenNext:5,aidenCharges:0,aidenOverUntil:0,elenaDanceNext:7,elenaColdNext:1,elenaCold:Object.create(null),silviaNext:2,silviaBasics:0,alexNext:5,alexBombNext:0,alexBombHits:0,alexIncoming:0};} 
- function roleBuff(u){if(u.purpleNoRole)return;let d=u.team==='A'?u.initialX:5-u.initialX;if(u.role==='전사'&&d>=1){u[u.main==='atk'?'atk':'amp']*=1.15;u.as*=1.10;u.def+=10;u.maxHp*=1.10;u.hp=u.maxHp}if(u.role==='탱커'&&d===2){u.def+=20;u.maxHp*=1.20;u.hp=u.maxHp;u.as*=1.10}if(u.role==='원거리 평타'&&d<=1){u.atk*=1.20;u.as*=1.20}if(u.role==='원거리 스킬'&&d<=1){u.amp*=1.25;u.as*=1.10}if(u.role==='근거리 스킬'&&d>=1){u.amp*=1.20;u.as*=1.15}}
+ u.sniperPointActive=false;u.blueShields=[];u.blueSpirit=0;u.blueJackpot=0;u.blueCafeCasts=0;u.blueCatUsed=false;u.blueKills=0;u.blueResonance=0;u.blueResonanceReady=false;u.blueHits=0;u.blueSupportUsed=false;u.basicCount=0;u.bladeStacks=0;u.spiralActions=0;u.reloadActions=0;u.reloadRapid=0;u.reloadFifth=false;u.merchantArmed=false;u.hunterMark=null;u.nextAttack=Infinity;u.nextMove=config.moveInterval;u.damage={basic:0,skill:0,passive:0,synergy:0};u.damageTaken=0;u.healingDone=0;u.healingReceived=0;u.shieldAbsorbed=0;resetSourceStats(u);u.dead=false;u.ccUntil=0;u.channel=null;u.hot=false;u.boost=false;u.sleepUntil=0;u.prisonStacks=0;u.newYear=null;u.bandUntil=0;u.arenaChurchUntil=0;u.arenaDemonUntil=0;u.arenaDemonRatio=0;u.festivalUntil=0;u.festivalTier=0;u.shurin={phase:'normal',normalAttacks:0,resolveUses:0,burstUntil:0,totalResolveUses:0,totalAoeUses:0};u.wind={};u.nextWindTick=1;u.yuminCcDone=false;u.nextQuake=10;u.shock=false;u.nextShot=data.skillRules.rio.first;u.freezeUntil=0;u.bombardUntil=0;u.alexDefenseUntil=0;u.alexDefenseRatio=0;u.tauntedUntil=0;u.tauntTarget=null;u.adaptiveDebuffUntil=0;u.personaStacks=0;u.travelerStacks=Math.max(0,Math.min(10,Number(config.persistent?.[u.team]?.exploration?.stacks||0)));
+ u.skill={invulnUntil:0,immortalUntil:0,dogReady:false,bluffUntil:0,pawns:Object.create(null),drunk:0,drunkUntil:0,buttons:2,buttonChannelUntil:0,personaReady:false,revived:false,ianRevived:false,mode:'marlene',modeStacks:0,modeBonusLeft:0,chainDone:false,kennethStacks:0,kennethBuffUntil:0,shield:0,fish:true,bell:Object.create(null),thief:false,nextLaura:10,nextBianca:4,biancaRest:false,trauma:Object.create(null),cathyHealTicks:0,abigailCount:0,lenyGoldbergAt:3,lenyApplied:0,lenyTrapReady:false,hartUsed:false,isolNext:10,chloeShared:false,lifeShareMode:null,nina:null,nextSua:4,johannUsed:false,wild:0,wolfLeft:0,berniceCount:0,slowUntil:0,rozziCount:0,ayaFixedLeft:0,ayaFearUsed:false,mirkaGauge:0,lastHp:u.maxHp,nextCharlotte:8,charlotteBuffUntil:0,katjaShots:0,katjaReaper:false,hazeNext:data.skillRules.haze.period,hazeWeapons:[0,1,2],aidenNext:5,aidenCharges:0,aidenOverUntil:0,elenaDanceNext:7,elenaColdNext:1,elenaCold:Object.create(null),silviaNext:2,silviaBasics:0,alexNext:5,alexBombNext:0,alexBombHits:0,alexIncoming:0};}
+ function roleBuff(u){if(u.purpleNoRole||!roleActive(u))return;const rule=roleRules[u.role];if(!rule?.self)return;for(const [stat,ratio] of Object.entries(rule.self)){const k=stat==='adaptive'?u.main:stat;if(k==='hp'){u.maxHp*=1+ratio;u.hp=u.maxHp}else if(k==='def')u.def+=ratio;else u[k]*=1+ratio}}
+
  function lockSynergies(){for(const team of ['A','B']){let own=units.filter(u=>u.team===team),uniqueOwn=[...new Map(own.filter(u=>u.role!=='소환수').map(u=>[u.characterId,u])).values()],count=name=>uniqueOwn.reduce((sum,u)=>sum+(u.aff.includes(name)?(u.purpleSynergyCopies||1):0),0);let hy=own.find(u=>u.name==='멧현우');if(hy&&initialDepth(hy)===2&&!own.some(u=>u!==hy&&initialDepth(u)===2)){hy.maxHp*=1.05;hy.hp*=1.05;hy.def*=1.10;hy.skill.hyunwooSpirit=true;log(`${team}팀 멧현우 · <b>현우정신 ON</b> (HP +5% / DEF +10%)`);}stage[team]={수영복:count('수영복'),바니걸:count('바니걸'),파자마:count('파자마'),마츠리:count('마츠리'),프리즌:count('프리즌'),군악대:count('군악대'),새해:count('새해'),악마사냥꾼:count('악마사냥꾼'),메이드:count('메이드'),애증:count('애증'),'치유의 노래':count('치유의 노래'),카페:count('카페'),페르소나:count('페르소나'),에레보스:count('에레보스'),여행자:count('여행자'),고양이:count('고양이'),헌신:count('헌신'),'피의 나선':count('피의 나선'),무기상인:count('무기상인'),저격수:count('저격수'),사냥꾼:count('사냥꾼'),검사:count('검사'),리로드:count('리로드'),...Object.fromEntries(contentAffs.map(n=>[n,count(n)]))};alley18(own,stage[team].뒷골목);shared[team]={swim:0,maid:arena==='estate'?100:0,nextPajama:5,persona:0,personaLastAction:null};let sniperCount=stage[team].저격수;
  if(sniperCount){
   const candidates=[0,1].flatMap(x=>[0,1,2].map(y=>({x:team==='A'?x:5-x,y})));
@@ -208,20 +168,20 @@ function CombatEngine(input){
   for(const u of own.filter(u=>u.aff.includes('저격수')))if(points.some(pos=>pos.x===u.initialX&&pos.y===u.initialY)){u.sniperPointActive=true;u.penPct=Math.min(1,(u.penPct||0)+(sniperCount>=2?.20:.15));}
  }
  if(stage[team].사냥꾼){const foes=units.filter(v=>v.team!==team&&v.role!=='소환수');shared[team].hunterMark=foes.length?foes[Math.floor(rng()*foes.length)].id:null}
- let supports=uniqueOwn.filter(u=>u.role==='서포터').length;if(supports){let r=.05*supports;for(let u of own){u[u.main==='atk'?'atk':'amp']*=1+r;u.as*=1+r;u.maxHp*=1+r;u.hp*=1+r}}let ny=stage[team].새해;if(ny){let hp=[0,.05,.10,.15][ny],df=[0,10,20,25][ny],hits=[0,10,20,30][ny];for(let u of own){u.maxHp*=1+hp;u.hp*=1+hp;u.def+=df;u.newYear={active:true,hpRatio:hp,defBonus:df,hitsLeft:hits}}}if(arena==='estate'&&stage[team].메이드>=2){const startDef=stage[team].메이드>=3?15:5;for(const u of own)u.def+=startDef}let kenneth=units.some(u=>u.name==='케네스');if(kenneth)for(let u of own.filter(u=>u.aff.includes('애증'))){u.amp*=1.30;u.as*=1.30;u.maxHp*=1.20;u.hp*=1.20;u.def*=1.20}}}
- const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)),adjacent=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1,enemies=u=>{const all=units.filter(v=>!v.dead&&v.team!==u.team);if(u.tauntedUntil>time){const forced=all.find(v=>v.id===u.tauntTarget);if(forced)return [forced]}return all};
+ let supports=uniqueOwn.filter(u=>u.role==='서포터').length;if(supports){let r=roleRules.서포터.team*supports;for(let u of own){u[u.main==='atk'?'atk':'amp']*=1+r;u.as*=1+r;u.maxHp*=1+r;u.hp*=1+r}}let ny=stage[team].새해;if(ny){let hp=[0,.05,.10,.15][ny],df=[0,10,20,25][ny],hits=[0,10,20,30][ny];for(let u of own){u.maxHp*=1+hp;u.hp*=1+hp;u.def+=df;u.newYear={active:true,hpRatio:hp,defBonus:df,hitsLeft:hits}}}if(arena==='estate'&&stage[team].메이드>=2){const startDef=stage[team].메이드>=3?15:5;for(const u of own)u.def+=startDef}let kenneth=units.some(u=>u.name==='케네스');if(kenneth)for(let u of own.filter(u=>u.aff.includes('애증'))){u.amp*=1.30;u.as*=1.30;u.maxHp*=1.20;u.hp*=1.20;u.def*=1.20}}}
+ const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)),adjacent=(a,b)=>isAdjacent(a,b,4),enemies=u=>{const all=units.filter(v=>!v.dead&&v.team!==u.team);if(u.tauntedUntil>time){const forced=all.find(v=>v.id===u.tauntTarget);if(forced)return [forced]}return all};
  function target(u,ignoreRange=false){let all=enemies(u);if(u.role!=='소환수'&&u.characterId==='daniel'&&all.length&&!purple?.has(u.team,'P20'))return danielMark(u);if((u.name==='캐시')&&all.length&&!purple?.has(u.team,'P20')){let best=Math.min(...all.map(initialDepth));let es=all.filter(v=>initialDepth(v)===best);es.sort((a,b)=>dist(u,a)-dist(u,b)||b.y-a.y);return es[0]}let es=all.filter(v=>ignoreRange||dist(u,v)<=u.range);if(!es.length)return null;if(purple?.has(u.team,'P20')&&!ignoreRange)return purple.beforeTarget(u,es)[0]||null;es.sort((a,b)=>(a.y===u.y?0:1)-(b.y===u.y?0:1)||dist(u,a)-dist(u,b)||a.hp-b.hp||a.def-b.def||(b.y-a.y));return es[0]}
  function nearestEnemy(u){return enemies(u).sort((a,b)=>dist(u,a)-dist(u,b)||a.hp-b.hp||a.def-b.def||(b.y-a.y))[0]||null}
  const actual=(raw,def)=>raw*100/(100+Math.max(0,def));
  function timedOffenseMultiplier(u){let m=1;if(u.festivalUntil>time)m*=u.festivalTier>=3?1.30:1.15;if(u.bandUntil>time)m*=stage[u.team].군악대>=2?1.20:1.10;return m}
  const adaptiveMultiplier=u=>(u.adaptiveDebuffUntil>time?.5:1)*(1+(u.aff.includes('에레보스')?(stage[u.team]?.에레보스>=3?.20:stage[u.team]?.에레보스>=2?.10:0):0)+(u.aff.includes('여행자')?Math.min(10,u.travelerStacks||0)*.02:0)+(u.aff.includes('페르소나')?Math.min(stage[u.team]?.페르소나>=3?10:5,shared[u.team]?.persona||0)*(stage[u.team]?.페르소나>=2?.03:.02):0));
- const currentAtk=u=>u.atk*offense18(u,'atk')*(arena==='cemetery'&&u.arenaDemonUntil>time?1-u.arenaDemonRatio:1)*(owns(u,'레가투스')&&state(u,'레가투스').until>time?1+.05*(state(u,'레가투스').count||0):1)*(u.name==='니키'&&u.hot?1+(u.coefficients.hot||0):1)*(u.name==='이안'?(u.skill.ianRevived?1.2:.8):1)*(u.name==='케네스'&&u.skill.kennethBuffUntil>time?1+(u.coefficients.rage||0):1)*(u.skill.charlotteBuffUntil>time?1+(u.skill.charlotteBuffRatio||0):1)*timedOffenseMultiplier(u)*adaptiveMultiplier(u),currentAmp=u=>u.amp*offense18(u,'amp')*(arena==='cemetery'&&u.arenaDemonUntil>time?1-u.arenaDemonRatio:1)*(u.name==='니키'&&u.hot?1+(u.coefficients.hot||0):1)*(u.skill.charlotteBuffUntil>time?1+(u.skill.charlotteBuffRatio||0):1)*timedOffenseMultiplier(u)*adaptiveMultiplier(u),adaptive=u=>u.main==='atk'?currentAtk(u):currentAmp(u);
+ const currentAtk=u=>u.atk*offense18(u,'atk')*(u.main==='atk'&&arena==='cemetery'&&u.arenaDemonUntil>time?1-u.arenaDemonRatio:1)*(owns(u,'레가투스')&&state(u,'레가투스').until>time?1+itemRules.critStacks['레가투스'].ratio*(state(u,'레가투스').count||0):1)*(u.name==='니키'&&u.hot?1+(u.coefficients.hot||0):1)*(u.name==='이안'?(u.skill.ianRevived?1.2:.8):1)*(u.name==='케네스'&&u.skill.kennethBuffUntil>time?1+(u.coefficients.rage||0):1)*(u.skill.charlotteBuffUntil>time?1+(u.skill.charlotteBuffRatio||0):1)*timedOffenseMultiplier(u)*(u.main==='atk'?adaptiveMultiplier(u):1),currentAmp=u=>u.amp*offense18(u,'amp')*(u.main==='amp'&&arena==='cemetery'&&u.arenaDemonUntil>time?1-u.arenaDemonRatio:1)*(u.name==='니키'&&u.hot?1+(u.coefficients.hot||0):1)*(u.skill.charlotteBuffUntil>time?1+(u.skill.charlotteBuffRatio||0):1)*timedOffenseMultiplier(u)*(u.main==='amp'?adaptiveMultiplier(u):1),adaptive=u=>u.main==='atk'?currentAtk(u):currentAmp(u);
  // State lives on the unit so replay resets and substitute units start independently.
  function contentState(u){
   return u.content18??={next:({shoichi:10,tazia:2,piolo:2,jan:3})[u.characterId]??0,marks:{},tiles:new Map(),spears:[],charge:0,vf:0,hits:0};
  }
  function tier18(u,aff){return u.aff?.includes(aff)?affiliationTier(aff,stage[u.team]?.[aff]||0):0}
- function value18(u,a,b,c){return [a,b,c][Math.min(3,u.star)-1]}
+ function value18(u,key){return data.starValue(u.characterId,key,u.star)}
  function foes18(u){return units.filter(v=>!v.dead&&v.team!==u.team)}
  function danielMark(u){const s=contentState(u);let mark=foes18(u).find(e=>e.id===s.markId);if(!mark){mark=rear18(u);s.markId=mark?.id}return mark}
  function rear18(u){return foes18(u).sort((a,b)=>(u.team==='A'?b.x-a.x:a.x-b.x)||dist(u,a)-dist(u,b)||a.hp/a.maxHp-b.hp/b.maxHp||a.id.localeCompare(b.id))[0]}
@@ -232,29 +192,29 @@ function CombatEngine(input){
   const s=contentState(u);
   if(u.dead||time+1e-8<s.next||!foes18(u).length)return;
   s.next=time+5;s.reduced=false;
-  if(cast18(u,'Change★'))for(const e of foes18(u)){hit18(u,e,'Change★',currentAmp(u)*value18(u,.35,.45,.6));if(!e.dead)cc18(u,e,2)}
+  if(cast18(u,'Change★'))for(const e of foes18(u)){hit18(u,e,'Change★',currentAmp(u)*value18(u,'change'));if(!e.dead)cc18(u,e,2)}
  }
  function leonCast(u){
   if(!cast18(u,'파도타기'))return;
-  const s=contentState(u);s.next=time+5;
-  for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
-   const x=u.x+dx,y=u.y+dy;if(x>=0&&x<BOARD_W&&y>=0&&y<BOARD_H)s.tiles.set(x+','+y,time+6);
+  const s=contentState(u);s.next=time+data.skillRules.leon.period;
+  for(const [dx,dy] of areaOffsets(rangeRules.leonPuddle,true)){
+   const x=u.x+dx,y=u.y+dy;if(x>=0&&x<BOARD_W&&y>=0&&y<BOARD_H)s.tiles.set(x+','+y,time+data.skillRules.leon.puddleDuration);
   }
-  for(const e of foes18(u).filter(e=>adjacent(e,u)))hit18(u,e,'파도타기',currentAmp(u)*value18(u,.6,.75,.95));
+  for(const e of foes18(u).filter(e=>rangeIncludes("leonWave",e,u)))hit18(u,e,'파도타기',currentAmp(u)*value18(u,'wave'));
  }
  function hasPuddle(owner,v){return !owner.dead&&owner.characterId==='leon'&&contentState(owner).tiles.get(v.x+','+v.y)>time}
  function attackSpeed18(u){
   const s=u.content18||{};let m=1;
   if(u.characterId==='luke'&&s.speedEnd>time)m*=1+.05*s.speed;
   if(u.characterId==='echion'&&s.rageEnd>time)m*=1.5;
-  if(u.characterId==='william'&&s.buffEnd>time)m*=1+value18(u,.12,.18,.24);
-  if(hasPuddle(u,u))m*=1+value18(u,.12,.16,.2);
-  let slow=0;for(const e of units)if(e.team!==u.team&&hasPuddle(e,u))slow=Math.max(slow,value18(e,.12,.16,.2));
+  if(u.characterId==='william'&&s.buffEnd>time)m*=1+value18(u,'speed');
+  if(hasPuddle(u,u))m*=1+value18(u,'puddleSpeed');
+  let slow=0;for(const e of units)if(e.team!==u.team&&hasPuddle(e,u))slow=Math.max(slow,value18(e,'puddleSpeed'));
   return m*(1-slow);
  }
  function offense18(u,key){
   const n=tier18(u,'운동선수');let m=n&&key===u.main?1+Math.min(12,Math.floor(time+1e-8))*(n===3?.02:.0125):1;
-  if(key==='atk'&&u.characterId==='william'&&u.content18?.buffEnd>time)m*=1+value18(u,.1,.15,.2);
+  if(key==='atk'&&u.characterId==='william'&&u.content18?.buffEnd>time)m*=1+value18(u,'attackBuff');
   return m;
  }
  function damage18(u,t,receivedOnly=false){
@@ -264,11 +224,11 @@ function CombatEngine(input){
   if(take)m*=time<5?(take===2?.7:.8):(take===2?1.12:1.08);
   if(!receivedOnly&&tier18(u,'단검')&&initialDepth(t)===0)m*=1.1;
   if(!receivedOnly&&u.alleyRear&&initialDepth(t)<=1)m*=1+u.alleyRear;
-  if(t.role!=='소환수'&&t.characterId==='piolo'&&!adjacent(t,u))m*=1-value18(t,.14,.2,.27);
+  if(t.role!=='소환수'&&t.characterId==='piolo'&&!rangeIncludes('pioloDeflect',t,u))m*=1-value18(t,'deflect');
   if(t.characterId==='eva')m*=1-.003*contentState(t).vf;
   if(t.characterId==='eleven'&&tier18(t,'사관후보생')===3&&contentState(t).ticks>0)m*=.9;
   let ward=0,boost=0;for(const a of units){if(a.dead||a.role==='소환수')continue;
-   if(a.team===t.team&&a.characterId==='charlotte')ward=Math.max(ward,value18(a,.1,.2,.3));
+   if(a.team===t.team&&a.characterId==='charlotte')ward=Math.max(ward,value18(a,'ward'));
    if(a.team===u.team&&a.characterId==='emma'&&t.morphEnd>time&&tier18(u,'사관후보생'))boost=tier18(u,'사관후보생')===3?.15:.08;
   }return m*(1-ward)*(receivedOnly?1:1+boost);
  }
@@ -276,11 +236,12 @@ function CombatEngine(input){
   if(count<2)return;
   const share=count>=3?.4:.25, unique=new Map();
   for(const u of own.filter(v=>v.aff.includes('뒷골목')))if(!unique.has(u.characterId)||unique.get(u.characterId).star<u.star)unique.set(u.characterId,u);
-  let atk=0,amp=0,as=0,rear=0,def=0,hp=0;
+  const bonuses={atk:0,amp:0,adaptive:0,as:0,rear:0,def:0,hp:0};
   for(const u of unique.values())if(roleActive(u)&&!u.purpleNoRole){
-   switch(u.role){case '원거리 평타':atk+=.2;as+=.2;break;case '원거리 스킬':amp+=.25;as+=.1;break;case '근거리 스킬':amp+=.2;as+=.15;break;case '암살자':rear+=.3;break;case '탱커':def+=20;hp+=.2;as+=.1;break;case '전사':if(u.main==='atk')atk+=.15;else amp+=.15;as+=.1;def+=10;hp+=.1;break}
+   const rule=roleRules[u.role];for(const [key,v] of Object.entries(rule?.self||{}))bonuses[key]+=v;
+   bonuses.rear+=rule?.rearDamage||0;
   }
-  for(const u of own.filter(v=>v.aff.includes('뒷골목'))){u.atk*=1+atk*share;u.amp*=1+amp*share;u.as*=1+as*share;u.alleyRear=rear*share;u.def+=def*share;u.maxHp*=1+hp*share;u.hp*=1+hp*share}
+  for(const u of own.filter(v=>v.aff.includes('뒷골목'))){u.atk*=1+(bonuses.atk+(u.main==='atk'?bonuses.adaptive:0))*share;u.amp*=1+(bonuses.amp+(u.main==='amp'?bonuses.adaptive:0))*share;u.as*=1+bonuses.as*share;u.alleyRear=bonuses.rear*share;u.def+=bonuses.def*share;u.maxHp*=1+bonuses.hp*share;u.hp*=1+bonuses.hp*share}
  }
  function gainVF(u,amount){if(u.role==='소환수'||u.purpleGhost||u.purpleDummy)return;for(const a of friends(u))if(a.characterId==='eva'&&a.role!=='소환수'){const s=contentState(a);if(!s.ticks)s.vf=Math.min(100,s.vf+amount)}}
  function onCast18(u){
@@ -291,9 +252,9 @@ function CombatEngine(input){
   }
   if(u.characterId==='priya')for(const a of friends(u)){
    const shields=a.blueShields??=[];const valid=shields.filter(s=>s.priya&&s.end>time&&s.amount>0);
-   const cap=Math.max(value18(u,.1,.12,.15),...valid.map(s=>s.cap));
-   const amount=Math.min(currentAmp(u)*value18(u,.12,.16,.2),a.maxHp*cap-valid.reduce((n,s)=>n+s.amount,0));
-   if(amount>0)shields.push({priya:true,cap:value18(u,.1,.12,.15),amount,end:time+4});
+   const cap=Math.max(value18(u,'shieldCap'),...valid.map(s=>s.cap));
+   const amount=Math.min(currentAmp(u)*value18(u,'shield'),a.maxHp*cap-valid.reduce((n,s)=>n+s.amount,0));
+   if(amount>0)shields.push({priya:true,cap:value18(u,'shieldCap'),amount,end:time+4});
   }
  }
  function onDamage18(src,t,eff,kind,opt){
@@ -308,7 +269,7 @@ function CombatEngine(input){
  function lukeSpeed(u,n){const s=contentState(u);s.speed=Math.min(8,(s.speedEnd>time?s.speed:0)+n);s.speedEnd=time+5}
  function death18(src,t,opt){
   if(t.role==='소환수')return;
-  if(src.characterId==='luke'&&!src.dead){const s=contentState(src),tier=tier18(src,'사관후보생');heal(src,(src.maxHp-src.hp)*value18(src,.12,.16,.2),src);
+  if(src.characterId==='luke'&&!src.dead){const s=contentState(src),tier=tier18(src,'사관후보생');heal(src,(src.maxHp-src.hp)*value18(src,'killHeal'),src);
    if(tier)for(const e of foes18(src))s.marks[e.id]=Math.min(3,(s.marks[e.id]||0)+(tier===3?2:1));if(tier===3)lukeSpeed(src,2);
   }
   if(src.characterId==='william'){const s=contentState(src);if(s.buffEnd>time)s.buffEnd=Math.min(s.buffStart+9,s.buffEnd+2)}
@@ -321,67 +282,67 @@ function CombatEngine(input){
  function placeTile(s,key,limit){if(!key)return;s.tiles.delete(key);if(s.tiles.size>=limit)s.tiles.delete(s.tiles.keys().next().value);s.tiles.set(key,time+10)}
  function bloom(u,t){const s=contentState(u);if(!t||s.next>time||s.charge<2&&s.hits<10)return;
   s.next=time+1;s.charge=s.hits=0;if(!cast18(u,'개화의 선율'))return;const key=t.x+','+t.y;
-  hit18(u,t,'개화의 선율',currentAmp(u)*value18(u,.25,.32,.4));
-  if(s.tiles.get(key)>time){s.tiles.delete(key);for(const e of foes18(u).filter(e=>adjacent(e,t)||e.x===t.x&&e.y===t.y))hit18(u,e,'개화의 선율',currentAmp(u)*value18(u,.45,.55,.7));for(const a of friends(u))heal(a,currentAmp(u)*value18(u,.22,.3,.4),u)}else placeTile(s,key,4);
+  hit18(u,t,'개화의 선율',currentAmp(u)*value18(u,'bloom'));
+  if(s.tiles.get(key)>time){s.tiles.delete(key);for(const e of foes18(u).filter(e=>rangeIncludes("priyaBloom",e,t)||e.x===t.x&&e.y===t.y))hit18(u,e,'개화의 선율',currentAmp(u)*value18(u,'burst'));for(const a of friends(u))heal(a,currentAmp(u)*value18(u,'bloomHeal'),u)}else placeTile(s,key,4);
  }
  function basic18(u,t){
   if(u.dead)return;gainVF(u,4);if(!byId[u.characterId]?.skin)return;
-  const s=contentState(u),amp=currentAmp(u),atk=currentAtk(u),v=(a,b,c)=>value18(u,a,b,c);
+  const s=contentState(u),amp=currentAmp(u),atk=currentAtk(u);
   const extra=(name,raw)=>hit18(u,t,name,raw,'passive',{skipHooks:true});
   const near=nearestEnemy(u);
   switch(u.characterId){
    case 'shoichi':s.next=Math.max((s.last??-2)+2,s.next-3);break;
    case 'daniel':if(u.basicCount%3===0&&near&&cast18(u,'그림자 가위')){
     const mark=danielMark(u),column=foes18(u).filter(e=>e.x===near.x);let dealt=0;
-    for(const e of column){const d=hit18(u,e,'그림자 가위',atk*v(.65,.8,1));if(e===near)dealt=d}
-    if(mark&&!column.includes(mark))damage(u,mark,dealt*v(.35,.4,.45),'passive',false,{ignoreDefense:true,receivedOnly:true,skipHooks:true,sourceName:'영감'});
+    for(const e of column){const d=hit18(u,e,'그림자 가위',atk*value18(u,'scissors'));if(e===near)dealt=d}
+    if(mark&&!column.includes(mark))damage(u,mark,dealt*value18(u,'share'),'passive',false,{ignoreDefense:true,receivedOnly:true,skipHooks:true,sourceName:'영감'});
    }break;
-   case 'tazia':extra('아르띠지아나토',amp*v(.12,.16,.2));placeTile(s,chooseTile(u),8);break;
-   case 'emma':if(time+1e-8>=(s.empoweredAt??2)){s.empoweredAt=time+2;extra('CheerUP♥',amp*v(.35,.45,.6));u.blueShields=(u.blueShields||[]).filter(x=>!x.emma);u.blueShields.push({emma:true,amount:amp*v(.45,.6,.8),end:time+3})}
-    if(t.morphEnd>time)heal(u,extra('CheerUP♥',t.maxHp*v(.02,.025,.03)),u);break;
-   case 'eleven':heal(lowest(friends(u)),u.maxHp*v(.0035,.0045,.0055)+amp*v(.05,.07,.09),u);break;
-   case 'luke':{const old=s.marks[t.id]||0;if(old&&!t.dead&&cast18(u,'애프터 서비스'))hit18(u,t,'애프터 서비스',old*atk*v(.1,.13,.16));if(!t.dead){s.marks[t.id]=Math.min(3,old+1);if(t.hp<t.maxHp*.05)executeTarget(u,t,'애프터 서비스','skill')}lukeSpeed(u,1);break}
-   case 'jan':extra('열혈의 의지',amp*v(.1,.13,.17));s.charge=Math.min(5,s.charge+1);if(s.follow>0){s.follow--;extra('중첩 보존',amp*.15)}break;
+   case 'tazia':extra('아르띠지아나토',amp*value18(u,'basicExtra'));placeTile(s,chooseTile(u),8);break;
+   case 'emma':if(time+1e-8>=(s.empoweredAt??2)){s.empoweredAt=time+2;extra('CheerUP♥',amp*value18(u,'cheer'));u.blueShields=(u.blueShields||[]).filter(x=>!x.emma);u.blueShields.push({emma:true,amount:amp*value18(u,'cheerShield'),end:time+3})}
+    if(t.morphEnd>time)heal(u,extra('CheerUP♥',t.maxHp*value18(u,'morphHealDamage')),u);break;
+   case 'eleven':heal(lowest(friends(u)),u.maxHp*value18(u,'basicHpHeal')+amp*value18(u,'basicAmpHeal'),u);break;
+   case 'luke':{const old=s.marks[t.id]||0;if(old&&!t.dead&&cast18(u,'애프터 서비스'))hit18(u,t,'애프터 서비스',old*atk*value18(u,'markDamage'));if(!t.dead){s.marks[t.id]=Math.min(3,old+1);if(t.hp<t.maxHp*.05)executeTarget(u,t,'애프터 서비스','skill')}lukeSpeed(u,1);break}
+   case 'jan':extra('열혈의 의지',amp*value18(u,'basicExtra'));s.charge=Math.min(5,s.charge+1);if(s.follow>0){s.follow--;extra('중첩 보존',amp*.15)}break;
    case 'echion':{const raging=s.rageEnd>time;if(++s.charge<(raging?1:2))break;s.charge=0;const back=rear18(u);if(!back||!cast18(u,'독사의 칼날'))break;
-    for(const e of foes18(u).filter(e=>e.y===back.y))hit18(u,e,'독사의 칼날',atk*v(.45,.55,.7)+(e===back?e.maxHp*v(.015,.02,.025):0));
+    for(const e of foes18(u).filter(e=>e.y===back.y))hit18(u,e,'독사의 칼날',atk*value18(u,'blade')+(e===back?e.maxHp*value18(u,'bladeHp'):0));
     if(!(s.recoverEnd>time)&&(s.vf+=50)>=100){s.vf=0;s.rageEnd=time+2;s.recoverEnd=time+5}break}
-   case 'karla':{extra('작살 장전',amp*v(.12,.16,.2));const pool=foes18(u);s.spears=s.spears.filter(id=>pool.some(e=>e.id===id));if(pool.length)s.spears.push(pool[Math.floor(rng()*pool.length)].id);if(s.spears.length===3){const rows=s.spears.splice(0).map(id=>pool.find(e=>e.id===id).y);if(cast18(u,'회수'))for(const y of rows)for(const e of foes18(u).filter(e=>e.y===y))hit18(u,e,'회수',amp*v(.28,.35,.45))}break}
-   case 'william':if(s.buffEnd>time)extra('쉐도우 볼',atk*v(.12,.16,.2));else if(++s.charge>=3){s.charge=0;if(cast18(u,'쉐도우 볼')){s.buffStart=time;s.buffEnd=time+5}}break;
-   case 'leon':if(hasPuddle(u,u))extra('인간 어뢰',amp*v(.15,.2,.25));break;
+   case 'karla':{extra('작살 장전',amp*value18(u,'basicExtra'));const pool=foes18(u);s.spears=s.spears.filter(id=>pool.some(e=>e.id===id));if(pool.length)s.spears.push(pool[Math.floor(rng()*pool.length)].id);if(s.spears.length===3){const rows=s.spears.splice(0).map(id=>pool.find(e=>e.id===id).y);if(cast18(u,'회수'))for(const y of rows)for(const e of foes18(u).filter(e=>e.y===y))hit18(u,e,'회수',amp*value18(u,'retrieve'))}break}
+   case 'william':if(s.buffEnd>time)extra('쉐도우 볼',atk*value18(u,'extra'));else if(++s.charge>=3){s.charge=0;if(cast18(u,'쉐도우 볼')){s.buffStart=time;s.buffEnd=time+5}}break;
+   case 'leon':if(hasPuddle(u,u))extra('인간 어뢰',amp*value18(u,'torpedo'));break;
    case 'fiora':if(near&&cast18(u,'팡뜨'))for(const e of foes18(u).filter(e=>e.y===near.y)){
-    if(hit18(u,e,'팡뜨',amp*v(.22,.28,.35))>0){const marks=s.marks[e.id]||0;s.marks[e.id]=marks===4?0:marks+1;if(marks===4)hit18(u,e,'뚜셰',amp*v(.65,.8,1),'passive',{skipHooks:true})}
+    if(hit18(u,e,'팡뜨',amp*value18(u,'lunge'))>0){const marks=s.marks[e.id]||0;s.marks[e.id]=marks===4?0:marks+1;if(marks===4)hit18(u,e,'뚜셰',amp*value18(u,'touch'),'passive',{skipHooks:true})}
    }break;
    case 'priya':s.charge++;bloom(u,near);break;
   }
  }
  function periodic18(u){
-  if(!byId[u.characterId]?.skin)return;const s=contentState(u),v=(a,b,c)=>value18(u,a,b,c),amp=currentAmp(u);
+  if(!byId[u.characterId]?.skin)return;const s=contentState(u),amp=currentAmp(u);
   for(const [key,end] of s.tiles)if(end<=time)s.tiles.delete(key);
   const t=nearestEnemy(u);if(!t)return;
   if(u.characterId==='eva'){
    if(s.vf>=100&&!s.ticks&&u.ccUntil<=time){s.vf=0;s.ticks=12;s.row=t.y;s.next=time+2/12;if(!cast18(u,'VF 방출'))s.ticks=0}
-   while(s.ticks>0&&time+1e-8>=s.next){s.next+=2/12;s.ticks--;for(const e of foes18(u).filter(e=>e.y===s.row))hit18(u,e,'VF 방출',amp*v(.08,.1,.12))}
+   while(s.ticks>0&&time+1e-8>=s.next){s.next+=2/12;s.ticks--;for(const e of foes18(u).filter(e=>e.y===s.row))hit18(u,e,'VF 방출',amp*value18(u,'release'))}
    return;
   }
   if(u.characterId==='eleven'&&s.ticks>0&&time+1e-8>=s.next){
-   s.next+=1;const done=heal(u,u.maxHp*v(.03,.035,.04)+amp*v(.12,.16,.2),u);
+   s.next+=1;const done=heal(u,u.maxHp*value18(u,'selfHpHeal')+amp*value18(u,'selfAmpHeal'),u);
    const tier=tier18(u,'사관후보생'),a=lowest(friends(u).filter(a=>a!==u));if(tier&&a)heal(a,done*(tier===3?.5:.25),u);
-   for(const e of foes18(u).filter(e=>adjacent(e,u)))hit18(u,e,'다 덤벼보라구!',u.maxHp*v(.008,.01,.012)+amp*v(.15,.2,.25));s.ticks--;return;
+   for(const e of foes18(u).filter(e=>rangeIncludes('elevenTaunt',e,u)))hit18(u,e,'다 덤벼보라구!',u.maxHp*value18(u,'areaHp')+amp*value18(u,'areaAmp'));s.ticks--;return;
   }
   if(u.ccUntil>time||time+1e-8<s.next)return;
   switch(u.characterId){
    case 'leon':leonCast(u);break;
-   case 'shoichi':{s.last=time;s.next=time+10;const e=rear18(u),y=e.y;hit18(u,e,'부당거래',amp*v(.35,.45,.55),'passive');if(cast18(u,'비약'))for(const other of foes18(u).filter(x=>x.y===y))hit18(u,other,'비약',amp*v(.55,.7,.85));break}
-   case 'jan':{s.next=time+3;const enhanced=s.charge>=5;if(!cast18(u,'니 스트라이크'))break;hit18(u,t,'니 스트라이크',amp*(enhanced?v(1.45,1.8,2.2):v(.85,1.05,1.3)));if(enhanced){applyCC(t,1.5);const tier=tier18(u,'사관후보생');s.charge=tier? tier-1:0;if(tier===3)s.follow=2}else s.charge++;break}
-   case 'piolo':s.next=time+2;if(cast18(u,'쌍절난격'))for(const e of foes18(u).filter(e=>e.x===t.x))hit18(u,e,'쌍절난격',amp*v(.5,.65,.8));break;
-   case 'tazia':{s.next=time+2;if(!cast18(u,'스틸레토'))break;let count=0;for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]])if(s.tiles.delete((t.x+dx)+','+(t.y+dy)))count++;
-    hit18(u,t,'스틸레토',amp*v(.5,.65,.8));if(count)hit18(u,t,'스틸레토',count*amp*v(.2,.25,.3));if(count>=3&&!t.dead)applyCC(t,2);break}
+   case 'shoichi':{s.last=time;s.next=time+10;const e=rear18(u),y=e.y;hit18(u,e,'부당거래',amp*value18(u,'deal'),'passive');if(cast18(u,'비약'))for(const other of foes18(u).filter(x=>x.y===y))hit18(u,other,'비약',amp*value18(u,'leap'));break}
+   case 'jan':{s.next=time+3;const enhanced=s.charge>=5;if(!cast18(u,'니 스트라이크'))break;hit18(u,t,'니 스트라이크',amp*(enhanced?value18(u,'enhanced'):value18(u,'strike')));if(enhanced){applyCC(t,1.5);const tier=tier18(u,'사관후보생');s.charge=tier? tier-1:0;if(tier===3)s.follow=2}else s.charge++;break}
+   case 'piolo':s.next=time+2;if(cast18(u,'쌍절난격'))for(const e of foes18(u).filter(e=>e.x===t.x))hit18(u,e,'쌍절난격',amp*value18(u,'strike'));break;
+   case 'tazia':{s.next=time+2;if(!cast18(u,'스틸레토'))break;let count=0;for(const [dx,dy] of areaOffsets(rangeRules.taziaShards))if(s.tiles.delete((t.x+dx)+','+(t.y+dy)))count++;
+    hit18(u,t,'스틸레토',amp*value18(u,'stiletto'));if(count)hit18(u,t,'스틸레토',count*amp*value18(u,'shard'));if(count>=3&&!t.dead)applyCC(t,2);break}
    case 'priya':bloom(u,t);break;
   }
  }
 
- function currentAs(u,t){let a=u.as*attackSpeed18(u);if(t?.blueFocusUntil>time&&t.blueFocusTeam===u.team)a*=1.15;if(arena==='hotel'&&u.aff.includes('바니걸'))a*=1.15;if(arena==='church'&&u.arenaChurchUntil>time)a*=1.15;if(u.name==='니키'&&u.hot)a*=1+(u.coefficients.hot||0);if(u.name==='리오'&&t)a*=1+(u.coefficients.kaeyumiMax||0)*(QA.rioDistance[dist(u,t)]||0);if(u.name==='다이린'&&u.skill.drunkUntil>time)a*=2;if(u.name==='이안'&&u.skill.ianRevived)a*=1+(u.coefficients.reviveAs||0);if(u.name==='데비&마를렌'&&u.skill.mode==='marlene')a*=1+QA.debiModeAs;if(u.name==='라우라'&&u.skill.thief)a*=2;if(u.name==='아야'&&u.skill.ayaFixedLeft>0)a*=2;if(u.name==='나딘')a*=1+Math.min(15,u.skill.wild)*(u.coefficients.wild||0);if(u.name==='케네스'&&u.skill.kennethBuffUntil>time)a*=1+(u.coefficients.rage||0);if(u.skill.slowUntil>time)a*=1-QA.berniceSlow;if(u.blueSlowUntil>time)a*=.75;if(owns(u,'블레이드 부츠')&&state(u,'블레이드 부츠').until>time)a*=1.15;for(const n of ['팬텀 자켓','길리 슈트','살라딘의 화살통'])if(owns(u,n)&&state(u,n).until>time)a*=1+.05*(state(u,n).count||0);if(owns(u,'레가투스')&&state(u,'레가투스').until>time)a*=1+.05*(state(u,'레가투스').count||0);if(u.bandUntil>time)a*=stage[u.team].군악대>=2?1.20:1.10;if(u.aff.includes('리로드')&&u.reloadRapid>0)a*=stage[u.team].리로드>=2?1.45:1.30;return Math.min(4,a*(gray?.asMultiplier(u)||1))}
- function applyCC(u,dur,source=null,action=null,morph=false){if(u.name==='요한'||u.characterId==='eva'&&u.content18?.ticks)return false;source??=ccContext?.source;action??=ccContext?.action;if(u.aff.includes('프리즌')&&stage[u.team].프리즌>=2)dur*=.5;dur=purple?.beforeCC(u,dur)??dur;if(morph&&dur>0)u.morphEnd=Math.max(u.morphEnd||0,time+dur);const changed=time+dur>u.ccUntil+1e-8;u.ccUntil=Math.max(u.ccUntil,time+dur);if(changed&&source&&action)gainPersona(source,action);if(u.channel){log(`${u.name} 정신 집중 <b>중단</b>`);if(u.name==='리오')u.nextShot=time+6;u.channel=null}return changed}
+ function currentAs(u,t){let a=u.as*attackSpeed18(u);if(t?.blueFocusUntil>time&&t.blueFocusTeam===u.team)a*=1.15;if(arena==='hotel'&&u.aff.includes('바니걸'))a*=1.15;if(arena==='church'&&u.arenaChurchUntil>time)a*=1.15;if(u.name==='니키'&&u.hot)a*=1+(u.coefficients.hot||0);if(u.name==='리오'&&t)a*=1+(u.coefficients.kaeyumiMax||0)*(QA.rioDistance[dist(u,t)]||0);if(u.name==='다이린'&&u.skill.drunkUntil>time)a*=2;if(u.name==='이안'&&u.skill.ianRevived)a*=1+(u.coefficients.reviveAs||0);if(u.name==='데비&마를렌'&&u.skill.mode==='marlene')a*=1+QA.debiModeAs;if(u.name==='라우라'&&u.skill.thief)a*=2;if(u.name==='아야'&&u.skill.ayaFixedLeft>0)a*=2;if(u.name==='나딘')a*=1+Math.min(15,u.skill.wild)*(u.coefficients.wild||0);if(u.name==='케네스'&&u.skill.kennethBuffUntil>time)a*=1+(u.coefficients.rage||0);if(u.skill.slowUntil>time)a*=1-QA.berniceSlow;if(u.blueSlowUntil>time)a*=.75;if(owns(u,'블레이드 부츠')&&state(u,'블레이드 부츠').until>time)a*=1+itemRules.bladeBoots.ratio;for(const n of ['팬텀 자켓','길리 슈트','살라딘의 화살통'])if(owns(u,n)&&state(u,n).until>time)a*=1+itemRules.attackStacks.ratio*(state(u,n).count||0);if(owns(u,'레가투스')&&state(u,'레가투스').until>time)a*=1+itemRules.critStacks['레가투스'].ratio*(state(u,'레가투스').count||0);if(u.bandUntil>time)a*=stage[u.team].군악대>=2?1.20:1.10;if(u.aff.includes('리로드')&&u.reloadRapid>0)a*=stage[u.team].리로드>=2?1.45:1.30;return Math.min(4,a*(gray?.asMultiplier(u)||1))}
+ function applyCC(u,dur,source=null,action=null,morph=false){if(u.name==='요한'||u.characterId==='eva'&&u.content18?.ticks)return false;source??=ccContext?.source;action??=ccContext?.action;if(u.aff.includes('프리즌')&&stage[u.team].프리즌>=2)dur*=.5;dur=purple?.beforeCC(u,dur)??dur;if(morph&&dur>0)u.morphEnd=Math.max(u.morphEnd||0,time+dur);const changed=time+dur>u.ccUntil+1e-8;u.ccUntil=Math.max(u.ccUntil,time+dur);if(changed&&source&&action)gainPersona(source,action);if(u.channel){log(`${u.name} 정신 집중 <b>중단</b>`);if(u.name==='리오')u.nextShot=time+data.skillRules.rio.interrupt;u.channel=null}return changed}
  function triggerPeacemaker(u,endangered=u){if(u.name!=='하트'||u.skill.hartUsed||u.dead||endangered.dead||endangered.team!==u.team||endangered.hp>0)return false;u.skill.hartUsed=true;if(!activateSource(u,'Peacemaker','skill'))return false;endangered.hp=1;for(const x of units.filter(x=>!x.dead&&x.role!=='소환수'))x.skill.immortalUntil=Math.max(x.skill.immortalUntil||0,time+3);u.skill.peaceHealAt=time+2.8;log(`${u.name} <b>Peacemaker</b> · ${endangered.name} 치명상 방지 · 양 팀 불사 3초`);return true}
  function lifePair(chloe){if(!chloe?.skill?.nina)return null;let nina=units.find(x=>x.id===chloe.skill.nina&&!x.dead);return nina?{chloe,nina}:null}
  function pairFor(u){if(u.name==='클로에')return lifePair(u);if(u.role==='소환수'&&u.ownerId){let chloe=units.find(x=>x.id===u.ownerId&&!x.dead);return chloe?lifePair(chloe):null}return null}
@@ -397,31 +358,31 @@ function CombatEngine(input){
  const state=(u,n)=>u.itemEffects[n];
  function stack(u,n,max,dur=5){let st=state(u,n);st.count=Math.min(max,(st.until>time?st.count:0)+1);st.until=time+dur;return st.count}
  function adjustedDefense(src,dst){let d=Math.max(0,dst.def-(src.penFlat||0));if(dst.alexDefenseUntil>time)d*=1-(dst.alexDefenseRatio||0);if(arena==='alley'&&dst.sleepUntil>time)d*=.80;if(dst.purple?.infected?.active)d*=.90;d*=1-Math.min(1,Math.max(0,src.penPct||0));
-  if(owns(src,'용의 비늘'))d*=.85;if(owns(src,'아이언 메이든'))d*=.85;
+  if(owns(src,'용의 비늘'))d*=1-itemRules.dragon.ratio;if(owns(src,'아이언 메이든'))d*=1-itemRules.iron.ratio;
   // Distinct reduction sources multiply after penetration (M3-04/05).
-  for(const aura of units)if(!aura.dead&&aura.team!==dst.team&&owns(aura,'유령 신부의 드레스')&&dist(aura,dst)<=1)d*=.90;
-  for(const attacker of units)if(!attacker.dead&&attacker.team!==dst.team&&owns(attacker,'슈팅스타의 자켓')){const deb=state(attacker,'슈팅스타의 자켓').targets?.[dst.id];if(deb&&deb.until>time)d*=1-.05*deb.count}
+  for(const aura of units)if(!aura.dead&&aura.team!==dst.team&&owns(aura,'유령 신부의 드레스')&&rangeIncludes('brideAura',aura,dst))d*=1-itemRules.brideAura.ratio;
+  for(const attacker of units)if(!attacker.dead&&attacker.team!==dst.team&&owns(attacker,'슈팅스타의 자켓')){const deb=state(attacker,'슈팅스타의 자켓').targets?.[dst.id];if(deb&&deb.until>time)d*=1-itemRules.shootingStar.ratio*deb.count}
   return Math.max(0,d);
  }
  function periodicItems(u){if(!u.itemEffects)return;
-  for(const [name,ratio,key] of [['스펙터',.20,'atk'],['레버넌트',.25,'amp']])if(owns(u,name)){let st=state(u,name);if(time+1e-9>=st.next){st.next+=1;for(const t of enemies(u).filter(v=>dist(u,v)<=1))damage(u,t,(key==='atk'?currentAtk(u):currentAmp(u))*ratio,'passive',false,{sourceName:name,itemDamage:true,skipHooks:true})}}
+  for(const [name,rule] of [['스펙터','specter'],['레버넌트','revenant']])if(owns(u,name)){let st=state(u,name);if(time+1e-9>=st.next){st.next+=itemRules[rule].interval;for(const t of enemies(u).filter(v=>rangeIncludes(rule,u,v)))damage(u,t,(itemRules[rule].stat==='atk'?currentAtk(u):currentAmp(u))*itemRules[rule].ratio,'passive',false,{sourceName:name,itemDamage:true,skipHooks:true})}}
   if(owns(u,'미스릴 퀴버')){const shield=state(u,'미스릴 퀴버');if(shield.shieldUntil&&time>=shield.shieldUntil){u.skill.shield=Math.max(0,u.skill.shield-(shield.grantedShield||0));shield.shieldUntil=0;shield.grantedShield=0}}
   if(owns(u,'아오자이')){let st=state(u,'아오자이');if(st.delayed.length){let keep=[];for(const d of st.delayed){const amount=d.remaining/Math.max(1,Math.ceil((d.end-time)/DT));const actualAmount=Math.min(d.remaining,amount);d.remaining-=actualAmount;if(actualAmount>1e-8&&!u.dead)damage(units.find(v=>v.id===d.srcId)||u,u,actualAmount,'passive',true,{sourceName:'아오자이 지연 피해',skipHooks:true,noDelay:true});if(d.remaining>1e-6&&time<d.end&&!u.dead)keep.push(d)}st.delayed=keep}}
-  for(const [name,key,inc] of [['팬텀 자켓','hp',.10],['길리 슈트','def',.10],['살라딘의 화살통','adaptive',.05]])if(owns(u,name)){let st=state(u,name);if(st.count&&st.until<=time){if(st.bonusApplied){if(key==='hp'){const r=u.maxHp;u.maxHp/=1+inc;u.hp=Math.min(u.maxHp,u.hp*u.maxHp/r)}else if(key==='def')u.def/=1+inc;else u[u.main]/=1+inc}st.count=0;st.bonusApplied=false}}
+  for(const [name,{key,ratio:inc}] of Object.entries(itemRules.attackStacks.bonuses))if(owns(u,name)){let st=state(u,name);if(st.count&&st.until<=time){if(st.bonusApplied){if(key==='hp'){const r=u.maxHp;u.maxHp/=1+inc;u.hp=Math.min(u.maxHp,u.hp*u.maxHp/r)}else if(key==='def')u.def/=1+inc;else u[u.main]/=1+inc}st.count=0;st.bonusApplied=false}}
   for(const n of ['천룡잠','화령장','레가투스'])if(owns(u,n)&&state(u,n).until<=time)state(u,n).count=0;
  }
  function onBasicItemHit(u,t,crit){if(!u.itemEffects||t.dead)return;
-  for(const n of ['팬텀 자켓','길리 슈트','살라딘의 화살통'])if(owns(u,n)){let st=state(u,n);const prev=st.count||0;stack(u,n,4);if(st.count===4&&!st.bonusApplied){st.bonusApplied=true;if(n==='팬텀 자켓'){u.maxHp*=1.10;u.hp*=1.10}else if(n==='길리 슈트')u.def*=1.10;else u[u.main]*=1.05}}
-  if(owns(u,'미스릴 퀴버')){const st=state(u,'미스릴 퀴버');if(++st.count%3===0){u.skill.shield=u.maxHp*.06;st.grantedShield=u.skill.shield;st.shieldUntil=time+1}}
-  if(owns(u,'레이더')){const st=state(u,'레이더');if(++st.count%3===0){const dealt=damage(u,t,currentAtk(u)*(.15+(u.masteryLevel||1)*.01),'passive',false,{sourceName:'레이더',itemDamage:true,skipHooks:true});heal(u,dealt,u)}}
-  if(owns(u,'슈팅스타의 자켓')){let st=state(u,'슈팅스타의 자켓');st.targets??={};let deb=st.targets[t.id]||{count:0,until:0};deb.count=Math.min(2,(deb.until>time?deb.count:0)+1);deb.until=time+5;st.targets[t.id]=deb}
-  if(owns(u,'텔루리안 타임피스'))damage(u,t,currentAmp(u)*.20,'passive',false,{sourceName:'텔루리안 타임피스',itemDamage:true,skipHooks:true});
-  if(owns(u,'블래스터 헬멧')){let st=state(u,'블래스터 헬멧');if(time>=st.readyAt){damage(u,t,currentAtk(u),'passive',false,{sourceName:'블래스터 헬멧',itemDamage:true,skipHooks:true});st.readyAt=time+5}}
-  if(owns(u,'타이탄 아머')){let st=state(u,'타이탄 아머');if(time>=st.readyAt){const bonus=Math.max(0,u.maxHp-u.originalMaxHp);damage(u,t,bonus*(.05+Math.min(1,u.critChance||0)*.10),'passive',false,{sourceName:'타이탄 아머',itemDamage:true,skipHooks:true});st.readyAt=time+2}}
-  if(crit){for(const n of ['천룡잠','화령장','레가투스'])if(owns(u,n))stack(u,n,n==='레가투스'?3:5)}
+  for(const n of ['팬텀 자켓','길리 슈트','살라딘의 화살통'])if(owns(u,n)){let st=state(u,n);const rule=itemRules.attackStacks;stack(u,n,rule.max,rule.duration);if(st.count===rule.max&&!st.bonusApplied){st.bonusApplied=true;const {key,ratio}=rule.bonuses[n];if(key==='hp'){u.maxHp*=1+ratio;u.hp*=1+ratio}else if(key==='def')u.def*=1+ratio;else u[u.main]*=1+ratio}}
+  if(owns(u,'미스릴 퀴버')){const st=state(u,'미스릴 퀴버');if(++st.count%itemRules.quiver.attacks===0){u.skill.shield=u.maxHp*itemRules.quiver.ratio;st.grantedShield=u.skill.shield;st.shieldUntil=time+itemRules.quiver.duration}}
+  if(owns(u,'레이더')){const st=state(u,'레이더');if(++st.count%itemRules.radar.attacks===0){const dealt=damage(u,t,currentAtk(u)*(itemRules.radar.ratio+(u.masteryLevel||1)*itemRules.radar.perLevel),'passive',false,{sourceName:'레이더',itemDamage:true,skipHooks:true});heal(u,dealt,u)}}
+  if(owns(u,'슈팅스타의 자켓')){let st=state(u,'슈팅스타의 자켓');st.targets??={};let deb=st.targets[t.id]||{count:0,until:0};deb.count=Math.min(itemRules.shootingStar.max,(deb.until>time?deb.count:0)+1);deb.until=time+itemRules.shootingStar.duration;st.targets[t.id]=deb}
+  if(owns(u,'텔루리안 타임피스'))damage(u,t,currentAmp(u)*itemRules.tellurian.ratio,'passive',false,{sourceName:'텔루리안 타임피스',itemDamage:true,skipHooks:true});
+  if(owns(u,'블래스터 헬멧')){let st=state(u,'블래스터 헬멧');if(time>=st.readyAt){damage(u,t,currentAtk(u)*itemRules.blaster.ratio,'passive',false,{sourceName:'블래스터 헬멧',itemDamage:true,skipHooks:true});st.readyAt=time+itemRules.blaster.period}}
+  if(owns(u,'타이탄 아머')){let st=state(u,'타이탄 아머');if(time>=st.readyAt){const bonus=Math.max(0,u.maxHp-u.originalMaxHp);damage(u,t,bonus*(itemRules.titan.ratio+Math.min(1,u.critChance||0)*itemRules.titan.critRatio),'passive',false,{sourceName:'타이탄 아머',itemDamage:true,skipHooks:true});st.readyAt=time+itemRules.titan.period}}
+  if(crit){for(const n of ['천룡잠','화령장','레가투스'])if(owns(u,n))stack(u,n,itemRules.critStacks[n].max,itemRules.critStacks.duration)}
  }
- function onSkillCast(u){if(!owns(u,'요명월'))return;if(u.characterId==='fiora'){if(u.moonReady>time)return;u.moonReady=time+1}for(const t of enemies(u).filter(v=>dist(u,v)<=1))damage(u,t,currentAmp(u)*.60,'passive',false,{sourceName:'요명월',itemDamage:true,skipHooks:true})}
- function finishDeath(src,dst,opt={}){if(dst.dead)return false;dst.hp=0;dst.dead=true;dst.deathEpoch=(dst.deathEpoch||0)+1;if(opt.execute)events.push({time,type:'execute',unitId:dst.id,sourceId:src.id,x:dst.x,y:dst.y,team:dst.team,skill:opt.sourceName});death18(src,dst,opt);gray?.onDeath(src,dst);blueDeath(src,dst);purple?.onDeath(src,dst);killLinkedProtected(dst);if(dst.role==='소환수')endNinaLink(dst);if(dst.name==='클로에')despawnOwnedNina(dst);log(`${src.name} → <b>${dst.name}</b> 처치`);matsuriKill(src);if(owns(src,'프시케의 칼날')&&dst.role!=='야생동물')src.itemKillCredits=(src.itemKillCredits||0)+1;return true}
+ function onSkillCast(u){if(!owns(u,'요명월'))return;if(u.characterId==='fiora'){if(u.moonReady>time)return;u.moonReady=time+itemRules.moon.fioraInterval}for(const t of enemies(u).filter(v=>rangeIncludes('moon',u,v)))damage(u,t,currentAmp(u)*itemRules.moon.ratio,'passive',false,{sourceName:'요명월',itemDamage:true,skipHooks:true})}
+ function finishDeath(src,dst,opt={}){if(dst.dead)return false;dst.hp=0;dst.dead=true;dst.deathEpoch=(dst.deathEpoch||0)+1;if(opt.execute)events.push({time,type:'execute',unitId:dst.id,sourceId:src.id,x:dst.x,y:dst.y,team:dst.team,skill:opt.sourceName});death18(src,dst,opt);gray?.onDeath(src,dst);blueDeath(src,dst);purple?.onDeath(src,dst);killLinkedProtected(dst);if(dst.role==='소환수')endNinaLink(dst);if(dst.name==='클로에')despawnOwnedNina(dst);log(`${src.name} → <b>${dst.name}</b> 처치`);matsuriKill(src);if(owns(src,'프시케의 칼날')&&dst.role!=='야생동물')src.itemKillCredits=(src.itemKillCredits||0)+itemRules.psyche.credits;return true}
  function damage(src,dst,raw,kind='basic',fixed=false,opt={}){if(dst.dead)return 0;const deathEpoch=dst.deathEpoch||0;if(kind==='skill'&&!opt.skipHooks&&!opt.itemDamage&&!opt.noDelay&&!/지속|출혈|중독|화상/.test(opt.sourceName||''))events.push({time,type:'skill-target',unitId:src.id,targetId:dst.id,x:src.x,y:src.y,toX:dst.x,toY:dst.y,team:src.team,kind:'skill',skill:opt.sourceName});if(dst.skill?.invulnUntil>time){events.push({time,type:'vfx-block',unitId:dst.id,x:dst.x,y:dst.y,reason:'무적'});return 0;}let r=raw*damage18(src,dst,opt.receivedOnly);
  if(!opt.skipHooks&&src.blueBondAttack&&(kind==='basic'||kind==='skill')){src.blueBondAttack=false;r+=adaptive(src)*.60}if(!opt.skipHooks&&hasBlue(src.team,11)&&src.name==='가넷'&&dst.name==='케네스'&&dst.team!==src.team)r*=1.20;
  if(!opt.skipHooks&&hasBlue(src.team,25)&&src.blueDuel===dst.id&&kind==='skill')r*=1.20;
@@ -432,23 +393,23 @@ function CombatEngine(input){
  if(dst?.aff?.includes('사냥꾼')&&src.id===shared[dst.team]?.hunterMark)r*=stage[dst.team].사냥꾼>=2?.88:.92;
  if(dst?.aff?.includes('검사')&&stage[dst.team].검사>=2&&dst.bladeStacks>0)r*=1-Math.min(.08,dst.bladeStacks*(stage[dst.team].검사>=3?.02:.015));
  if(src?.aff?.includes('무기상인')&&kind==='skill'&&!opt.merchantBonus){let scale=1;for(const n of src.equipment||[])scale+=itemDB?.all[n]?.basic?.08:.25;r*=scale}
- if(config.boss&&dst.role==='보스'&&dst.team==='B')r=Math.min(r,dst.maxHp*.03);if(dst.aff?.includes('페르소나'))r*=1-Math.min(.30,(shared[dst.team]?.persona||0)*(stage[dst.team]?.페르소나>=2?.03:.02));if(kind==='basic'&&dst.name==='가넷')r*=1-(dst.coefficients.basicReduce||0);if(dst.name==='비앙카'&&dst.skill.biancaRestUntil>time)r*=.10;if(dst.name==='다이린'&&dst.skill.drunkUntil>time)r*=.80;if(!fixed&&opt.guardable!==false&&dst.name==='니키'&&(kind==='basic'||kind==='skill')&&rng()<dst.coefficients.guardChance){r*=.20;activateSource(dst,'가드&카운터','passive');let cr=currentAmp(dst)*dst.coefficients.counter;damage(dst,src,cr,'passive',false,{guardable:false,sourceName:'가드&카운터',skipHooks:true});if(src.dead)return 0}if(hasBlue(src.team,15)&&src.aff.includes('페르소나')&&blueState[src.team].personaUntil>time&&initialDepth(dst)<=1&&(kind==='basic'||kind==='skill'))r*=1.25;if(!opt.receivedOnly&&src.role==='암살자'&&initialDepth(dst)<=1&&(kind==='basic'||kind==='skill'||kind==='passive'))r*=1.30;if(kind==='basic'&&!opt.itemDamage&&rng()<Math.min(1,Math.max(0,(src.critChance||0)+(src.name==='에이든'&&src.skill.aidenOverUntil>time?1:0)))){r*=(src.critDamage||2)+Math.max(0,(src.critChance||0)-1)*.5;opt.critical=true}if(kind==='skill'&&owns(src,'천룡잠')){const st=state(src,'천룡잠');if(st.until>time)r*=1+(st.count||0)*.02}if(owns(dst,'배틀 슈트')){const dd=dist(src,dst);if(dd>=1&&dd<=3)r*=1-dd*.05}if(owns(dst,'화령장')){const st=state(dst,'화령장');if(st.until>time)r*=1-(st.count||0)*.02}if(owns(dst,'아오자이')&&!opt.noDelay){const deferred=r*.20;r-=deferred;state(dst,'아오자이').delayed.push({srcId:src.id,remaining:deferred,end:time+3})}let d=fixed||opt.ignoreDefense?r:opt.fixedRatio?actual(r*(1-opt.fixedRatio),adjustedDefense(src,dst))+r*opt.fixedRatio:actual(r,adjustedDefense(src,dst));
+ if(config.boss&&dst.role==='보스'&&dst.team==='B')r=Math.min(r,dst.maxHp*.03);if(dst.aff?.includes('페르소나'))r*=1-Math.min(.30,(shared[dst.team]?.persona||0)*(stage[dst.team]?.페르소나>=2?.03:.02));if(kind==='basic'&&dst.name==='가넷')r*=1-(dst.coefficients.basicReduce||0);if(dst.name==='비앙카'&&dst.skill.biancaRestUntil>time)r*=.10;if(dst.name==='다이린'&&dst.skill.drunkUntil>time)r*=.80;if(!fixed&&opt.guardable!==false&&dst.name==='니키'&&(kind==='basic'||kind==='skill')&&rng()<dst.coefficients.guardChance){r*=.20;activateSource(dst,'가드&카운터','passive');let cr=currentAmp(dst)*dst.coefficients.counter;damage(dst,src,cr,'passive',false,{guardable:false,sourceName:'가드&카운터',skipHooks:true});if(src.dead)return 0}if(hasBlue(src.team,15)&&src.aff.includes('페르소나')&&blueState[src.team].personaUntil>time&&initialDepth(dst)<=1&&(kind==='basic'||kind==='skill'))r*=1.25;if(!opt.receivedOnly&&src.role==='암살자'&&initialDepth(dst)<=1&&(kind==='basic'||kind==='skill'||kind==='passive'))r*=1+roleRules.암살자.rearDamage;if(kind==='basic'&&!opt.itemDamage&&rng()<Math.min(1,Math.max(0,(src.critChance||0)+(src.name==='에이든'&&src.skill.aidenOverUntil>time?1:0)))){r*=(src.critDamage||2)+Math.max(0,(src.critChance||0)-1)*.5;opt.critical=true}if(kind==='skill'&&owns(src,'천룡잠')){const st=state(src,'천룡잠');if(st.until>time)r*=1+(st.count||0)*itemRules.critStacks['천룡잠'].ratio}if(owns(dst,'배틀 슈트')){const dd=dist(src,dst);if(dd>=1&&dd<=itemRules.battleSuit.maxDistance)r*=1-dd*itemRules.battleSuit.ratio}if(owns(dst,'화령장')){const st=state(dst,'화령장');if(st.until>time)r*=1-(st.count||0)*itemRules.critStacks['화령장'].ratio}if(owns(dst,'아오자이')&&!opt.noDelay){const deferred=r*itemRules.aodai.ratio;r-=deferred;state(dst,'아오자이').delayed.push({srcId:src.id,remaining:deferred,end:time+itemRules.aodai.duration})}let d=fixed||opt.ignoreDefense?r:opt.fixedRatio?actual(r*(1-opt.fixedRatio),adjustedDefense(src,dst))+r*opt.fixedRatio:actual(r,adjustedDefense(src,dst));
   const wickelineProc=src.wickelineDamage>0&&src.role!=='소환수'&&time+1e-7>=src.wickelineReadyAt&&(kind==='basic'||kind==='skill')&&!opt.skipHooks&&!opt.itemDamage&&!opt.noDelay&&r>0;
   const wickelineBonusRaw=wickelineProc?src.wickelineDamage:0;
-  const wickelineBonusDamage=wickelineProc?actual(wickelineBonusRaw*(owns(dst,'아오자이')&&!opt.noDelay?.8:1),adjustedDefense(src,dst)):0;
-  if(wickelineProc){if(owns(dst,'아오자이')&&!opt.noDelay)state(dst,'아오자이').delayed.at(-1).remaining+=wickelineBonusRaw*.2;src.wickelineReadyAt=time+6;sourceStats(src,'위클라인 충전','skill').activations++;log(`${src.name} <b>위클라인 충전</b> 다음 직접 공격에 추가 스킬 피해 ${wickelineBonusRaw}`)}
+  const wickelineBonusDamage=wickelineProc?actual(wickelineBonusRaw*(owns(dst,'아오자이')&&!opt.noDelay?1-itemRules.aodai.ratio:1),adjustedDefense(src,dst)):0;
+  if(wickelineProc){if(owns(dst,'아오자이')&&!opt.noDelay)state(dst,'아오자이').delayed.at(-1).remaining+=wickelineBonusRaw*itemRules.aodai.ratio;src.wickelineReadyAt=time+6;sourceStats(src,'위클라인 충전','skill').activations++;log(`${src.name} <b>위클라인 충전</b> 다음 직접 공격에 추가 스킬 피해 ${wickelineBonusRaw}`)}
   d+=wickelineBonusDamage;d=blueOnDamageTaken(src,dst,d,kind);d=gray?.beforeTake(src,dst,d,kind,opt)??d;const wickelineTotalPreShield=d;
   const shieldBefore=dst.shieldAbsorbed||0;
   if(dst.blueShields?.length){for(const shield of dst.blueShields){if(shield.end<=time||d<=0)continue;const v=Math.min(shield.amount,d);shield.amount-=v;d-=v;dst.shieldAbsorbed=(dst.shieldAbsorbed||0)+v}}
   if(dst.skill?.shield>0){let absorbed=Math.min(dst.skill.shield,d);dst.skill.shield-=absorbed;dst.shieldAbsorbed=(dst.shieldAbsorbed||0)+absorbed;d-=absorbed}
   if((dst.shieldAbsorbed||0)>shieldBefore)events.push({time,type:'vfx-block',unitId:dst.id,x:dst.x,y:dst.y,reason:'보호막'});
   let pair=pairFor(dst),mode=pair?.chloe.skill.lifeShareMode;if(pair&&(mode==='chloe'||mode==='nina')&&(kind==='basic'||kind==='skill')&&!opt.lifeShareTransfer){let protectedUnit=mode==='chloe'?pair.chloe:pair.nina,lifeline=mode==='chloe'?pair.nina:pair.chloe;if(dst===protectedUnit){let transfer=d*.70;d*=.30;let nEff=Math.min(Math.max(0,lifeline.hp),transfer);lifeline.hp-=transfer;lifeline.damageTaken=(lifeline.damageTaken||0)+nEff;if(nEff>0){src.damage[kind]=(src.damage[kind]||0)+nEff;recordSourceDamage(src,'생명 공유 전달',kind,transfer,nEff,lifeline);}if(nEff>0)events.push({time,type:'vfx-damage',unitId:lifeline.id,sourceId:src.id,x:lifeline.x,y:lifeline.y,amount:nEff,kind:'shared',sourceName:'생명 공유'});if(lifeline.hp<=0){lifeline.hp=0;lifeline.dead=true;killLinkedProtected(lifeline);if(lifeline.role==='소환수')endNinaLink(lifeline);if(lifeline.name==='클로에')despawnOwnedNina(lifeline)}}}
-  
+
   let eff=Math.min(Math.max(0,purple?.sharedDamageCap(dst)??dst.hp),d);if(purple?.sharedDamageCap(dst)==null)dst.hp-=d;dst.damageTaken=(dst.damageTaken||0)+eff;const wickelineEffective=wickelineBonusDamage>0&&wickelineTotalPreShield>0?eff*wickelineBonusDamage/wickelineTotalPreShield:0;
   src.damage[kind]=(src.damage[kind]||0)+eff-wickelineEffective;
   recordSourceDamage(src,opt.sourceName||({basic:'기본 공격',skill:'스킬',passive:'패시브',synergy:'시너지'}[kind]),kind,r,eff-wickelineEffective,dst);
 
-  if(wickelineEffective>0){src.damage.skill=(src.damage.skill||0)+wickelineEffective;recordSourceDamage(src,'위클라인 충전','skill',wickelineBonusRaw,wickelineEffective,dst)}if(eff>0){events.push({time,type:'vfx-damage',unitId:dst.id,sourceId:src.id,x:dst.x,y:dst.y,amount:eff,kind,critical:!!opt.critical,sourceName:opt.sourceName||kind,delayed:opt.sourceName==='아오자이 지연 피해',dot:/지속|출혈|중독|화상|레버넌트|스펙터/.test(opt.sourceName||'')});}if(eff>0){if(opt.noDelay&&opt.sourceName==='아오자이 지연 피해'){dst.delayedDamageDisplay=(dst.delayedDamageDisplay||0)+eff;const bucket=Math.floor((time+1e-7)/.5);if(dst.delayedDamageBucket!==bucket){if(dst.delayedDamageDisplay>=.5)flash(dst,Math.round(dst.delayedDamageDisplay));dst.delayedDamageDisplay=0;dst.delayedDamageBucket=bucket}}else flash(dst,Math.round(eff))}if(purple?.debitHeart(src,dst,eff)==='depleted')return eff;if(arena==='beach'&&(fixed||opt.fixedRatio>0)&&eff>0&&!opt.arenaFollowup){damage(src,dst,dst.maxHp*.02,'synergy',true,{sourceName:'모래사장',arenaFollowup:true,skipHooks:true,guardable:false,noDelay:true})}if(dst.dead||(dst.deathEpoch||0)!==deathEpoch)return eff;if(eff>0){if(owns(src,'서슬가시 체인'))dst.itemHealingReductionUntil=time+5;if(kind==='basic'&&!opt.itemDamage&&!opt.skipItemHit)onBasicItemHit(src,dst,Boolean(opt.critical));if(kind==='skill'&&owns(src,'블레이드 부츠'))state(src,'블레이드 부츠').until=time+2;if(opt.itemDamage&&src.itemLifesteal)heal(src,eff*src.itemLifesteal,src)}if(!opt.skipHooks&&eff>0){registerIncomingHit(dst,kind);if((kind==='basic'||kind==='skill')&&dst.name==='알렉스'&&dst.hp>0){dst.skill.alexIncoming++;if(dst.skill.alexIncoming>=8){dst.skill.alexIncoming=0;activateSource(dst,'교란','passive');for(const e of units.filter(x=>!x.dead&&x.team!==dst.team)){e.tauntTarget=dst.id;e.tauntedUntil=time+1;e.adaptiveDebuffUntil=time+1}}}prison(src,dst,kind);wakeSleep(src,dst,kind);demonHunter(src,dst,kind,opt);blueHit(src,dst,eff,kind,opt)}if(dst.dead||(dst.deathEpoch||0)!==deathEpoch)return eff;gray?.afterDamage(src,dst,eff,kind,opt);if(dst.dead||(dst.deathEpoch||0)!==deathEpoch)return eff;if(dst.name==='비앙카'&&!dst.skill.biancaRest&&dst.hp>0&&dst.hp<=dst.maxHp*.5){dst.skill.biancaRest=true;dst.skill.biancaRestUntil=time+3;heal(dst,dst.maxHp*.5,dst);activateSource(dst,'짧은 안식','passive')}
+  if(wickelineEffective>0){src.damage.skill=(src.damage.skill||0)+wickelineEffective;recordSourceDamage(src,'위클라인 충전','skill',wickelineBonusRaw,wickelineEffective,dst)}if(eff>0){events.push({time,type:'vfx-damage',unitId:dst.id,sourceId:src.id,x:dst.x,y:dst.y,amount:eff,kind,critical:!!opt.critical,sourceName:opt.sourceName||kind,delayed:opt.sourceName==='아오자이 지연 피해',dot:/지속|출혈|중독|화상|레버넌트|스펙터/.test(opt.sourceName||'')});}if(eff>0){if(opt.noDelay&&opt.sourceName==='아오자이 지연 피해'){dst.delayedDamageDisplay=(dst.delayedDamageDisplay||0)+eff;const bucket=Math.floor((time+1e-7)/.5);if(dst.delayedDamageBucket!==bucket){if(dst.delayedDamageDisplay>=.5)flash(dst,Math.round(dst.delayedDamageDisplay));dst.delayedDamageDisplay=0;dst.delayedDamageBucket=bucket}}else flash(dst,Math.round(eff))}if(purple?.debitHeart(src,dst,eff)==='depleted')return eff;if(arena==='beach'&&(fixed||opt.fixedRatio>0)&&eff>0&&!opt.arenaFollowup){damage(src,dst,dst.maxHp*.02,'synergy',true,{sourceName:'모래사장',arenaFollowup:true,skipHooks:true,guardable:false,noDelay:true})}if(dst.dead||(dst.deathEpoch||0)!==deathEpoch)return eff;if(eff>0){if(owns(src,'서슬가시 체인'))dst.itemHealingReductionUntil=time+itemRules.chain.duration;if(kind==='basic'&&!opt.itemDamage&&!opt.skipItemHit)onBasicItemHit(src,dst,Boolean(opt.critical));if(kind==='skill'&&owns(src,'블레이드 부츠'))state(src,'블레이드 부츠').until=time+itemRules.bladeBoots.duration;if(opt.itemDamage&&src.itemLifesteal)heal(src,eff*src.itemLifesteal,src)}if(!opt.skipHooks&&eff>0){registerIncomingHit(dst,kind);if((kind==='basic'||kind==='skill')&&dst.name==='알렉스'&&dst.hp>0){dst.skill.alexIncoming++;if(dst.skill.alexIncoming>=8){dst.skill.alexIncoming=0;activateSource(dst,'교란','passive');for(const e of units.filter(x=>!x.dead&&x.team!==dst.team)){e.tauntTarget=dst.id;e.tauntedUntil=time+1;e.adaptiveDebuffUntil=time+1}}}prison(src,dst,kind);wakeSleep(src,dst,kind);demonHunter(src,dst,kind,opt);blueHit(src,dst,eff,kind,opt)}if(dst.dead||(dst.deathEpoch||0)!==deathEpoch)return eff;gray?.afterDamage(src,dst,eff,kind,opt);if(dst.dead||(dst.deathEpoch||0)!==deathEpoch)return eff;if(dst.name==='비앙카'&&!dst.skill.biancaRest&&dst.hp>0&&dst.hp<=dst.maxHp*.5){dst.skill.biancaRest=true;dst.skill.biancaRestUntil=time+3;heal(dst,dst.maxHp*.5,dst);activateSource(dst,'짧은 안식','passive')}
 
 purple?.afterDamage(src,dst,eff,kind,opt);
 if(dst.dead||(dst.deathEpoch||0)!==deathEpoch)return eff;
@@ -462,7 +423,7 @@ if(dst.name==='니키'&&!dst.hot&&!dst.skill.hotAttempted&&dst.hp>0&&dst.hp<=dst
  }return false}
  function executeTarget(src,dst,sourceName,kind='synergy'){if(!src||!dst||dst.dead||dst.role==='보스'||dst.hp<=0||dst.skill?.invulnUntil>time||dst.skill?.immortalUntil>time||purple?.isInvulnerable(dst))return false;const epoch=dst.deathEpoch||0;purple?.detachHeart(dst);const amount=Math.max(0,dst.hp);dst.hp=0;dst.damageTaken=(dst.damageTaken||0)+amount;src.damage[kind]=(src.damage[kind]||0)+amount;recordSourceDamage(src,sourceName,kind,amount,amount,dst);events.push({time,type:'vfx-damage',unitId:dst.id,sourceId:src.id,x:dst.x,y:dst.y,amount,kind,sourceName});resolveLethal(src,dst,{sourceName,execute:true});return (dst.deathEpoch||0)!==epoch}
 
- const heal=(u,a,source=u)=>{if(u.dead||u.pendingLethal)return 0;a=gray?.modifyHeal(u,a,source)??a;let before=u.hp;const amount=a*(u.itemHealingReductionUntil>time?.80:1)*(u.blueSealUntil>time?.65:1);let done=purple?.healHeart(u,amount);if(done==null){u.hp=Math.min(u.maxHp,u.hp+amount);done=u.hp-before;}if(done>0){u.healingReceived=(u.healingReceived||0)+done;if(source)source.healingDone=(source.healingDone||0)+done;events.push({time,type:'vfx-heal',unitId:u.id,sourceId:source?.id||u.id,x:u.x,y:u.y,amount:done})}if(done>0&&source?.aff?.includes('헌신')&&stage[source.team]?.헌신>=2){
+ const heal=(u,a,source=u)=>{if(u.dead||u.pendingLethal)return 0;a=gray?.modifyHeal(u,a,source)??a;let before=u.hp;const amount=a*(u.itemHealingReductionUntil>time?1-itemRules.chain.ratio:1)*(u.blueSealUntil>time?.65:1);let done=purple?.healHeart(u,amount);if(done==null){u.hp=Math.min(u.maxHp,u.hp+amount);done=u.hp-before;}if(done>0){u.healingReceived=(u.healingReceived||0)+done;if(source)source.healingDone=(source.healingDone||0)+done;events.push({time,type:'vfx-heal',unitId:u.id,sourceId:source?.id||u.id,x:u.x,y:u.y,amount:done})}if(done>0&&source?.aff?.includes('헌신')&&stage[source.team]?.헌신>=2){
   const level=stage[source.team].헌신>=3?3:2;
   const amount=done*(level===3?.12:.08)+source.maxHp*(level===3?.001:.0006);
   for(const enemy of units.filter(v=>v.team!==source.team&&!v.dead))damage(source,enemy,amount,'synergy',false,{guardable:false,sourceName:'헌신',skipHooks:true});
@@ -483,7 +444,7 @@ if(dst.name==='니키'&&!dst.hot&&!dst.skill.hotAttempted&&dst.hp>0&&dst.hp<=dst
  function demonHunter(src,dst,kind,opt={}){let tier=stage[src.team].악마사냥꾼;if(tier<2||!src.aff.includes('악마사냥꾼')||(kind!=='basic'&&kind!=='skill'))return;let sourceName=opt.sourceName||(kind==='basic'?'기본 공격':'스킬'),stats=sourceStats(src,sourceName,kind),actionKey=`${kind}|${sourceName}|${stats.activations||('t'+time.toFixed(6))}`;if(src.skill.demonHunterActionKey===actionKey)return;src.skill.demonHunterActionKey=actionKey;activateSource(src,'악마사냥꾼','synergy');if(arena==='cemetery'){dst.arenaDemonUntil=time+5;dst.arenaDemonRatio=.15}damage(src,dst,adaptive(src)*(tier>=3?.30:.15),'synergy',false,{guardable:false,sourceName:'악마사냥꾼',skipHooks:true})}
  function bunny(u,t){let c=stage[u.team].바니걸||0;if(!u.aff.includes('바니걸')||c<2||t.dead)return;let ch=c>=3?.40:.20,ra=c>=3?.75:.50;if(rng()<ch){activateSource(u,'바니걸','synergy');damage(u,t,adaptive(u)*ra,'synergy',false,{guardable:false,sourceName:'바니걸'});if(hasBlue(u.team,3))u.blueJackpot=Math.min(3,(u.blueJackpot||0)+1)}}
  function swimsuit(u){let c=stage[u.team].수영복||0;if(!u.aff.includes('수영복')||c<2)return;shared[u.team].swim++;let need=c>=3?15:20,ra=c>=3?.05:.03;if(shared[u.team].swim>=need){shared[u.team].swim=0;if(hasBlue(u.team,4))for(const e of enemies(u))e.blueSplashUntil=time+4;activateSource(u,'수영복','synergy');for(const e of enemies(u))damage(u,e,e.maxHp*ra,'synergy',true,{guardable:false,sourceName:'수영복'})}}
- function shurinBasic(u,t){let s=u.shurin;if(s.phase==='burst'&&time>=s.burstUntil){s.phase='normal';s.normalAttacks=0;u.skill.shurinCharge=0;s.burstUntil=0}if(s.phase==='normal'){s.normalAttacks=skillCharge(u,'shurinCharge',1,3);if(s.normalAttacks>=3){consumeSkillCharge(u,'shurinCharge',3);s.phase='ready'};return}activateSource(u,'결심응진','passive');let dealt=damage(u,t,currentAtk(u)*u.coefficients.resolve,'passive',false,{guardable:false,sourceName:'결심응진'});heal(u,dealt*.5,u);s.totalResolveUses++;if(s.phase==='burst')return;s.normalAttacks=0;s.resolveUses++;if(s.resolveUses<2){s.phase='normal';return}s.resolveUses=0;s.phase='normal';if(activateSource(u,'만검귀종','skill')){s.phase='burst';s.burstUntil=time+3;s.totalAoeUses++;for(const e of enemies(u).filter(e=>adjacent(u,e)))damage(u,e,currentAtk(u)*u.coefficients.aoe,'skill',false,{guardable:true,sourceName:'만검귀종'})}}
+ function shurinBasic(u,t){let s=u.shurin;if(s.phase==='burst'&&time>=s.burstUntil){s.phase='normal';s.normalAttacks=0;u.skill.shurinCharge=0;s.burstUntil=0}if(s.phase==='normal'){s.normalAttacks=skillCharge(u,'shurinCharge',1,3);if(s.normalAttacks>=3){consumeSkillCharge(u,'shurinCharge',3);s.phase='ready'};return}activateSource(u,'결심응진','passive');let dealt=damage(u,t,currentAtk(u)*u.coefficients.resolve,'passive',false,{guardable:false,sourceName:'결심응진'});heal(u,dealt*.5,u);s.totalResolveUses++;if(s.phase==='burst')return;s.normalAttacks=0;s.resolveUses++;if(s.resolveUses<data.skillRules.shurin.resolveUses){s.phase='normal';return}s.resolveUses=0;s.phase='normal';if(activateSource(u,'만검귀종','skill')){s.phase='burst';s.burstUntil=time+data.skillRules.shurin.duration;s.totalAoeUses++;for(const e of enemies(u).filter(e=>rangeIncludes('shurinAoe',u,e)))damage(u,e,currentAtk(u)*u.coefficients.aoe,'skill',false,{guardable:true,sourceName:'만검귀종'})}}
  function basicHit(u,t,mult=1,opt={}){if(!t||t.dead)return;activateSource(u,'기본 공격','basic');let dealt=damage(u,t,currentAtk(u)*mult*(u.reloadFifth?(stage[u.team].리로드>=2?1.25:1.15):1),'basic',false,{guardable:true,sourceName:'기본 공격'});
  if(u.merchantArmed&&u.aff.includes('무기상인')&&!t.dead){u.merchantArmed=false;const ratio=[.4,.7,1.1][u.star-1]||.4;damage(u,t,currentAmp(u)*ratio,'skill',false,{sourceName:'무기상인',merchantBonus:true,skipHooks:true})}bunny(u,t);swimsuit(u);maidBasic(u);return dealt}
  function basicAttack(u,t){u.actionSerial18=(u.actionSerial18||0)+1;events.push({time,type:'attack',unitId:u.id,targetId:t.id,x:u.x,y:u.y,toX:t.x,toY:t.y,team:u.team,kind:'basic'});if(u.purpleDummy||u.purpleGhost){basicHit(u,t);return;}ccContext={source:u,action:`basic:${u.id}:${Math.round(time*1000)}`};
@@ -532,7 +493,7 @@ if(dst.name==='니키'&&!dst.hot&&!dst.skill.hotAttempted&&dst.hp>0&&dst.hp<=dst
    if(u.name==='실비아'&&++u.skill.silviaBasics>=3){u.skill.silviaBasics=0;activateSource(u,'기동전','passive');if(!t.dead){damage(u,t,currentAmp(u)*u.coefficients.maneuver,'passive',false,{sourceName:'기동전'});applyCC(t,.5,u,`silvia:${u.id}:${time}`)}}
    if(u.name==='미르카')skillCharge(u,'mirkaGauge',5,100);
   }
- 
+
   if(stage[u.team]['피의 나선']>0&&u.aff.includes('피의 나선')){
    u.spiralActions++;
    if(u.spiralActions===3){u.spiralActions=0;const tier=stage[u.team]['피의 나선'];const nearby=enemies(u).filter(v=>dist(u,v)<=1);for(const enemy of nearby){
@@ -584,7 +545,7 @@ if(dst.name==='니키'&&!dst.hot&&!dst.skill.hotAttempted&&dst.hp>0&&dst.hp<=dst
   expireFestival();pajamaTick();for(const u of units)if(!u.dead)periodicItems(u);
   let periodicOrder=units.slice();for(let i=periodicOrder.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[periodicOrder[i],periodicOrder[j]]=[periodicOrder[j],periodicOrder[i]]}for(const u of periodicOrder){if(u.dead||u.role==='소환수'||u.arenaPoliceUntil>time)continue;ccContext={source:u,action:`periodic:${u.id}:${Math.round(time*1000)}`};
    periodic18(u);if(u.dead)continue;
-   if(u.name==='헤이즈'&&time+1e-9>=u.skill.hazeNext&&u.ccUntil<=time){u.skill.hazeNext+=1.7;const t=target(u,true)||nearestEnemy(u);if(t){const pool=u.skill.hazeWeapons,i=Math.floor(rng()*pool.length),choice=pool.splice(i,1)[0];if(pool.length===0)u.skill.hazeWeapons=[0,1,2];const name=['40mm 유탄','산탄 포화','액셀러레이션 로켓'][choice];if(activateSource(u,name,'skill')){for(const e of enemies(u).filter(e=>choice===0?(e===t||adjacent(e,t)):choice===1?e.x===t.x:e.y===t.y)){if(choice===0){const raw=currentAmp(u)*u.coefficients.grenade;damage(u,e,raw,'skill',false,{sourceName:name,fixedRatio:.25})}else if(choice===1){damage(u,e,currentAmp(u)*u.coefficients.shotgun,'skill',false,{sourceName:name});applyCC(e,.5)}else damage(u,e,currentAmp(u)*u.coefficients.rocket+e.maxHp*u.coefficients.rocketHp,'skill',false,{sourceName:name})}}}}
+   if(u.name==='헤이즈'&&time+1e-9>=u.skill.hazeNext&&u.ccUntil<=time){u.skill.hazeNext+=data.skillRules.haze.period;const t=target(u,true)||nearestEnemy(u);if(t){const pool=u.skill.hazeWeapons,i=Math.floor(rng()*pool.length),choice=pool.splice(i,1)[0];if(pool.length===0)u.skill.hazeWeapons=[0,1,2];const name=['40mm 유탄','산탄 포화','액셀러레이션 로켓'][choice];if(activateSource(u,name,'skill')){for(const e of enemies(u).filter(e=>choice===0?(e===t||rangeIncludes("hazeGrenade",e,t)):choice===1?e.x===t.x:e.y===t.y)){if(choice===0){const raw=currentAmp(u)*u.coefficients.grenade;damage(u,e,raw,'skill',false,{sourceName:name,fixedRatio:data.skillRules.haze.fixed})}else if(choice===1){damage(u,e,currentAmp(u)*u.coefficients.shotgun,'skill',false,{sourceName:name});applyCC(e,.5)}else damage(u,e,currentAmp(u)*u.coefficients.rocket+e.maxHp*u.coefficients.rocketHp,'skill',false,{sourceName:name})}}}}
    if(u.name==='에이든'){if(u.skill.aidenOverUntil&&u.skill.aidenOverUntil<=time){u.skill.aidenOverUntil=0;u.range=1}if(time+1e-9>=u.skill.aidenNext&&u.ccUntil<=time){u.skill.aidenNext=time+5;const t=target(u,true)||nearestEnemy(u);if(t){if(u.skill.aidenOverUntil>time){if(activateSource(u,'전자포','skill')){damage(u,t,currentAtk(u)*u.coefficients.cannon+t.maxHp*u.coefficients.cannonHp,'skill',false,{sourceName:'전자포'})}}else{if(activateSource(u,'뇌격','skill')){for(const e of enemies(u).filter(e=>e.y===t.y))damage(u,e,currentAtk(u)*u.coefficients.thunder,'skill',false,{sourceName:'뇌격'});if(++u.skill.aidenCharges>=3){u.skill.aidenCharges=0;u.skill.aidenOverUntil=time+3;u.range=3;activateSource(u,'과전하','passive')}}}}}}
    if(u.name==='엘레나'){if(time+1e-9>=u.skill.elenaColdNext){u.skill.elenaColdNext+=1;activateSource(u,'겨울여왕의 영지','passive');const action=`elena-cold:${u.id}:${Math.round(time*100)}`;for(const e of enemies(u)){const v=(u.skill.elenaCold[e.id]||0)+20;u.skill.elenaCold[e.id]=v>=100?v-100:v;e.coldStacks=u.skill.elenaCold[e.id];if(v>=100)freeze(e,.5,u,action)}}if(time+1e-9>=u.skill.elenaDanceNext&&u.ccUntil<=time){u.skill.elenaDanceNext+=7;if(activateSource(u,'죽음의 무도','skill')){const action=`elena-dance:${u.id}:${Math.round(time*100)}`;for(const e of enemies(u)){damage(u,e,currentAmp(u)*u.coefficients.danceAmp+u.maxHp*u.coefficients.danceHp,'skill',false,{sourceName:'죽음의 무도'});freeze(e,1,u,action)}}}}
    if(u.name==='실비아'&&time+1e-9>=u.skill.silviaNext&&u.ccUntil<=time){u.skill.silviaNext+=2;const friends=units.filter(x=>x.team===u.team&&!x.dead).sort((a,b)=>a.hp-b.hp||a.id.localeCompare(b.id));if(friends.length){const row=friends[0].y;if(activateSource(u,'스피드건','skill')){for(const a of friends.filter(a=>hasBlue(u.team,16)&&u.travelerStacks>=10||a.y===row))heal(a,currentAmp(u)*u.coefficients.speedHeal,u);for(const e of enemies(u).filter(e=>e.y===row))damage(u,e,currentAmp(u)*u.coefficients.speedDamage,'skill',false,{sourceName:'스피드건'})}}}
@@ -594,7 +555,7 @@ if(dst.name==='니키'&&!dst.hot&&!dst.skill.hotAttempted&&dst.hp>0&&dst.hp<=dst
    if(u.name==='유키멍'&&u.skill.buttonChannelUntil&&time>=u.skill.buttonChannelUntil){u.skill.buttons=2;u.skill.buttonChannelUntil=0}
    if(u.name==='유민'){if(!u.yuminCcDone&&time>=1){u.yuminCcDone=true;activateSource(u,'풍류운산 행동 불능','passive');for(const e of enemies(u))applyCC(e,.5)}if(time+1e-9>=u.nextWindTick){while(time+1e-9>=u.nextWindTick)u.nextWindTick+=1;if(enemies(u).some(e=>(u.wind[e.id]||0)>0))activateSource(u,'바람 지속 피해','passive');for(const e of enemies(u))if((u.wind[e.id]||0)>0)damage(u,e,currentAmp(u)*u.coefficients.windDot,'passive',false,{guardable:false,sourceName:'바람 지속 피해'})}}
    if(u.name==='마커스'&&time+1e-9>=u.nextQuake&&u.ccUntil<=time){u.nextQuake+=10;if(activateSource(u,'지각변동','skill')){for(const e of enemies(u)){damage(u,e,currentAtk(u)*u.coefficients.quake,'skill',false,{sourceName:'지각변동'});if(!e.dead){applyCC(e,QA.marcusCc);e.shock=true}}}}
-   if(u.name==='리오'){if(u.channel&&u.channel.type==='shot'&&time+1e-9>=u.channel.ends){let t=nearestEnemy(u);u.channel=null;if(t){if(activateSource(u,'정사필중','skill')){damage(u,t,currentAtk(u)*u.coefficients.shot,'skill',false,{sourceName:'정사필중'});for(const e of enemies(u).filter(e=>e!==t&&adjacent(e,t)))damage(u,e,currentAtk(u)*u.coefficients.shot*.5,'skill',false,{sourceName:'정사필중'})}}}else if(!u.channel&&time+1e-9>=u.nextShot&&u.ccUntil<=time){u.nextShot+=7;u.channel={type:'shot',ends:time+.5};log(`${u.name} 정사필중 정신 집중`)}}
+   if(u.name==='리오'){if(u.channel&&u.channel.type==='shot'&&time+1e-9>=u.channel.ends){let t=nearestEnemy(u);u.channel=null;if(t){if(activateSource(u,'정사필중','skill')){damage(u,t,currentAtk(u)*u.coefficients.shot,'skill',false,{sourceName:'정사필중'});for(const e of enemies(u).filter(e=>e!==t&&rangeIncludes("rioShot",e,t)))damage(u,e,currentAtk(u)*u.coefficients.shot*data.skillRules.rio.splash,'skill',false,{sourceName:'정사필중'})}}}else if(!u.channel&&time+1e-9>=u.nextShot&&u.ccUntil<=time){u.nextShot+=data.skillRules.rio.period;u.channel={type:'shot',ends:time+data.skillRules.rio.channel};log(`${u.name} 정사필중 정신 집중`)}}
    if(u.name==='가넷'&&!u.skill.chainDone){let t=nearestEnemy(u);if(t){u.skill.chainDone=true;if(activateSource(u,'처형식','skill')){applyCC(t,1);t.def*=.90;damage(u,t,t.maxHp*(u.coefficients.chain||.1),'skill',true,{sourceName:'처형식'});if(!t.dead&&t.hp/t.maxHp<=u.coefficients.execute+(hasBlue(u.team,11)&&t.name==='케네스'&&t.team!==u.team?.05:0)){executeTarget(u,t,'처형식','skill')}}}}
    if(u.name==='이렘'){if(!u.skill.nextFish)u.skill.nextFish=3;if(time>=u.skill.nextFish){u.skill.nextFish+=3;u.skill.fish=true}}
    if(u.name==='라우라'&&time>=u.skill.nextLaura){u.skill.nextLaura+=10;if(activateSource(u,'황혼의 도둑','skill')){for(const e of enemies(u)){damage(u,e,currentAmp(u)*(u.coefficients.twilight||1.5),'skill',false,{sourceName:'황혼의 도둑'});applyCC(e,QA.lauraCc)}}}
@@ -606,14 +567,15 @@ if(dst.name==='니키'&&!dst.hot&&!dst.skill.hotAttempted&&dst.hp>0&&dst.hp<=dst
    if(u.name==='요한'&&!u.skill.johannUsed){let a=units.filter(x=>x.team===u.team&&!x.dead&&x!==u&&dist(u,x)<=2&&x.hp<=x.maxHp*.45).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(a){u.skill.johannUsed=true;if(activateSource(u,'구원의 성역','skill')){(a.skill.sanctuaries??=[]).push({owner:u.id,def:u.coefficients.sanctuaryDef,next:time+1,ticks:4});const bonus=Math.max(...a.skill.sanctuaries.map(x=>x.def));a.def+=bonus-(a.skill.sanctuaryBonus||0);a.skill.sanctuaryBonus=bonus}}}
    if(u.skill.sanctuaries?.length){for(const effect of u.skill.sanctuaries)if(time+1e-8>=effect.next){const owner=units.find(v=>v.id===effect.owner);if(owner)heal(u,u.maxHp*owner.coefficients.sanctuaryHp+currentAmp(owner)*owner.coefficients.sanctuaryAmp,owner);effect.next++;effect.ticks--}u.skill.sanctuaries=u.skill.sanctuaries.filter(x=>x.ticks>0);const def=Math.max(0,...u.skill.sanctuaries.map(x=>x.def));u.def+=def-u.skill.sanctuaryBonus;u.skill.sanctuaryBonus=def}
    if(u.name==='나딘'){let whole=Math.floor(time);if(whole>(u.skill.wildTime||0)){u.skill.wildTime=whole;u.skill.wild=Math.min(15,u.skill.wild+3)}if(u.skill.wild>=9&&!u.skill.wolfTriggered){u.skill.wolfTriggered=true;if(activateSource(u,'늑대 맹습','skill'))u.skill.wolfLeft=3}}
-   if(u.name==='아야'&&!u.skill.ayaFearUsed&&enemies(u).some(e=>adjacent(u,e))){u.skill.ayaFearUsed=true;if(activateSource(u,'공포탄','skill')){for(const e of enemies(u)){damage(u,e,currentAmp(u)*(u.coefficients.fear||2),'skill',false,{sourceName:'공포탄'});applyCC(e,QA.ayaCc)}}}
-   if(u.name==='미르카'){let loss=Math.max(0,(u.skill.lastHp-u.hp)/u.maxHp);if(loss>0)u.skill.mirkaGauge=Math.min(100,u.skill.mirkaGauge+loss*200*(u.purpleSpellBoost?1/.7:1));u.skill.lastHp=u.hp;if(u.skill.mirkaGauge>=100){consumeSkillCharge(u,'mirkaGauge',100);if(activateSource(u,'크래시 해머','skill')){u.skill.shield=(u.skill.shield||0)+u.maxHp*(u.coefficients.shield||.2);let t=target(u,true)||nearestEnemy(u);if(t)for(const e of enemies(u).filter(e=>e===t||adjacent(e,t))){damage(u,e,u.maxHp*(u.coefficients.crash||.1),'skill',false,{sourceName:'크래시 해머'});applyCC(e,QA.mirkaCc)}}}}
-   if(u.name==='샬럿'&&time+1e-8>=u.skill.nextCharlotte){u.skill.nextCharlotte+=8;if(activateSource(u,'기적 실현','skill')){for(const a of units.filter(x=>x.team===u.team&&!x.dead))a.skill.invulnUntil=Math.max(a.skill.invulnUntil,time+value18(u,1,1.5,2))}}
+   if(u.name==='아야'&&!u.skill.ayaFearUsed&&enemies(u).some(e=>rangeIncludes("ayaFear",u,e))){u.skill.ayaFearUsed=true;if(activateSource(u,'공포탄','skill')){for(const e of enemies(u)){damage(u,e,currentAmp(u)*(u.coefficients.fear||2),'skill',false,{sourceName:'공포탄'});applyCC(e,QA.ayaCc)}}}
+   if(u.name==='미르카'){let loss=Math.max(0,(u.skill.lastHp-u.hp)/u.maxHp);if(loss>0)u.skill.mirkaGauge=Math.min(100,u.skill.mirkaGauge+loss*200*(u.purpleSpellBoost?1/.7:1));u.skill.lastHp=u.hp;if(u.skill.mirkaGauge>=100){consumeSkillCharge(u,'mirkaGauge',100);if(activateSource(u,'크래시 해머','skill')){u.skill.shield=(u.skill.shield||0)+u.maxHp*(u.coefficients.shield||.2);let t=target(u,true)||nearestEnemy(u);if(t)for(const e of enemies(u).filter(e=>e===t||rangeIncludes("mirkaCrash",e,t))){damage(u,e,u.maxHp*(u.coefficients.crash||.1),'skill',false,{sourceName:'크래시 해머'});applyCC(e,QA.mirkaCc)}}}}
+   if(u.name==='샬럿'&&time+1e-8>=u.skill.nextCharlotte){u.skill.nextCharlotte+=8;if(activateSource(u,'기적 실현','skill')){for(const a of units.filter(x=>x.team===u.team&&!x.dead))a.skill.invulnUntil=Math.max(a.skill.invulnUntil,time+value18(u,'miracleDuration'))}}
   }
  }
- function affiliationTier(name,count){if(['단검','마술사'].includes(name))return Math.min(count,1);if(['청부업자','발렌타인','VF폭주'].includes(name))return Math.min(count,2);if(name==='페르소나'||name==='에레보스'||name==='여행자')return count; if(name==='카페')return count>=3?3:count>=2?2:0; if(['고양이','무기상인','저격수','사냥꾼','피의 나선','리로드'].includes(name))return count; if(name==='검사'||name==='헌신')return count>=3?3:count>=2?2:0; if(name==='군악대'||name==='새해')return count; if(name==='애증'||name==='치유의 노래')return count?1:0; return count>=3?3:count>=2?2:0}
+
  function synergySnapshot(){let out={};for(const team of ['A','B']){let own=units.filter(u=>u.team===team),uniqueOwn=[...new Map(own.filter(u=>u.role!=='소환수').map(u=>[u.characterId,u])).values()],aff={};for(const name of ['파자마','바니걸','수영복','마츠리','프리즌','군악대','새해','악마사냥꾼','메이드','애증','치유의 노래','에레보스','카페','페르소나','여행자','고양이','헌신','피의 나선','무기상인','저격수','사냥꾼','검사','리로드',...contentAffs]){let count=uniqueOwn.reduce((n,u)=>n+(u.aff.includes(name)?(u.purpleSynergyCopies||1):0),0),tier=affiliationTier(name,count);aff[name]={count,tier,active:tier>0}}out[team]={affiliations:aff,roles:own.map(u=>({id:u.id,name:u.name,role:u.role,active:roleActive(u)})),shared:{swim:shared[team].swim,maid:shared[team].maid,nextPajama:shared[team].nextPajama,persona:shared[team].persona}}}return out}
- function roleActive(u){let d=initialDepth(u);if(u.role==='전사'||u.role==='근거리 스킬')return d>=1;if(u.role==='탱커')return d===2;if(u.role==='원거리 평타'||u.role==='원거리 스킬')return d<=1;if(u.role==='암살자'||u.role==='서포터')return true;return false}
+ function roleActive(u){return data.roleActive(u.role,initialDepth(u))}
+
  function logSynergyStart(){for(const team of ['A','B']){let s=synergySnapshot()[team],active=Object.entries(s.affiliations).filter(([,v])=>v.active).map(([n,v])=>`${n} ${v.tier}`);log(`<b>${team}팀 시너지 확정</b> · ${active.length?active.join(' / '):'활성 소속 없음'}`);for(const r of s.roles)log(`${team}팀 ${r.name} · ${r.role} ${r.active?'<b>역할 시너지 ON</b>':'역할 시너지 OFF'}`)}}
  function summonNina(chloe){
   const xs=chloe.team==='A'?[0,1,2]:[3,4,5],dirs=[[1,0],[-1,0],[0,1],[0,-1]],occupied=(x,y,extra=null)=>units.some(v=>!v.dead&&v.x===x&&v.y===y)||(extra&&extra.x===x&&extra.y===y),inside=(x,y)=>x>=0&&x<BOARD_W&&y>=0&&y<BOARD_H;
@@ -656,7 +618,7 @@ units.forEach(roleBuff);lockSynergies();purple?.start();purple?.startFinal();gra
  let actions=[];for(const u of units.filter(u=>!u.dead)){if(u.ccUntil>time||u.channel||u.characterId==='eva'&&u.content18?.ticks)continue;let t=target(u);if(t&&time+1e-9>=u.nextAttack){actions.push({type:'attack',u,t});u.nextAttack=time+1/currentAs(u,t)}else if(!t&&time+1e-9>=u.nextMove){actions.push({type:'move',u});u.nextMove=time+config.moveInterval}}
  for(let i=actions.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[actions[i],actions[j]]=[actions[j],actions[i]]}for(const a of actions){if(a.type==='attack'){if(a.t&&!a.t.dead)basicAttack(a.u,a.t);else{let t=target(a.u);if(t)basicAttack(a.u,t)}}else if(a.type==='move'&&!a.u.dead)move(a.u)}let a=units.some(u=>u.team==='A'&&!u.dead),b=units.some(u=>u.team==='B'&&!u.dead);if(!a||!b||time>=60){battleOver=true;running=false;outcome=!a&&!b?'무승부':!a?'B팀 승리':!b?'A팀 승리':timeoutResult();log(`<b>${outcome}</b> · ${time.toFixed(1)}초`)}}
  function applyTeamMastery(u){if(!byId[u.characterId]?.pveOnly)teamMastery.apply(u,config['teamMastery'+u.team]);}
- function applyEquipment(u){if(u.characterId==='priya'&&u.role!=='소환수')u.amp+=10+2.5*u.masteryLevel;u.itemEffects=Object.create(null);u.itemHealingReductionUntil=0;for(const name of new Set(u.equipment))if(itemDB?.all[name]&&!itemDB.all[name].basic)u.itemEffects[name]={count:0,until:0,next:1,readyAt:0,delayed:[],targets:{},bonusApplied:false};for(const name of u.equipment){const st=itemDB?.all[name]?.stats||{};for(const key of ['hp','atk','amp','def'])if(st[key]){if(key==='hp'){u.maxHp+=st.hp;u.hp+=st.hp}else u[key]+=st[key]}if(st.as)u.as*=1+st.as;if(st.crit)u.critChance=(u.critChance||0)+st.crit;if(st.penFlat)u.penFlat=(u.penFlat||0)+st.penFlat}u.critDamage=2+(owns(u,'운명의 주사위')?0.10:0);u.itemLifesteal=u.name==='케네스'?(u.coefficients.lifesteal||.1):u.name==='이안'?(u.coefficients.lifesteal||.2):0;if(owns(u,'오토-암즈'))u.atk*=1.10;if(owns(u,'임세티'))u.amp*=1.15;if(owns(u,'미스릴 크롭')){u.maxHp*=1.20;u.hp*=1.20}if(owns(u,'가디언 슈트'))u.def*=1.10;}
+ function applyEquipment(u){if(u.characterId==='priya'&&u.role!=='소환수')u.amp+=itemRules.priya.amp+itemRules.priya.perLevel*u.masteryLevel;u.itemEffects=Object.create(null);u.itemHealingReductionUntil=0;for(const name of new Set(u.equipment))if(itemDB?.all[name]&&!itemDB.all[name].basic)u.itemEffects[name]={count:0,until:0,next:1,readyAt:0,delayed:[],targets:{},bonusApplied:false};for(const name of u.equipment){const st=itemDB?.all[name]?.stats||{};for(const key of ['hp','atk','amp','def'])if(st[key]){if(key==='hp'){u.maxHp+=st.hp;u.hp+=st.hp}else u[key]+=st[key]}if(st.as)u.as*=1+st.as;if(st.crit)u.critChance=(u.critChance||0)+st.crit;if(st.penFlat)u.penFlat=(u.penFlat||0)+st.penFlat}u.critDamage=2+(owns(u,'운명의 주사위')?itemRules.dice.ratio:0);u.itemLifesteal=u.name==='케네스'?(u.coefficients.lifesteal||.1):u.name==='이안'?(u.coefficients.lifesteal||.2):0;if(owns(u,'오토-암즈'))u.atk*=1+itemRules.autoArms.ratio;if(owns(u,'임세티'))u.amp*=1+itemRules.imseti.ratio;if(owns(u,'미스릴 크롭')){u.maxHp*=1+itemRules.mithrilCrop.ratio;u.hp*=1+itemRules.mithrilCrop.ratio}if(owns(u,'가디언 슈트'))u.def*=1+itemRules.guardian.ratio;}
  for(const team of ['A','B'])config['team'+team].forEach((e,i)=>{const u=makeUnit(e.characterId,e.star,team,config['mastery'+team],toCombatPosition(team,e.x,e.y),e.ownedId??i);u.equipment=[...(e.items||[])];u.masteryLevel=config['mastery'+team];applyEquipment(u);applyTeamMastery(u);u.originalMaxHp=u.base.hp;units.push(u)});
  gray=GrayRuntime?.create({config,time:()=>time,units:()=>units,log,heal,isComplete:name=>!!itemDB?.all[name]&&!itemDB.all[name].basic})||null;
  purple=PurpleRuntime?.create({config,rng,log:(m)=>events.push({time,type:'log',message:m}),emit:(event)=>events.push(event),time:()=>time,units:()=>units,damage,heal,applyCC,dist,makeUnit,resetCombatState,itemDB,byId,affiliationTier,reduceSkillCooldown,clearDebuffs,finishDeath,resolveLethal,executeTarget,promoteCombatStar,applyEquipment,applyTeamMastery})||null;
@@ -664,8 +626,8 @@ units.forEach(roleBuff);lockSynergies();purple?.start();purple?.startFinal();gra
  const getBoardZones=()=>['A','B'].flatMap(t=>{const p=purple?.st[t],out=[];for(const u of units.filter(u=>!u.dead&&u.team===t&&contentZoneIds[u.characterId]))for(const [key,until] of u.content18?.tiles||[]){if(until>time){const [x,y]=key.split(',').map(Number);out.push({id:contentZoneIds[u.characterId],x,y,team:t,until,dynamic:true})}}for(const q of shared[t].sniperPoints||[])out.push({...q,id:'sniper',team:t});for(const key of p?.tileSet||[]){const [x,y]=key.split(',').map(Number);out.push({x:boardEffects.ownX(t,x),y,id:'P25',team:t});}if(Number.isInteger(p?.corrosionRow))for(let x=0;x<3;x++)out.push({x:boardEffects.ownX(t==='A'?'B':'A',x),y:p.corrosionRow,id:'P40',team:t});for(const q of p?.flipCells||[])if(time<.85)out.push({...q,id:'P42',team:t,until:.85});return out;});
  const getResult=()=>JSON.parse(JSON.stringify({boardZones:getBoardZones(),augmentEvents:battleOver?events.filter(e=>e.type==='augment'):undefined,grayReport:gray?.snapshot()||null,purpleState:purple?{A:[...purple.ids.A],B:[...purple.ids.B]}:null,time,battleOver,outcome,personaStacks:{A:shared.A.persona||0,B:shared.B.persona||0},blueHunts:{A:blueState.A.hunt,B:blueState.B.hunt},itemKillCredits:{A:units.filter(u=>u.team==='A').reduce((s,u)=>s+(u.itemKillCredits||0),0),B:units.filter(u=>u.team==='B').reduce((s,u)=>s+(u.itemKillCredits||0),0)},units,synergies:prepared?synergySnapshot():null}));
  const api={getBoardZones,start:prepareBattle,step(){prepareBattle();tick(DT);return getResult()},run(){prepareBattle();while(!battleOver)tick(DT);return getResult()},getResult,drainEvents(){return events.splice(0)}};
- api.runtime={makeUnit,resetCombatState,roleBuff,lockSynergies,prepareBattle,seeded,sourceStats,activateSource,recordSourceDamage,dist,adjacent,enemies,target,nearestEnemy,actual,currentAs,applyCC,shurinBasic,move,periodicAndSkills,tick,timeoutResult,healingSong,heal,damage,executeTarget,reduceSkillCooldown,basicAttack,triggerPeacemaker,currentAtk,currentAmp,synergySnapshot,roleActive,maidBasic,matsuriKill,pajamaTick};Object.defineProperties(api.runtime,{stage:{get:()=>stage},shared:{get:()=>shared},units:{get:()=>units},time:{get:()=>time}});
+ api.runtime={makeUnit,resetCombatState,roleBuff,lockSynergies,prepareBattle,seeded,sourceStats,activateSource,recordSourceDamage,dist,adjacent,adaptive,enemies,target,nearestEnemy,actual,currentAs,applyCC,shurinBasic,move,periodicAndSkills,tick,timeoutResult,healingSong,heal,damage,executeTarget,reduceSkillCooldown,basicAttack,triggerPeacemaker,currentAtk,currentAmp,synergySnapshot,roleActive,maidBasic,matsuriKill,pajamaTick};Object.defineProperties(api.runtime,{stage:{get:()=>stage},shared:{get:()=>shared},units:{get:()=>units},time:{get:()=>time}});
  return api;
 }
-const api={CombatEngine,toCombatPosition,validateConfig,DT,coefficients,ARENA_REGIONS,pickArenaRegion};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ERCombat=api;
+const api={CombatEngine,toCombatPosition,validateConfig,DT,coefficients,growth,baseStatsAt,affiliationTier,ARENA_REGIONS,pickArenaRegion};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ERCombat=api;
 })(globalThis);

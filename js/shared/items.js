@@ -1,6 +1,7 @@
 "use strict";
 // L.I.V.E. 아이템 정본 2026-10-07 + M0 후속 확정 규칙
 (function(root){
+ const itemRules=(typeof module==='object'&&module.exports?require('./game-data.js'):root.LIVEGameData).itemRules;
  const basics=[['검집',{atk:10}],['금팔찌',{amp:15}],['방탄 조끼',{hp:100}],['사슬 갑옷',{def:10}],['화살통',{as:.10}],['전자 부품',{crit:.10}],['철사',{penFlat:8}]];
  const recipes=[
  ['오토-암즈',0,0,{atk:25}],['블레이드 부츠',0,1,{atk:10,amp:35}],['스펙터',0,2,{atk:20,hp:150}],['아오자이',0,3,{atk:20,def:20}],['미스릴 퀴버',0,4,{atk:15,as:.20}],['레이더',0,5,{atk:10,crit:.20,as:.16}],['서슬가시 체인',0,6,{atk:20,penFlat:15}],
@@ -22,7 +23,7 @@
  const db=new Proxy(all,{get(obj,k){if(k==='천상의 메아리')return {name:k,basic:false,bound:true,stats:{},effectId:null};if(k===REMOVER)return remover;if(typeof k!=='string')return obj[k];return obj[k]||(k.startsWith(BLOOD)?bloodItem(k):null)}});
  function makeBlood(info){const stats=Object.entries(info.stats).filter(([,v])=>v>1e-9).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k}=${+v.toFixed(6)}`).join(',')||'atk=0';return `${BLOOD}+${info.level}~${stats}`}
  const displayName=name=>{const b=bloodInfo(name);return b?`${BLOOD} +${b.level}`:name};
- const craft=(a,b)=>{if([a,b].includes('천상의 메아리')||a===REMOVER||b===REMOVER)return null;const ba=bloodInfo(a),bb=bloodInfo(b);if(ba||bb){if(ba&&bb)return null;const info=ba||bb,other=db[ba?b:a];if(!other||other.bloodMoon)return null;const stats={...info.stats};for(const [k,v]of Object.entries(other.stats||{}))stats[k]=(stats[k]||0)+v*.5;return makeBlood({level:info.level+1,stats})}return recipeMap[key(a,b)]||null};
+ const craft=(a,b)=>{if([a,b].includes('천상의 메아리')||a===REMOVER||b===REMOVER)return null;const ba=bloodInfo(a),bb=bloodInfo(b);if(ba||bb){if(ba&&bb)return null;const info=ba||bb,other=db[ba?b:a];if(!other||other.bloodMoon)return null;const stats={...info.stats};for(const [k,v]of Object.entries(other.stats||{}))stats[k]=(stats[k]||0)+v*itemRules.blood.absorb;return makeBlood({level:info.level+1,stats})}return recipeMap[key(a,b)]||null};
  // M9-07: custom transcendent craft output. Original two completed items are consumed server-side.
  for(const [label,stats] of [['공격',{atk:38,as:.16}],['주문',{amp:60,as:.08}],['수호',{hp:430,def:28}]]){
   const name='초월:'+label;db[name]={name,basic:false,stats,effectId:name,purpleForge:true};

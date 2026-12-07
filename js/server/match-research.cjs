@@ -2,15 +2,14 @@
 // Immutable per-participant final formation. No mutation of combat or economy state.
 const {roster}=require('../shared/roster.js');
 const byId=Object.fromEntries(roster.map(r=>[r.id,r]));
-const single=new Set(['페르소나','에레보스','여행자','고양이','무기상인','저격수','사냥꾼','피의 나선','리로드','군악대','새해']);
-function tier(name,count){return ['발렌타인','VF폭주','청부업자'].includes(name)?Math.min(count,2):['단검','마술사'].includes(name)?Math.min(count,1):single.has(name)?count:['애증','치유의 노래'].includes(name)?Math.min(1,count):count>=3?3:count>=2?2:0;}
+const {affiliationTier:tier,roleActive,roleAt}=require('../shared/game-data.js');
 function lineup(p){return (p.team||[]).map(u=>({characterId:u.characterId,star:u.star,x:u.x,y:u.y,items:[...(u.items||[])]}));}
 function formationSynergies(team,p={}){
  const counts=new Map(),roles=new Map(),unique=new Map();for(const u of team)if(!unique.has(u.characterId))unique.set(u.characterId,u);
  const aug=p.augments||[],extra=aug.includes('P08')?(p.purpleChoice?.affiliation||byId[team[0]?.characterId]?.affiliations?.[0]||'수영복'):null;
  const triple=aug.includes('P33')?([...unique.keys()].find(id=>team.filter(u=>u.characterId===id).length>=3)||team.find(u=>u.star>=2)?.characterId):null;
  for(const u of unique.values()){const aff=new Set(byId[u.characterId]?.affiliations||[]);if(extra)aff.add(extra);for(const n of aff)if(n!=='현우정신')counts.set(n,(counts.get(n)||0)+(u.characterId===triple?3:1));}
- for(const u of team){const role=u.characterId==='irem'?(u.x===0?'원거리 스킬':'근거리 스킬'):byId[u.characterId]?.role;const active=['전사','근거리 스킬'].includes(role)?u.x>=1:role==='탱커'?u.x===2:['원거리 평타','원거리 스킬'].includes(role)?u.x<=1:['암살자','서포터'].includes(role);if(active)roles.set(role,(roles.get(role)||0)+1);}
+ for(const u of team){const role=roleAt(byId[u.characterId],u.x);const active=roleActive(role,u.x);if(active)roles.set(role,(roles.get(role)||0)+1);}
  if(team.some(u=>u.characterId==='hyunwoo'&&u.x===2)&&team.filter(u=>u.x===2).length===1)counts.set('현우정신',1);
  return [...[...counts].map(([name,count])=>({name,count,tier:name==='현우정신'?1:tier(name,count),kind:'affiliation'})).filter(s=>s.tier),...[...roles].map(([name,count])=>({name,count,tier:1,kind:'role'}))];
 }

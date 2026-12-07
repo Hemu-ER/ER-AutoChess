@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..');const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const aug=require('../js/server/match-augment.cjs'),ec=require('../js/server/match-economy.cjs');
 let checks=0;const ok=(x,msg)=>{assert.ok(x,msg);checks++};
+const codex=read('js/client/codex.js'),codexCSS=read('css/codex.css'),sharedData=require('../js/shared/game-data.js');
 const client=read('js/client/multiplayer.js'),ui=read('js/client/game.js'),html=read('index.html'),css=read('css/base.css'),descriptions=read('js/client/m909-infusion-text.js'),catalog=read('js/shared/infusion-catalog.js');
 ok(/augmentReroll:\(round,choice\)=>api\('augment-reroll',\{round,choice\}\)/.test(client),'client reroll passes choice');
 ok(ui.includes('augmentReroll(net.round,choice)'),'game rerolls selected slot');
@@ -23,9 +24,10 @@ ok(ui.includes('const changed=JSON.stringify(teams.A)!==JSON.stringify(authorita
 ok(!/class="m904-qa-link"/.test(ui),'no QA lab inside inventory');
 ok(ui.includes("p.slot===slot?'div':'button type=\"button\""),'self standings row is not clickable button');
 ok(html.includes('css/base.css')&&css.includes('Original: m909-polish.css')&&html.includes('m909-infusion-text.js'),'new visuals and descriptions loaded');
-for(const key of ['m909-opening','m902-infusion-card','m902-download','m904-selected','m904StarBadge','m905-codex-detail'])ok(ui.includes(key),'legacy animations preserved '+key);
-ok(ui.includes('data-codex-stages')&&ui.includes('data-stage="gray"')&&ui.includes('data-stage="blue"')&&ui.includes('data-stage="purple"'),'codex separated by stage');
-ok(ui.includes('LIVEInfusionText.explain(c)')&&ui.includes('LIVEInfusionText.stage(c.tier)'),'infusion codex has complete sentence descriptions and stage labels');
+for(const key of ['m909-opening','m902-infusion-card','m902-download','m904-selected','m904StarBadge'])ok(ui.includes(key),'legacy animations preserved '+key);
+ok(codex.includes('data-filter-key')&&codex.includes('c.tier===s.tier')&&['gray','blue','purple'].every(t=>codexCSS.includes('data-tier="'+t+'"')),'codex separated by stage');
+ok(codexCSS.includes('transition:background')&&codexCSS.includes('prefers-reduced-motion:reduce')&&codex.includes('data-codex-detail'),'replacement codex motion and detail retained');
+ok(codex.includes('infusionText.explain(c)')&&codex.includes('infusionText.stage(c.tier)')&&ui.includes('infusionText:window.LIVEInfusionText'),'infusion codex has complete sentence descriptions and stage labels');
 ok(css.includes('.mastery-track>i')&&css.includes('m909WaterFlow'),'mastery bar has smooth liquid fill');
 ok(css.includes('shop-portrait')&&css.includes('bench-portrait')&&ui.includes('const closeup='),'shop and bench cropped faces');
 ok(css.includes('.m907-purple-vfx{display:none'),'infusion effect notifications suppressed');
@@ -40,5 +42,5 @@ for(const card of [...aug.CARDS.blue,...aug.CARDS.purple]){
  const description=inf.explain(card);ok(typeof description==='string'&&description.length>=50&&/[.!?]$/.test(description),'complete description '+card.id);
 }
 ok(inf.stage('gray')==='1단계'&&inf.stage('blue')==='2단계'&&inf.stage('purple')==='3단계','stage labels correct');
-for(const term of ['ATK','AMP','AS','DEF','HP'])ok(ui.includes("replace(/\\b"+term+"\\b/g,")||ui.includes("replace(/\b"+term+"\b/g,"),'term display mapping '+term);
+for(const [term,label] of Object.entries({ATK:'공격력',AMP:'스킬 증폭',AS:'공격 속도',DEF:'방어력',HP:'체력'}))ok(sharedData.normalize(term)===label,'term display mapping '+term);
 console.log('M9-09 UX REGRESSION PASS:',checks,'checks · starter, 3-slot reroll, stage text, portraits, animations');

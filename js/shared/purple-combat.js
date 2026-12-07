@@ -3,6 +3,7 @@
 (function(root){'use strict';
 function create(ctx){
  const {config,rng,log,emit,damage,heal,applyCC,dist,makeUnit,resetCombatState,itemDB}=ctx;
+ const {itemRules,roleRules}=(typeof module==='object'&&module.exports?require('./game-data.js'):root.LIVEGameData);
  const zones=typeof module==='object'&&module.exports?require('./board-effects.js'):root.LIVEBoardEffects;
  const ids={A:new Set(config.augmentsA||[]),B:new Set(config.augmentsB||[])};
  const has=(t,id)=>ids[t]?.has(id)||false,now=()=>ctx.time(),units=()=>ctx.units();
@@ -60,22 +61,22 @@ function create(ctx){
    if(has(t,'P35')){const round=config.round||1,r=round>=16?2:round>=6?1.8:1.6;for(const u of a)if(!(u.equipment||[]).some(i=>itemDB.all?.[i]&&!itemDB.all[i].basic)){for(const k of ['hp','atk','amp'])stat(u,k,r)}icon(t,'P35',`맨손 강화 ×${r}`)}
    if(has(t,'P03')){const items=a.flatMap(u=>(u.equipment||[]).filter(i=>itemDB.all?.[i]&&!itemDB.all[i].basic&&!i.startsWith('초월:')).map(i=>({u,item:i})));const pick=items.find(x=>x.item===chosen(t,'item',null))||items[0];if(pick&&!pick.item.startsWith('초월:')){for(const u of a.filter(u=>u!==pick.u)){applyItemStats(u,pick.item,.75);u.itemEffects??={};u.itemEffects[pick.item]??={count:0,until:0,next:1,readyAt:0,delayed:[],targets:{},bonusApplied:false};}st[t].copiedItem=pick.item;icon(t,'P03',`${pick.item} 능력치 75% · 고유효과 복제`)}}
    if(has(t,'P04')){for(const u of a){const roleFactor=k=>u.role===k?.30:.80;
-  // One pass through the five positional role bonuses; independent of board position.
-  const warrior=roleFactor('전사'),tank=roleFactor('탱커'),ranged=roleFactor('원거리 평타'),caster=roleFactor('원거리 스킬'),melee=roleFactor('근거리 스킬');
-  stat(u,u.main==='atk'?'atk':'amp',1+.15*warrior);stat(u,'hp',1+.1*warrior+.20*tank+.05*roleFactor('서포터'));u.def+=10*warrior+20*tank;
-  stat(u,'atk',1+.20*ranged);stat(u,'amp',1+.25*caster+.20*melee+.05*roleFactor('서포터'));
-  u.as*=1+.10*warrior+.10*tank+.20*ranged+.10*caster+.15*melee+.05*roleFactor('서포터');mark(u,'allRoles').assassin=roleFactor('암살자');
+  const warrior=roleFactor('전사'),tank=roleFactor('탱커'),ranged=roleFactor('원거리 평타'),caster=roleFactor('원거리 스킬'),melee=roleFactor('근거리 스킬'),support=roleFactor('서포터');
+  const w=roleRules.전사.self,tk=roleRules.탱커.self,r=roleRules['원거리 평타'].self,c=roleRules['원거리 스킬'].self,m=roleRules['근거리 스킬'].self,sp=roleRules.서포터.team;
+  const key=u.main;stat(u,key,1+w.adaptive*warrior);stat(u,'hp',1+w.hp*warrior+tk.hp*tank+sp*support);u.def+=w.def*warrior+tk.def*tank;
+  stat(u,'atk',1+r.atk*ranged+(key==='atk'?sp*support:0));stat(u,'amp',1+c.amp*caster+m.amp*melee+(key==='amp'?sp*support:0));
+  u.as*=1+w.as*warrior+tk.as*tank+r.as*ranged+c.as*caster+m.as*melee+sp*support;mark(u,'allRoles').assassin=roleFactor('암살자');
  }icon(t,'P04','7역할 시너지 · 위치 무시 적용')}
    if(has(t,'P11')&&!has(t,'P24')&&a.length>=2){const trio=a.slice(0,3),max=trio.reduce((s,u)=>s+u.maxHp,0)*1.5;st[t].heart={ids:trio.map(u=>u.id),shares:Object.fromEntries(trio.map(u=>[u.id,u.maxHp*1.5])),max,hp:max};for(const u of trio)mark(u,'heart').active=true;icon(t,'P11','공유 HP '+Math.round(max))}
    if(has(t,'P24')&&a.length>=3){const lead=a[0],rest=a.slice(1,3);const old=lead.maxHp;lead.maxHp=a.slice(0,3).reduce((s,u)=>s+u.maxHp,0)*1.25;lead.hp=lead.maxHp;lead.atk=a.slice(0,3).reduce((s,u)=>s+u.atk,0)*.85;lead.amp=a.slice(0,3).reduce((s,u)=>s+u.amp,0)*.85;lead.purpleFusion={parts:a.slice(0,3).map(u=>u.characterId),cool:3};for(const u of rest){u.purpleMerged=true;u.dead=true;u.hp=0}icon(t,'P24',lead.name+' 키메라 융합',lead)}
    if(has(t,'P33')&&!has(t,'P24')&&st[t].p33){const three=st[t].p33,lead=three[0];lead.maxHp=Math.max(lead.maxHp,three.length===1?(ctx.byId?.[lead.characterId]?.baseStats?.hp||lead.maxHp)*3:three.reduce((s,u)=>s+u.maxHp,0));lead.hp=lead.maxHp;lead.atk=Math.max(...three.map(u=>u.atk))*1.6;lead.amp=Math.max(...three.map(u=>u.amp))*1.6;for(const u of three.slice(1)){u.dead=true;u.purpleMerged=true;u.hp=0}lead.purpleSynergyCopies=3;icon(t,'P33','특수 합성: 시너지 3인 취급',lead)}
    if(has(t,'P20')){for(const u of a)u.range=5;icon(t,'P20','전원 사거리 5 · 후열 우선')}
    if(has(t,'P23'))icon(t,'P23','행동불능 저항 활성');
-   for(const u of a)if(u.equipment?.includes('초월:수호')){protect(u,u.maxHp*.18);mark(u,'forgeGuard').next=5;icon(t,'P19','초월 수호 보호막',u)}
+   for(const u of a)if(u.equipment?.includes('초월:수호')){protect(u,u.maxHp*itemRules.forgeGuard.ratio);mark(u,'forgeGuard').next=itemRules.forgeGuard.period;icon(t,'P19','초월 수호 보호막',u)}
    if(has(t,'P25')){const cells=chosen(t,'tiles',a.slice(0,2).map(u=>[depth(u),u.initialY]));st[t].tileSet=new Set(cells.map(v=>v.join(',')));icon(t,'P25','강화칸 2개 활성')}
    if(has(t,'P27')){const credits=Math.min(30,Math.max(0,Number(config.purpleCredits?.[t]??config.credits?.[t]??0)));for(const u of a){stat(u,'atk',1+credits*.02);stat(u,'amp',1+credits*.02)}icon(t,'P27',`남은 크레딧 ${credits}C 전투 강화`)}
    if(has(t,'P31')){const spent=Math.min(20,Math.max(0,Number(config.purpleSpent?.[t]||0)));for(const u of a)protect(u,u.maxHp*.008*spent);hitTeam(t,e=>e.maxHp*.012*spent,true,'현금 소각');icon(t,'P31',`${spent}C 연소 · 최대 HP 피해와 보호막`)}
-   if(has(t,'P37')&&enemy.length){const best=[...enemy].sort((a,b)=>(b.main==='atk'?b.atk:b.amp)-(a.main==='atk'?a.atk:a.amp))[0];const k=best.main==='atk'?'atk':'amp';const amount=best[k]*(best.role==='보스'?.15:.30);if(best.role!=='보스')best[k]-=amount;const receivers=allies(t);for(const u of receivers)u[u.main==='atk'?'atk':'amp']+=amount/receivers.length;icon(t,'P37',best.name+' 주능력치 탈취')}
+   if(has(t,'P37')&&enemy.length){const best=[...enemy].sort((a,b)=>(b.main==='atk'?b.atk:b.amp)-(a.main==='atk'?a.atk:a.amp))[0];const k=best.main==='atk'?'atk':'amp';const amount=best[k]*(best.role==='보스'?.15:.30);if(best.role!=='보스')best[k]-=amount;const receivers=allies(t);for(const u of receivers)u[u.main==='atk'?'atk':'amp']+=amount/receivers.length;icon(t,'P37',best.name+' 적응형 탈취')}
    if(has(t,'P38')){for(const u of a)u.critChance=(u.critChance||0)+.35;icon(t,'P38','스킬 치명타 개방')}
    if(has(t,'P41')){const tactic=chosen(t,'tactic','rush');st[t].tactic=tactic;if(tactic==='shield'){for(const u of a)protect(u,u.maxHp*.4)}icon(t,'P41',tactic==='rush'?'전격전':tactic==='shield'?'철벽전':'장기전')}
    if(has(t,'P42')){const moved=[];st[t].flipCells=[];for(const e of enemy){const ownX=depth(e);if(ownX===0||ownX===2){const endOwn=2-ownX;st[t].flipCells.push({x:e.x,y:e.y});e.x=e.team==='A'?endOwn:5-endOwn;st[t].flipCells.push({x:e.x,y:e.y});moved.push(e)}else mark(e,'unmoved').until=6}for(const e of moved)extra(a[0],e,e.maxHp*.15,true,'뒤집힌 무대');icon(t,'P42','적 전열·후열 반전')}
@@ -112,7 +113,7 @@ function create(ctx){
   const boost=buffs(src);raw*=boost.attackMult;if(kind==='skill')raw*=1+boost.spellMult;
   if(src.purpleMerged||src.dead)return 0;
   if((has(t,'P20')&&kind==='basic')&&isRear(dst))raw*=1.2;
-  if(has(t,'P04')&&src.purple?.allRoles?.assassin&&(kind==='basic'||kind==='skill')&&isRear(dst))raw*=1+.3*src.purple.allRoles.assassin;
+  if(has(t,'P04')&&src.purple?.allRoles?.assassin&&(kind==='basic'||kind==='skill')&&isRear(dst))raw*=1+roleRules.암살자.rearDamage*src.purple.allRoles.assassin;
   if(has(t,'P25')&&(kind==='basic'||kind==='skill')&&st[t].tileSet?.has(tile(src)))raw*=1.3;
   if(has(t,'P41')&&st[t].tactic==='rush'&&now()<5)raw*=1.5;
   if(st[t].losingBoost&&(kind==='basic'||kind==='skill'))raw*=1+st[t].losingBoost;
@@ -140,7 +141,7 @@ function create(ctx){
   if(t&&has(t,'P22')&&(kind==='basic'||kind==='skill')&&!opt.itemDamage){const v=st[t].explosion;if(v)v.records[dst.id]=(v.records[dst.id]||0)+eff}
   if(t&&has(t,'P21')&&(kind==='basic'||kind==='skill')&&!opt.itemDamage){for(const e of foes(t).filter(u=>u!==dst))extra(src,e,eff*.3,true,'연쇄 판결')}
   if(has(other,'P26')&&dst.role!=='소환수'){const v=st[other].retaliation;if(v)v.pool+=eff}
-  if(t&&has(t,'P19')&&kind==='basic'&&src.equipment?.includes('초월:공격')){const v=mark(src,'forgeAtk');v.count=(v.count||0)+1;if(v.count>=3){v.count=0;extra(src,dst,src.atk*.9,false,'초월:공격');icon(t,'P19','초월 공격 추가타',src)}}
+  if(t&&has(t,'P19')&&kind==='basic'&&src.equipment?.includes('초월:공격')){const v=mark(src,'forgeAtk');v.count=(v.count||0)+1;if(v.count>=itemRules.forgeAttack.attacks){v.count=0;extra(src,dst,src.atk*itemRules.forgeAttack.ratio,false,'초월:공격');icon(t,'P19','초월 공격 추가타',src)}}
   if(t&&has(t,'P28')&&kind==='basic'&&src.role!=='소환수'&&!opt.itemDamage){st[t].attacks=(st[t].attacks||0)+1;if(st[t].attacks>=8){st[t].attacks=0;const sum=allies(t).reduce((s,u)=>s+u.atk*Math.max(.1,u.as),0);extra(src,dst,sum*.8,false,'동시의 박자');icon(t,'P28','8회 적중 연계 타격',src)}}
   if(t&&has(t,'P12')&&st[t].infected?.has(dst.id)&&(kind==='basic'||kind==='skill'))recover(src,eff*.25);
   if(t&&has(t,'P29')&&kind==='basic'&&!dst.dead&&dst.hp>0&&dst.hp/dst.maxHp<.15&&dst.role!=='보스'&&ctx.executeTarget(src,dst,'집행자의 명령')){src.purpleExecutorUntil=now()+4;icon(t,'P29',dst.name+' 처형',src)}
@@ -150,7 +151,7 @@ function create(ctx){
   if(t&&has(t,'P32')&&dst.role!=='소환수'&&dst.role!=='보스'&&st[t].summons!==3){const allSummons=all(t).filter(u=>u.purpleGhost&&!u.dead);if(allSummons.length<3){const occupied=new Set(units().filter(u=>!u.dead).map(u=>`${u.x},${u.y}`));let cells=[];for(let x=0;x<6;x++)for(let y=0;y<3;y++)if(!occupied.has(`${x},${y}`))cells.push({x,y,dist:Math.abs(dst.x-x)+Math.abs(dst.y-y)});cells.sort((a,b)=>a.dist-b.dist);if(cells.length){const loc=cells[0],g=makeUnit(dst.characterId,Math.min(3,dst.star),t,1,loc,'ghost:'+dst.id);g.role='소환수';g.aff=[];g.name='징집 망령';g.maxHp=Math.max(1,dst.maxHp*.55);g.hp=g.maxHp;g.atk=dst.atk*.55;g.amp=0;g.range=dst.range;g.purpleGhost=true;g.equipment=[];g.nextAttack=now()+1/Math.max(.1,g.as);units().push(g);icon(t,'P32',dst.name+' 망령 징집',g)}}}
   if(has(other,'P05')&&!st[other].revived&&allies(other,false).every(u=>u.dead)){st[other].revived=true;for(const u of allies(other,false)){if(u.purpleMerged)continue;u.dead=false;u.hp=Math.max(1,u.maxHp*.25);u.ccUntil=now()}icon(other,'P05','전원 부활')}
  }
- function onSkill(u){const t=u.team;if(has(t,'P19')&&u.equipment?.includes('초월:주문')){const v=mark(u,'forgeSpell');v.count=(v.count||0)+1;if(v.count>=2){v.count=0;for(const e of foes(t))extra(u,e,u.amp*.8,false,'초월:주문');icon(t,'P19','초월 주문 광역효과',u)}}
+ function onSkill(u){const t=u.team;if(has(t,'P19')&&u.equipment?.includes('초월:주문')){const v=mark(u,'forgeSpell');v.count=(v.count||0)+1;if(v.count>=itemRules.forgeSpell.casts){v.count=0;for(const e of foes(t))extra(u,e,u.amp*itemRules.forgeSpell.ratio,false,'초월:주문');icon(t,'P19','초월 주문 광역효과',u)}}
  if(!has(t,'P02')&&!has(t,'P24')&&!has(t==='A'?'B':'A','P15'))return;
   if(has(t,'P02')&&u.purple?.transcend?.active&&u.star===4){for(const e of foes(t).slice(0,3))extra(u,e,(u.main==='atk'?u.atk:u.amp)*.5,false,'초월자');icon(t,'P02','초월 스킬 여파',u)}
 
@@ -160,7 +161,7 @@ function create(ctx){
  function beforeTarget(u,es){if(!has(u.team,'P20')||u.role==='소환수')return es;return [...es].sort((a,b)=>{const ad=a.team==='A'?a.initialX:5-a.initialX,bd=b.team==='A'?b.initialX:5-b.initialX;return ad-bd||dist(u,a)-dist(u,b)})}
  function tick(){for(const t of ['A','B']){
   const a=allies(t),es=foes(t);if(!a.length||!es.length)continue;
-  if(has(t,'P19'))for(const u of a)if(u.equipment?.includes('초월:수호')){const v=mark(u,'forgeGuard');if(now()>=(v.next||5)){protect(u,u.maxHp*.18);v.next=now()+5;icon(t,'P19','초월 수호 재보호막',u)}}
+  if(has(t,'P19'))for(const u of a)if(u.equipment?.includes('초월:수호')){const v=mark(u,'forgeGuard');if(now()>=(v.next||itemRules.forgeGuard.period)){protect(u,u.maxHp*itemRules.forgeGuard.ratio);v.next=now()+itemRules.forgeGuard.period;icon(t,'P19','초월 수호 재보호막',u)}}
   if(has(t,'P06')){const line=st[t].line;if(line?.kind==='h'&&ready(t,'trip',6,true)){hitTeam(t,a.reduce((s,u)=>s+u.atk,0)*1.3,false,'삼목의 왕');icon(t,'P06','가로 포격')}if(line?.kind==='v'&&ready(t,'trip',5)){for(const u of a)recover(u,u.maxHp*.15);icon(t,'P06','세로 회복')}}
   if(has(t,'P07')&&ready(t,'dice',7,1.5)){const roll=Math.floor(rng()*6);if(roll===0)hitTeam(t,e=>e.maxHp*.12,true,'신의 주사위');else if(roll===1)a.forEach(u=>recover(u,u.maxHp*.2));else if(roll===2)a.forEach(u=>protect(u,u.maxHp*.25));else if(roll===3)es.forEach(u=>applyCC(u,.8,a[0]));else if(roll===4){st[t].diceDamageUntil=now()+4}else{const dead=allies(t,false).find(u=>u.dead&&!u.purpleMerged);if(dead){dead.dead=false;dead.hp=dead.maxHp*.25;const h=heartOf(dead);if(h){h.hp=Math.max(h.hp,h.max*.25);syncHeart(dead,h)}}else a.forEach(u=>protect(u,u.maxHp*.15))}icon(t,'P07',`신의 주사위: ${['적 전체 피해','아군 전체 회복','아군 전체 보호막','적 전체 행동불능','아군 피해량 증가','아군 부활 또는 보호막'][roll]}`)}
   if(has(t,'P12')&&ready(t,'infectionDot',1)){for(const e of es.filter(x=>st[t].infected?.has(x.id)))extra(a[0],e,e.maxHp*.05,false,'붉은 전염')}if(has(t,'P12')&&st[t].infectionNext<=now()){const candidates=es.filter(u=>!st[t].infected.has(u.id));if(candidates.length){st[t].infected.add(candidates[0].id);mark(candidates[0],'infected').active=true;icon(t,'P12',candidates[0].name+' 감염 확산')}st[t].infectionNext=now()+6}

@@ -87,7 +87,7 @@ const roster=[
     "as": 0.72
   },
   "implemented": true,
-  "main": "hp",
+  "main": "amp",
   "asset": {
     "sd": "assets/characters/elena.webp"
   }
@@ -833,7 +833,7 @@ const roster=[
       "as": 0.72
     },
     "implemented": true,
-    "main": "atk",
+    "main": "amp",
     "asset": {
       "sd": "assets/characters/mirka.webp"
     }
@@ -920,7 +920,7 @@ roster.push(...[
   "baseStats": {
    "hp": 825,
    "atk": 53,
-   "amp": 65,
+   "amp": 0,
    "range": 1,
    "def": 28,
    "as": 0.9
@@ -1038,7 +1038,7 @@ roster.push(...[
   "baseStats": {
    "hp": 1050,
    "atk": 60,
-   "amp": 68,
+   "amp": 0,
    "range": 1,
    "def": 36,
    "as": 0.82
@@ -1086,7 +1086,7 @@ roster.push(...[
   "baseStats": {
    "hp": 965,
    "atk": 59,
-   "amp": 65,
+   "amp": 0,
    "range": 1,
    "def": 32,
    "as": 0.82
@@ -1156,7 +1156,7 @@ roster.push(...[
   "baseStats": {
    "hp": 935,
    "atk": 68,
-   "amp": 65,
+   "amp": 0,
    "range": 3,
    "def": 29,
    "as": 0.85
@@ -1278,4 +1278,4 @@ Object.assign(roster.find(r=>r.id==="charlotte"),{
 roster.find(r=>r.id==='cathy').affiliations.push('단검');
 roster.find(r=>r.id==='mirka').affiliations.push('뒷골목');
 function freeze(v){if(v&&typeof v==='object'){Object.freeze(v);for(const x of Object.values(v))freeze(x)}return v}
-for(const r of roster)freeze(r);freeze(roster);const byId=Object.freeze(Object.fromEntries(roster.map(r=>[r.id,r])));const api={roster,byId};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ERRoster=api;})(globalThis);
+for(const r of roster){if(!['atk','amp'].includes(r.main)||r.main==='atk'&&r.baseStats.amp!==0)throw new Error('Invalid adaptive base: '+r.id);freeze(r)}freeze(roster);const byId=Object.freeze(Object.fromEntries(roster.map(r=>[r.id,r])));const api={roster,byId};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ERRoster=api;})(globalThis);
