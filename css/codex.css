@@ -284,3 +284,22 @@ body[data-app-mode="game"]:not([data-live-scene="formation"]) .game-bottom-dock 
 
 #liveCodex.live-codex-v3 .lc-inline-term{display:inline;padding:0 1px;border:0;border-radius:2px;background:transparent;box-shadow:none;color:#a1dfd1;font:inherit;text-decoration:underline dotted;text-underline-offset:3px;vertical-align:baseline}
 #liveCodex.live-codex-v3 .lc-inline-term:hover{background:#28443f}
+
+/* Tablet launcher and shared readable skill emphasis. */
+#liveCodex [hidden]{display:none!important}
+#liveCodex .lc-launcher{flex:1;min-height:0;overflow:auto;padding:clamp(18px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:24px}
+#liveCodex .lc-launcher h3{font-size:clamp(20px,3vw,32px);margin:0;text-align:center}
+#liveCodex .lc-app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px;max-width:900px;width:100%;margin:0 auto}
+#liveCodex .lc-app-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:150px;padding:14px;border-radius:22px;background:linear-gradient(145deg,#263c49,#101e29);transition:transform 180ms ease,background 180ms ease}
+#liveCodex .lc-app-grid button>span{display:grid;place-items:center;width:55px;height:55px;border-radius:15px;background:#385c66;color:#bdebe1;font-size:34px}
+#liveCodex .lc-app-grid button b{font-size:18px;word-break:keep-all}
+#liveCodex .lc-app-grid button small{font-size:12px;color:#a9c3c8;word-break:keep-all}
+#liveCodex .lc-app-grid button:hover{transform:translateY(-3px);background:#29434c}
+#liveCodex .lc-app-grid button:active{transform:scale(.94)}
+#liveCodex.live-codex-v3 .lc-nav{grid-template-columns:repeat(7,minmax(0,1fr))}
+#liveCodex .lc-skill p{word-break:keep-all;overflow-wrap:anywhere;line-height:1.65}
+#liveCodex .lc-value,.live-skill-value{color:#ebcf8b;font-weight:800}
+#liveCodex .lc-stat-grid small{word-break:keep-all;white-space:nowrap}
+#liveCodex .lc-unit-tile .lc-cost{white-space:nowrap;font-size:10px}
+#liveCodex .lc-list,#liveCodex .lc-detail{scrollbar-width:thin;scrollbar-color:#648e95 #13232b}
+@media(max-width:720px){#liveCodex.live-codex-v3 .lc-nav{grid-template-columns:repeat(3,minmax(0,1fr))}#liveCodex .lc-launcher{justify-content:flex-start}#liveCodex .lc-app-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#liveCodex .lc-app-grid button{min-height:115px}}

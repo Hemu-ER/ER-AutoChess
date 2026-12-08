@@ -49,7 +49,7 @@ function replay(){return engine(formation,[subject('echion'),subject('eva',0,2),
 assert.deepEqual(replay(),replay());
 assert.equal(replay().synergies.A.affiliations.사관후보생.tier,3);
 durations.sort((a,b)=>a-b);
-console.log('Content PASS:',durations.length,'matchups, all 15 actives, replay, dagger, aura, dedicated slot; median',durations[202].toFixed(2),'s, under 10s',durations.filter(t=>t<10).length);
+console.log('Content PASS:',durations.length,'matchups, all 15 actives, replay, dagger, aura, dedicated slot; median',durations[202].toFixed(2),'s, under 10s',durations.filter(t=>t<10).length,'target 20–35s',durations.filter(t=>t>=20&&t<=35).length,'timeout',durations.filter(t=>t>=59.95).length);
 // A removed or sold Priya never drops the innate item. Both slot caps allow crafting in place.
 for(const expanded of [false,true]){
  const a=economy.makeInitial();a.augmentIds=expanded?['P09']:[];
@@ -84,7 +84,7 @@ for(const expanded of [false,true]){
 }
 {
  const e=engine([subject('priya'),subject('eleven',1,2)],[subject('wild_bear')]);
- const [u,t]=e.runtime.units;for(let i=0;i<20;i++)e.runtime.activateSource(u,'개화의 선율','skill');
+ const [u,t]=e.runtime.units;for(let i=0;i<100;i++)e.runtime.activateSource(u,'개화의 선율','skill');
  close(t.blueShields.reduce((sum,v)=>sum+v.amount,0),t.maxHp*.1);
  for(const a of e.runtime.units)a.nextAttack=Infinity;
  for(let i=0;i<82;i++)e.runtime.tick(.05);

@@ -77,17 +77,17 @@ const skinName=r=>r?.skin||identityInfo[r?.id]?.skin||r?.name||'-';
 
 // 전투 엔진의 실제 계수표를 그대로 읽어 상세 툴팁에 표시한다.
 // 값이 바뀌면 combat-engine.js만 고쳐도 상세 수치가 같이 따라가도록 한 곳에서 관리한다.
-function fmtCoeff(v,type){if(type==='flat')return fmtStat(v,1);return `${fmtStat(v*100,1)}%`}
+function fmtCoeff(v,type){if(type==='flat')return fmtStat(v,3);return `${fmtStat(v*100,3)}%`}
 function coefficientDetailHtml(id,star){
  const detailed=LIVEGameData.detailFor(id,star);if(detailed)return '<div class="skill-detail-panel">'+Object.values(detailed).map(([title,detail])=>'<p><b>'+esc(title)+'</b> '+termMarkup(detail)+'</p>').join('')+'</div>';
  const table=combatCoefficients[id]||{},rows=[];
  for(const [key,vals] of Object.entries(table)){
   const meta=coefficientLabelOverrides[`${id}.${key}`]||coefficientLabels[key]||[key,'','ratio'];
   const arr=Array.isArray(vals)?vals:[vals,vals,vals];
-  rows.push(`<div class="skill-coeff-row"><b>${esc(m909DisplayStat(meta[0]))}</b><span>${meta[1]?esc(m909DisplayStat(meta[1]))+' · ':''}${arr.map((v,i)=>`<em class="${i===star-1?'current-star':''}">★${i+1} ${fmtCoeff(v,meta[2])}</em>`).join(' / ')}</span></div>`);
+  rows.push(`<div class="skill-coeff-row"><b>${esc(m909DisplayStat(meta[0]))}</b><span>${meta[1]?esc(m909DisplayStat(meta[1]))+' · ':''}${`<em class="current-star">${fmtCoeff(arr[Math.max(0,Math.min(2,star-1))],meta[2])}</em>`}</span></div>`);
  }
  const extras=characterDetailExtras[id]||[];
- return `<div class="skill-detail-panel">${rows.join('')}${extras.map(x=>`<div class="skill-detail-extra">${esc(m909DisplayStat(x))}</div>`).join('')}</div>`;
+ return `<div class="skill-detail-panel">${rows.join('')}${extras.map(x=>`<div class="skill-detail-extra">${termMarkup(LIVEGameData.starText(x,star))}</div>`).join('')}</div>`;
 }
 function ensureSkillDetailStyle(){if(document.querySelector('#skillDetailStyle'))return;const st=document.createElement('style');st.id='skillDetailStyle';st.textContent=`
  .inspect-detail-toggle{margin:.45rem 0 0;padding:.28rem .65rem;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.06);color:inherit;cursor:pointer;font:inherit;font-size:calc(.78rem + 2pt)}.inspect-detail-toggle:hover{background:rgba(255,255,255,.12)}
@@ -103,18 +103,18 @@ function ensureInspector(){
  const boardShell=document.querySelector('.board-shell');
  if(boardShell&&boardShell.parentElement===host) boardShell.insertAdjacentElement('afterend',el); else host.appendChild(el);
 }
-function fmtStat(v,d=0){return Number.isFinite(+v)?(+v).toLocaleString('ko-KR',{maximumFractionDigits:d}):'-'}
+function fmtStat(v,d=0){return Number.isFinite(+v)?(d===0?Math.trunc(+v):+v).toLocaleString('ko-KR',{maximumFractionDigits:d}):'-'}
 function showInspector(u,rOverride=null,starOverride=null){
  ensureInspector();const el=document.querySelector('#unitInspector');
  const r=rOverride||byId[u?.characterId]||{id:u?.characterId||'nina',name:u?.name||'니나',cost:'소환',role:u?.role||'소환수',affiliations:[],baseStats:{}};
  const info=skillInfo[r.id]||skillInfo[u?.characterId]||{active:['-','효과 정보 없음'],passive:['-','효과 정보 없음']};
- const bs=u?{hp:u.maxHp,atk:u.atk,amp:u.amp,def:u.def,as:u.as,range:u.range}:r.baseStats||{};
+ const bs=u?{hp:u.maxHp,atk:u.atk,amp:u.amp,def:u.def,as:u.as,range:u.range}:r.baseStats?{...r.baseStats,...LIVEGameData.baseStatsAt(r,starOverride||1)}:{};
  const dname=displayName(r),sname=skinName(r);
- const star=starOverride||u?.star||1,cost=r.id==='nina'?'소환수':`${r.cost} COST`;
+ const star=starOverride||u?.star||1,cost=r.id==='nina'?'소환수':`${r.cost} 코스트`;
  el.classList.remove('empty');
- el.innerHTML=`<div class="inspect-id"><span class="inspect-kicker">${esc(cost)} · ${esc(r.role||u?.role||'')}</span><b>${esc(dname)} <em>${m904StarBadge(star)}</em></b><small>스킨 · ${esc(sname)} · ${esc((r.affiliations||[]).join(' / ')||'소속 없음')}</small></div>
- <div class="inspect-skills"><article><span>액티브</span><b>${esc(info.active[0])}</b><p>${termMarkup(m910Effect(info.active[1]))}</p></article><article><span>패시브</span><b>${esc(info.passive[0])}</b><p>${termMarkup(m910Effect(info.passive[1]))}</p></article>${r.id!=='nina'?`<button type="button" class="inspect-detail-toggle" data-detail-id="${esc(r.id)}">${expandedSkillDetails.has(r.id)?'상세 닫기':'상세'}</button>${expandedSkillDetails.has(r.id)?coefficientDetailHtml(r.id,star):''}`:''}</div>
- <div class="inspect-stats"><span><i>체력</i><b>${fmtStat(bs.hp)}</b></span><span><i>공격력</i><b>${fmtStat(bs.atk,1)}</b></span><span><i>스킬 증폭</i><b>${fmtStat(bs.amp,1)}</b></span><span><i>방어력</i><b>${fmtStat(bs.def,1)}</b></span><span><i>공격 속도</i><b>${fmtStat(bs.as,2)}</b></span><span><i>사거리</i><b>${fmtStat(bs.range)}</b></span></div>`;
+ el.innerHTML=`<div class="inspect-id"><span class="inspect-kicker">${esc(cost)} · ${esc(u?.role||r.role||'')}</span><b>${esc(dname)} <em>${m904StarBadge(star)}</em></b><small>스킨 · ${esc(sname)} · ${esc((r.affiliations||[]).join(' / ')||'소속 없음')}</small></div>
+ <div class="inspect-skills"><article><span>액티브</span><b>${esc(info.active[0])}</b><p>${termMarkup(m910Effect(LIVEGameData.starText(info.active[1],star)))}</p></article><article><span>패시브</span><b>${esc(info.passive[0])}</b><p>${termMarkup(m910Effect(LIVEGameData.starText(info.passive[1],star)))}</p></article>${r.id!=='nina'?`<button type="button" class="inspect-detail-toggle" data-detail-id="${esc(r.id)}">${expandedSkillDetails.has(r.id)?'상세 닫기':'상세'}</button>${expandedSkillDetails.has(r.id)?coefficientDetailHtml(r.id,star):''}`:''}</div>
+ <div class="inspect-stats"><span><i>체력</i><b>${fmtStat(bs.hp)}</b></span><span><i>공격력</i><b>${fmtStat(bs.atk)}</b></span><span><i>스킬 증폭</i><b>${fmtStat(bs.amp)}</b></span><span><i>방어력</i><b>${fmtStat(bs.def)}</b></span><span><i>공격 속도</i><b>${fmtStat(bs.as,2)}</b></span><span><i>사거리</i><b>${fmtStat(bs.range)}</b></span></div>`;
 }
 
 
@@ -378,7 +378,7 @@ function openLiveCodex(){
    const timed=online&&Number.isFinite(online.endsAt)&&online.phase!=='augment-sync';
    const left=timed?Math.max(0,Math.ceil((Math.min(online.endsAt,online.earlyEndsAt||Infinity)-Date.now())/1000)):Math.max(0,roundState.remaining||0);
    const step=roundState.phase==='prep'?'준비':roundState.phase==='combat'?'전투':roundState.phase==='result'?'결과':phaseLabel();
-   return{text:`R${roundState.round} · ${step} ${left}초`,urgent:roundState.phase==='prep'&&left<=10};
+   return{text:`${roundState.round}라운드 · ${step} ${left}초`,urgent:roundState.phase==='prep'&&left<=10};
   }
  });
 }
@@ -453,7 +453,7 @@ function ensureRoundUI(){
  #characterCursorTip{position:fixed;z-index:31000;display:none;width:min(320px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;padding:10px 11px;border:1px solid rgba(159,208,195,.34);border-radius:9px;background:rgba(5,9,12,.97);box-shadow:0 10px 28px rgba(0,0,0,.46);backdrop-filter:blur(9px);color:#dce9e5;font-size:calc(.72rem + 2pt);line-height:1.4;pointer-events:none;scrollbar-width:thin}
  #characterCursorTip.show{display:block}#characterCursorTip.mobile{pointer-events:auto;width:auto;max-width:430px;max-height:min(72dvh,620px);border-radius:12px;margin:auto}
  .char-tip-head small{display:block;color:#8fa9a3;font-size:calc(.62rem + 2pt);letter-spacing:.08em}.char-tip-head b{display:block;margin:2px 0;font-size:calc(.94rem + 2pt);color:#f1f7f5}.char-tip-head b em{font-style:normal;color:#d9c78f;font-size:calc(.72rem + 2pt)}.char-tip-head span,.char-tip-skin{display:block;color:#9eb1ac;font-size:calc(.65rem + 2pt)}
- .char-tip-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}.char-tip-stats span{display:flex;justify-content:space-between;gap:6px;padding:4px 5px;border:1px solid rgba(255,255,255,.08);border-radius:5px;background:rgba(255,255,255,.025)}.char-tip-stats i{font-style:normal;color:#80958f;font-size:calc(.61rem + 2pt)}.char-tip-stats b{font-size:calc(.67rem + 2pt)}
+ .char-tip-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}.char-tip-stats span{display:grid;grid-template-columns:1fr;gap:2px;min-width:0;padding:4px 5px;border:1px solid rgba(255,255,255,.08);border-radius:5px;background:rgba(255,255,255,.025)}.char-tip-stats i{white-space:nowrap;word-break:keep-all;font-style:normal;color:#80958f;font-size:calc(.61rem + 2pt)}.char-tip-stats b{font-size:calc(.67rem + 2pt)}
  .char-tip-hint{margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);text-align:center;color:#7f958f;font-size:calc(.61rem + 2pt);letter-spacing:.04em}.char-tip-hint button{padding:5px 10px;border:1px solid rgba(159,208,195,.28);border-radius:6px;background:rgba(159,208,195,.07);color:#cfe0db;font:inherit;cursor:pointer}
  .char-tip-skin{margin-top:7px}.char-tip-skills{display:grid;gap:6px;margin-top:7px}.char-tip-skills article{padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:7px;background:rgba(255,255,255,.025)}.char-tip-skills article>span{display:block;color:#7fa79c;font-size:calc(.58rem + 2pt);letter-spacing:.12em}.char-tip-skills article>b{display:block;margin:2px 0;color:#edf6f3;font-size:calc(.74rem + 2pt)}.char-tip-skills article>p{margin:0;color:#aebeba;font-size:calc(.66rem + 2pt);line-height:1.45}
  #characterCursorTip .skill-detail-panel{margin-top:0;padding:7px 8px;font-size:calc(.64rem + 2pt)}#characterCursorTip .skill-coeff-row{gap:8px;align-items:flex-start}#characterCursorTip .skill-coeff-row span{font-size:calc(.61rem + 2pt)}#characterCursorTip .skill-detail-extra{font-size:calc(.61rem + 2pt)}
@@ -664,7 +664,7 @@ function renderRoundUI(){
  if(p.querySelector('#roundOnlineReady')){const notice=previousNotice||document.createElement('small');notice.id='roundReadyNotice';notice.setAttribute('role','status');p.querySelector('.round-actions').append(notice);}
 }
 function m909DisplayStat(text){return LIVEGameData.normalize(text)}
-function termMarkup(text){return esc(LIVEGameData.normalize(text)).replace(/인접|적응형|고정 피해|불사|행동 불능/g,term=>`<span class="live-defined-term" title="${esc(LIVEGameData.definitions[term])}">${term}</span>`)}
+function termMarkup(text){return esc(LIVEGameData.normalize(text)).replace(/(\d+(?:\.\d+)?%|\d+(?:\.\d+)?초|\d+회|\d+중첩)/g,'<strong class="live-skill-value">$1</strong>').replace(/인접|적응형|고정 피해|불사|행동 불능/g,term=>`<span class="live-defined-term" title="${esc(LIVEGameData.definitions[term])}">${term}</span>`)}
 function m910Effect(t){return window.LIVEFormalText?.formal(m909DisplayStat(t))||m909DisplayStat(t)}
 function creditHtml(amount,cls='credit-price'){
  return `<span class="${cls}"><img src="assets/ui/credit.png?v=m608" alt="크레딧"><b>${Number(amount)||0}</b></span>`;
@@ -1666,7 +1666,7 @@ let characterTipState={unit:null,x:0,y:0,detail:false,mobile:false};
 function ensureCharacterCursorTip(){let t=document.querySelector('#characterCursorTip');if(t)return t;t=document.createElement('section');t.id='characterCursorTip';t.setAttribute('aria-live','polite');document.body.appendChild(t);return t}
 function characterTipData(u){const r=byId[u?.characterId]||{id:u?.characterId||'nina',name:u?.name||'니나',cost:'소환',role:u?.role||'소환수',affiliations:[],baseStats:{}};const info=skillInfo[r.id]||skillInfo[u?.characterId]||{active:['-','효과 정보 없음'],passive:['-','효과 정보 없음']};const bs=u?{hp:u.hp,maxHp:u.maxHp,atk:u.atk,amp:u.amp,def:u.def,as:u.as,range:u.range,shield:Math.max(0,(u.skill?.shield||0)+(u.blueShields||[]).reduce((a,b)=>a+Math.max(0,b.amount||0),0))}:{hp:r.baseStats?.hp,maxHp:r.baseStats?.hp,atk:r.baseStats?.atk,amp:r.baseStats?.amp,def:r.baseStats?.def,as:r.baseStats?.as,range:r.baseStats?.range,shield:0};return{r,info,bs,star:u?.star||1,name:displayName(r),skin:skinName(r)}}
 const WILDLIFE_INTRO={wild_boar:'단단한 몸으로 전장을 들이받는 야생동물.',wild_dog:'빠른 발로 먹잇감을 끈질기게 추격하는 야생동물.',wild_wolf:'들개보다 강하고 민첩한 상위 야생동물.',wild_bear:'높은 체력과 묵직한 공격을 가진 강력한 야생동물.'};
-function wildlifeTipHtml(r,bs){const hp=Number.isFinite(+bs.hp)&&Number.isFinite(+bs.maxHp)?`${fmtStat(bs.hp)} / ${fmtStat(bs.maxHp)}`:fmtStat(bs.maxHp);return `<div class="char-tip-head"><div><small>야생동물</small><b>${esc(r.name)}</b><span>${esc(WILDLIFE_INTRO[r.id]||'루미아 섬에 서식하는 야생동물.')}</span></div></div><div class="char-tip-stats"><span><i>체력</i><b>${hp}</b></span><span><i>공격력</i><b>${fmtStat(bs.atk,1)}</b></span><span><i>공격속도</i><b>${fmtStat(bs.as,2)}</b></span><span><i>사거리</i><b>${fmtStat(bs.range)}</b></span></div><div class="char-tip-skin">랜덤 기본 아이템 · ${BASIC_ITEMS.map(esc).join(' · ')}</div>`}
+function wildlifeTipHtml(r,bs){const hp=Number.isFinite(+bs.hp)&&Number.isFinite(+bs.maxHp)?`${fmtStat(bs.hp)} / ${fmtStat(bs.maxHp)}`:fmtStat(bs.maxHp);return `<div class="char-tip-head"><div><small>야생동물</small><b>${esc(r.name)}</b><span>${esc(WILDLIFE_INTRO[r.id]||'루미아 섬에 서식하는 야생동물.')}</span></div></div><div class="char-tip-stats"><span><i>체력</i><b>${hp}</b></span><span><i>공격력</i><b>${fmtStat(bs.atk)}</b></span><span><i>공격속도</i><b>${fmtStat(bs.as,2)}</b></span><span><i>사거리</i><b>${fmtStat(bs.range)}</b></span></div><div class="char-tip-skin">랜덤 기본 아이템 · ${BASIC_ITEMS.map(esc).join(' · ')}</div>`}
 function m910UnitStatusHtml(u){
  if(!u)return '';
  const now=Number.isFinite(time)?time:0,rows=[];
@@ -1689,7 +1689,7 @@ function m910UnitStatusHtml(u){
  const names=ids.map(id=>(window.LIVEInfusionCatalog||[]).find(c=>c.id===id)?.name||'').filter(Boolean);
  return `<section class="m910-character-status"><b>현재 전투 상태</b><div class="m910-status-items">${rows.length?rows.join(''):'<small>지속 중인 주요 상태효과가 없습니다.</small>'}</div><b>적용 인퓨전</b><small>${names.length?esc(names.join(' · ')):'적용 인퓨전 정보가 없습니다.'}</small></section>`;
 }
-function characterTipHtml(u,detail=false,mobile=false){const {r,info,bs,star,name,skin}=characterTipData(u);if(r.pveOnly||r.role==='야생동물')return wildlifeTipHtml(r,bs);const aff=(r.affiliations||[]).join(' · ')||'소속 없음';const hp=Number.isFinite(+bs.hp)&&Number.isFinite(+bs.maxHp)?`${fmtStat(bs.hp)} / ${fmtStat(bs.maxHp)}`:fmtStat(bs.maxHp);const basic=`<div class="char-tip-head"><div><small>${esc(r.role||u?.role||'')} · ${r.id==='nina'?'소환수':`${esc(r.cost)} COST`}</small><b>${esc(name)} <em>${m904StarBadge(star)}</em></b><span>${esc(aff)}</span></div></div><div class="char-tip-stats"><span><i>체력</i><b>${hp}</b></span><span><i>공격력</i><b>${fmtStat(bs.atk,1)}</b></span><span><i>스킬 증폭</i><b>${fmtStat(bs.amp,1)}</b></span><span><i>방어력</i><b>${fmtStat(bs.def,1)}</b></span><span><i>공격속도</i><b>${fmtStat(bs.as,2)}</b></span><span><i>사거리</i><b>${fmtStat(bs.range)}</b></span>${bs.shield>0?`<span><i>보호막</i><b>${fmtStat(bs.shield)}</b></span>`:''}</div>`;if(!detail)return `${basic}${m910UnitStatusHtml(u)}<div class="char-tip-hint">${mobile?'<button type="button" data-char-detail>상세 보기</button>':'SHIFT · 상세 보기'}</div>`;const coeff=r.id!=='nina'?coefficientDetailHtml(r.id,star):'';return `${basic}${m910UnitStatusHtml(u)}<div class="char-tip-skin">스킨 · ${esc(skin)}</div><div class="char-tip-skills"><article><span>액티브</span><b>${esc(info.active[0])}</b><p>${termMarkup(m910Effect(info.active[1]))}</p></article><article><span>패시브</span><b>${esc(info.passive[0])}</b><p>${termMarkup(m910Effect(info.passive[1]))}</p></article>${coeff}</div><div class="char-tip-hint">${mobile?'<button type="button" data-char-brief>간단히 보기</button>':'SHIFT를 떼면 간단히 보기'}</div>`}
+function characterTipHtml(u,detail=false,mobile=false){const {r,info,bs,star,name,skin}=characterTipData(u);if(r.pveOnly||r.role==='야생동물')return wildlifeTipHtml(r,bs);const aff=(r.affiliations||[]).join(' · ')||'소속 없음';const hp=Number.isFinite(+bs.hp)&&Number.isFinite(+bs.maxHp)?`${fmtStat(bs.hp)} / ${fmtStat(bs.maxHp)}`:fmtStat(bs.maxHp);const basic=`<div class="char-tip-head"><div><small>${esc(u?.role||r.role||'')} · ${r.id==='nina'?'소환수':`${esc(r.cost)} 코스트`}</small><b>${esc(name)} <em>${m904StarBadge(star)}</em></b><span>${esc(aff)}</span></div></div><div class="char-tip-stats"><span><i>체력</i><b>${hp}</b></span><span><i>공격력</i><b>${fmtStat(bs.atk)}</b></span><span><i>스킬 증폭</i><b>${fmtStat(bs.amp)}</b></span><span><i>방어력</i><b>${fmtStat(bs.def)}</b></span><span><i>공격속도</i><b>${fmtStat(bs.as,2)}</b></span><span><i>사거리</i><b>${fmtStat(bs.range)}</b></span>${bs.shield>0?`<span><i>보호막</i><b>${fmtStat(bs.shield)}</b></span>`:''}</div>`;if(!detail)return `${basic}${m910UnitStatusHtml(u)}<div class="char-tip-hint">${mobile?'<button type="button" data-char-detail>상세 보기</button>':'Shift 키 · 상세 보기'}</div>`;const exact=LIVEGameData.detailFor(r.id,star);const coeff=r.id!=='nina'&&!exact?coefficientDetailHtml(r.id,star):'';return `${basic}${m910UnitStatusHtml(u)}<div class="char-tip-skin">스킨 · ${esc(skin)}</div><div class="char-tip-skills"><article><span>액티브</span><b>${esc(info.active[0])}</b><p>${termMarkup(m910Effect(exact?.active?.[1]||LIVEGameData.starText(info.active[1],star)))}</p></article><article><span>패시브</span><b>${esc(info.passive[0])}</b><p>${termMarkup(m910Effect(exact?.passive?.[1]||LIVEGameData.starText(info.passive[1],star)))}</p></article>${coeff}</div><div class="char-tip-hint">${mobile?'<button type="button" data-char-brief>간단히 보기</button>':'Shift 키를 떼면 간단히 보기'}</div>`}
 function positionCharacterCursorTip(x,y){const t=ensureCharacterCursorTip(),pad=10,off=16;let left=x+off,top=y+off;t.style.left=left+'px';t.style.top=top+'px';const r=t.getBoundingClientRect();if(r.right>innerWidth-pad)left=Math.max(pad,x-r.width-off);if(r.bottom>innerHeight-pad)top=Math.max(pad,y-r.height-off);t.style.left=Math.round(left)+'px';t.style.top=Math.round(top)+'px'}
 function renderCharacterCursorTip(){const s=characterTipState;if(!s.unit)return;const t=ensureCharacterCursorTip();t.classList.toggle('detail',!!s.detail);t.classList.toggle('mobile',!!s.mobile);t.innerHTML=characterTipHtml(s.unit,s.detail,s.mobile);t.classList.add('show');if(s.mobile){t.style.left='8px';t.style.right='8px';t.style.top='auto';t.style.bottom='8px'}else{t.style.right='auto';t.style.bottom='auto';positionCharacterCursorTip(s.x,s.y)}}
 function showCharacterCursorTip(u,x,y,{mobile=false,detail=false}={}){characterTipState={unit:u,x,y,detail,mobile};renderCharacterCursorTip()}

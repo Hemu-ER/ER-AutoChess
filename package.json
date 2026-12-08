@@ -15,6 +15,7 @@
     "test:board": "node tests/m11-01-board-view.cjs",
     "test:buy-board": "node tests/m11-03-buy-board.cjs && node tests/m11-03-buy-board-api.cjs",
     "test:motion": "node tests/m11-05r3-action.cjs",
-    "test:m11-19": "node tests/m11-19-regression.cjs"
+    "test:m11-19": "node tests/m11-19-regression.cjs",
+    "test:m11-19r": "node tests/m11-19-codex-render.cjs && node tests/m11-19-durability.cjs"
   }
 }

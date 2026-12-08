@@ -61,7 +61,7 @@ function CombatEngine(input){
  function makeUnit(characterId,star,team,mastery,pos,instanceKey='0'){
   const r=byId[characterId],u={id:team+':'+characterId+':'+instanceKey,characterId,name:r.name,team,role:r.role,aff:[...r.affiliations],range:r.baseStats.range,main:r.main,star,x:pos.x,y:pos.y,initialX:pos.x,initialY:pos.y};
   u.coefficients=Object.fromEntries(Object.entries(coefficients[characterId]||{}).map(([k,v])=>[k,v[star-1]]));
-  u.base=baseStatsAt(r,star);u.equipment=[];u.masteryLevel=mastery;resetCombatState(u);return u;
+  u.base=baseStatsAt(r,star,team==='A'?pos.x:5-pos.x);u.equipment=[];u.masteryLevel=mastery;resetCombatState(u);return u;
  }
  const sourceCatalog={
  '멧현우':{'도그파이트':'skill','허세':'passive'},'꿈델라':{'체크메이트':'skill','프로모션':'passive'},'다이린':{'만취':'skill','취기':'passive'},'유키멍':{'머리치기!':'skill','옷매무새 정리':'passive'},
@@ -398,7 +398,7 @@ function CombatEngine(input){
   const wickelineBonusRaw=wickelineProc?src.wickelineDamage:0;
   const wickelineBonusDamage=wickelineProc?actual(wickelineBonusRaw*(owns(dst,'아오자이')&&!opt.noDelay?1-itemRules.aodai.ratio:1),adjustedDefense(src,dst)):0;
   if(wickelineProc){if(owns(dst,'아오자이')&&!opt.noDelay)state(dst,'아오자이').delayed.at(-1).remaining+=wickelineBonusRaw*itemRules.aodai.ratio;src.wickelineReadyAt=time+6;sourceStats(src,'위클라인 충전','skill').activations++;log(`${src.name} <b>위클라인 충전</b> 다음 직접 공격에 추가 스킬 피해 ${wickelineBonusRaw}`)}
-  d+=wickelineBonusDamage;d=blueOnDamageTaken(src,dst,d,kind);d=gray?.beforeTake(src,dst,d,kind,opt)??d;const wickelineTotalPreShield=d;
+  d+=wickelineBonusDamage;if(dst.role==="탱커"&&!dst.purpleNoRole&&roleActive(dst)&&!fixed&&!opt.noDelay){const fixedPart=opt.ignoreDefense?0:opt.fixedRatio?r*opt.fixedRatio:0;d-=(d-fixedPart)*roleRules.탱커.damageReduction;}d=blueOnDamageTaken(src,dst,d,kind);d=gray?.beforeTake(src,dst,d,kind,opt)??d;const wickelineTotalPreShield=d;
   const shieldBefore=dst.shieldAbsorbed||0;
   if(dst.blueShields?.length){for(const shield of dst.blueShields){if(shield.end<=time||d<=0)continue;const v=Math.min(shield.amount,d);shield.amount-=v;d-=v;dst.shieldAbsorbed=(dst.shieldAbsorbed||0)+v}}
   if(dst.skill?.shield>0){let absorbed=Math.min(dst.skill.shield,d);dst.skill.shield-=absorbed;dst.shieldAbsorbed=(dst.shieldAbsorbed||0)+absorbed;d-=absorbed}

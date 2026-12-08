@@ -8,28 +8,28 @@ function open(ctx){
  const allSynergies=[...roles,...affs], itemNames=[...items.baseNames,...Object.keys(items.all).filter(n=>!items.all[n].basic),'천상의 메아리',items.REMOVER];
  const previous=document.activeElement,dlg=document.createElement('div');dlg.id='liveCodex';dlg.className='live-codex-v3';
  dlg.innerHTML=`<section class="codex-window" role="dialog" aria-modal="true" aria-label="이리체스 도감">
- <header class="lc-header"><div class="lc-brand"><small>L.I.V.E. / DATA ARCHIVE</small><h2>이리체스 도감</h2></div><span class="m1008-codex-round" data-m1008-codex-timer role="status" aria-live="off"></span><button type="button" data-codex-close aria-label="도감 닫기">닫기 ×</button></header>
- <nav aria-label="도감 분류" class="lc-nav">${[['characters','실험체'],['items','아이템'],['synergy','시너지'],['infusion','인퓨전'],['focus','관심 시너지'],['terms','용어']].map(([k,n])=>`<button type="button" data-codex-tab="${k}">${n}</button>`).join('')}</nav>
- <div class="lc-location"><button type="button" data-codex-back hidden>‹ 이전</button><span data-codex-path>도감</span><span class="lc-count" data-codex-count aria-live="polite"></span></div>
- <div class="lc-tools"><input type="search" data-codex-search aria-label="도감 검색" placeholder="이름 또는 효과 검색"><div data-codex-filter></div></div>
- <div class="lc-body" data-codex-body><section class="lc-list" data-codex-list aria-label="도감 목록"></section><section class="lc-detail" data-codex-detail aria-label="선택 항목 상세"></section></div>
- <footer><span>현재 게임 데이터 · 성급별 기본 능력치 및 전투 계수</span><span>LIVE M11-19</span></footer>
+ <header class="lc-header"><div class="lc-brand"><small>L.I.V.E.</small><h2>이리체스 도감</h2></div><span class="m1008-codex-round" data-m1008-codex-timer role="status" aria-live="off"></span><button type="button" data-codex-close aria-label="도감 닫기">닫기 ×</button></header>
+ <nav aria-label="도감 분류" class="lc-nav" hidden><button type="button" data-codex-home>⌂ 도감 홈</button>${[['characters','실험체'],['items','아이템'],['synergy','시너지'],['infusion','인퓨전'],['focus','관심 시너지'],['terms','용어 사전']].map(([k,n])=>`<button type="button" data-codex-tab="${k}">${n}</button>`).join('')}</nav>
+ <section class="lc-launcher" data-codex-launcher aria-label="도감 홈"><h3>무엇을 찾아볼까요?</h3><div class="lc-app-grid">${[['characters','실험체','♙','성급별 능력치와 스킬'],['items','아이템','◇','장비 효과와 조합'],['infusion','인퓨전','✦','단계별 효과'],['synergy','시너지','◎','역할과 소속'],['terms','용어 사전','▤','전투 용어와 규칙']].map(([id,label,icon,desc])=>`<button type="button" data-codex-tab="${id}"><span aria-hidden="true">${icon}</span><b>${label}</b><small>${desc}</small></button>`).join('')}</div></section><div class="lc-location" hidden><button type="button" data-codex-back hidden>‹ 이전</button><span data-codex-path>도감</span><span class="lc-count" data-codex-count aria-live="polite"></span></div>
+ <div class="lc-tools" hidden><input type="search" data-codex-search aria-label="도감 검색" placeholder="이름 또는 효과 검색"><div data-codex-filter></div></div>
+ <div class="lc-body" data-codex-body hidden><section class="lc-list" data-codex-list aria-label="도감 목록"></section><section class="lc-detail" data-codex-detail aria-label="선택 항목 상세"></section></div>
+ <footer><span>현재 게임 데이터 · 성급별 기본 능력치 및 전투 계수</span><span>LIVE M11-19R</span></footer>
  </section>`;
  document.body.append(dlg);
  const win=dlg.querySelector('.codex-window'),search=dlg.querySelector('[data-codex-search]'),filters=dlg.querySelector('[data-codex-filter]'),body=dlg.querySelector('[data-codex-body]'),list=dlg.querySelector('[data-codex-list]'),detail=dlg.querySelector('[data-codex-detail]'),count=dlg.querySelector('[data-codex-count]');
- const initial=()=>({q:'',cost:'',role:'',aff:'',tier:'gray',kind:'all',material:'',selected:null,star:1,detail:false,scroll:0});
- let current='items', states=Object.fromEntries(['characters','items','synergy','infusion','focus','terms'].map(t=>[t,initial()])),history=[],closing=false;
- const st=()=>states[current],titles={characters:'실험체',items:'아이템',synergy:'시너지',infusion:'인퓨전',focus:'관심 시너지',terms:'용어'};
+ const initial=()=>({q:'',cost:'',role:'',aff:'',tier:'gray',kind:'all',material:'',selected:null,star:1,depth:0,detail:false,scroll:0});
+ let home=true,current='items', states=Object.fromEntries(['characters','items','synergy','infusion','focus','terms'].map(t=>[t,initial()])),history=[],closing=false;
+ const st=()=>states[current],titles={characters:'실험체',items:'아이템',synergy:'시너지',infusion:'인퓨전',focus:'관심 시너지',terms:'용어 사전'};
  const btn=(label,attrs='',cls='')=>`<button type="button" class="${cls}" ${attrs}>${label}</button>`;
  const selected=(id)=>st().selected===id?'true':'false';
- const opt=(val,options,field,caption)=>`<label>${caption}<select data-filter="${field}"><option value="">전체</option>${options.map(n=>`<option value="${esc(n)}" ${String(n)===String(val)?'selected':''}>${esc(n)}${field==='cost'?'C':''}</option>`).join('')}</select></label>`;
+ const opt=(val,options,field,caption)=>`<label>${caption}<select data-filter="${field}"><option value="">전체</option>${options.map(n=>`<option value="${esc(n)}" ${String(n)===String(val)?'selected':''}>${esc(n)}${field==='cost'?' 코스트':''}</option>`).join('')}</select></label>`;
  const segments=(field,options)=>`<div class="lc-segments">${options.map(([k,n])=>btn(esc(n),`data-filter-value="${esc(k)}" data-filter-key="${field}" aria-pressed="${String(st()[field]===k)}"`)).join('')}</div>`;
  const link=(tab,id,label=esc(id))=>btn(label,`data-cross="${tab}" data-id="${esc(id)}"`,'lc-link');
- const terms=text=>esc(data.normalize(text)).replace(/인접|적응형|고정 피해|불사|행동 불능/g,term=>btn(term,`data-cross="terms" data-id="${esc(term)}" title="${esc(data.definitions[term])}"`,'lc-inline-term'));
+ const terms=text=>esc(data.normalize(text)).replace(/(\d+(?:\.\d+)?%|\d+(?:\.\d+)?초|\d+회|\d+중첩)/g,'<strong class="lc-value">$1</strong>').replace(/인접|적응형|고정 피해|불사|행동 불능/g,term=>btn(term,`data-cross="terms" data-id="${esc(term)}" title="${esc(data.definitions[term])}"`,'lc-inline-term'));
  const matches=value=>String(value).toLocaleLowerCase('ko-KR').includes(st().q.trim().toLocaleLowerCase('ko-KR'));
  const iconSafe=n=>n.startsWith('초월:')?`<span class="lc-item-fallback" aria-hidden="true">◇</span>`:itemIcon(n);
  const unitArt=(r,cls='lc-unit-art')=>portrait(r,cls);
- const unitTile=r=>btn(`${unitArt(r)}<span class="lc-unit-caption"><b>${esc(name(r))}</b><small>${esc(data.rolesFor(r).join(" / "))}</small></span><span class="lc-cost" data-cost-rank="${r.cost}">${r.cost}C</span>`,`data-pick="${esc(r.id)}" aria-pressed="${selected(r.id)}" aria-label="${esc(name(r))} 상세"`,'lc-unit-tile');
+ const unitTile=r=>btn(`${unitArt(r)}<span class="lc-unit-caption"><b>${esc(name(r))}</b><small>${esc(data.rolesFor(r).join(" / "))}</small></span><span class="lc-cost" data-cost-rank="${r.cost}">${r.cost} 코스트</span>`,`data-pick="${esc(r.id)}" aria-pressed="${selected(r.id)}" aria-label="${esc(name(r))} 상세"`,'lc-unit-tile');
  const itemTile=n=>btn(`${iconSafe(n)}<span>${esc(n)}</span>`,`data-pick="${esc(n)}" aria-pressed="${selected(n)}"`,'lc-item-tile');
  const synergyKind=n=>roles.includes(n)?'role':'affiliation';
  const synergyUnits=n=>playable.filter(r=>data.rolesFor(r).includes(n)||r.affiliations.includes(n));
@@ -61,13 +61,13 @@ function open(ctx){
  }
  function characterDetail(id){
   const r=playable.find(r=>r.id===id);if(!r)return blank;
-  const s=st(),stats={...data.baseStatsAt(r,s.star),range:r.baseStats.range};
+  const s=st(),stats={...data.baseStatsAt(r,s.star,id==='irem'?s.depth??0:undefined),range:r.baseStats.range};
   const info=data.skillInfo[id]||{},exact=data.detailFor(id,s.star);
   const statlabels={hp:'최대 체력',atk:'공격력',amp:'스킬 증폭',def:'방어력',as:'공격 속도',range:'사거리'};
-  return `<div class="lc-profile">${unitArt(r,'lc-profile-art')}<div><small class="lc-eyebrow">EXPERIMENT SUBJECT · ${r.cost}C</small><h2>${esc(name(r))}</h2><p class="lc-muted">${esc(skin(r))}</p><div class="lc-label">역할</div><div class="lc-pills">${data.rolesFor(r).map(n=>link('synergy',n)).join('')}</div><div class="lc-label">소속</div><div class="lc-pills">${r.affiliations.map(n=>link('synergy',n)).join('')||'없음'}</div><span class="lc-adaptive">${terms('적응형')} · ${r.main==='atk'?'공격력':'스킬 증폭'}</span></div></div>
-  <div class="lc-stat-header"><h3>기본 능력치</h3><div class="lc-segments lc-stars" aria-label="성급 선택">${[1,2,3].map(n=>btn('★'.repeat(n)+` <small>${n}성</small>`,`data-star="${n}" aria-pressed="${n===s.star}"`)).join('')}</div></div>
-  <div class="lc-stat-grid">${Object.entries(statlabels).map(([k,label])=>`<div data-stat="${k}" class="${k===r.main?'lc-main-stat':''}"><small>${label}</small><b>${fmt(stats[k],k==='as'?2:k==='range'?0:1)}</b></div>`).join('')}</div><small class="lc-muted">장비·팀 강화·배치·전투 버프 적용 전 기본 수치입니다.</small>
-  ${['active','passive'].map(kind=>`<article class="lc-skill"><small>${kind==='active'?'액티브':'패시브'}</small><h3>${esc(info[kind]?.[0]||'없음')}</h3><p>${terms(exact?.[kind]?.[1]||info[kind]?.[1]||'설명 없음')}</p></article>`).join('')}
+  return `<div class="lc-profile">${unitArt(r,'lc-profile-art')}<div><small class="lc-eyebrow">${r.cost} 코스트</small><h2>${esc(name(r))}</h2><p class="lc-muted">${esc(skin(r))}</p><div class="lc-label">역할</div><div class="lc-pills">${data.rolesFor(r).map(n=>link('synergy',n)).join('')}</div><div class="lc-label">소속</div><div class="lc-pills">${r.affiliations.map(n=>link('synergy',n)).join('')||'없음'}</div><span class="lc-adaptive">${terms('적응형')} · ${r.main==='atk'?'공격력':'스킬 증폭'}</span></div></div>
+  ${id==='irem'?segments('depth',[[0,'후열'],[2,'중열·전열']]):''}<div class="lc-stat-header"><h3>기본 능력치</h3><div class="lc-segments lc-stars" aria-label="성급 선택">${[1,2,3].map(n=>btn('★'.repeat(n)+` <small>${n}성</small>`,`data-star="${n}" aria-pressed="${n===s.star}"`)).join('')}</div></div>
+  <div class="lc-stat-grid">${Object.entries(statlabels).map(([k,label])=>`<div data-stat="${k}" class="${k===r.main?'lc-main-stat':''}"><small>${label}</small><b>${fmt(stats[k],k==='as'?2:0)}</b></div>`).join('')}</div><small class="lc-muted">장비·팀 강화·배치·전투 버프 적용 전 기본 수치입니다.</small>
+  ${['active','passive'].map(kind=>`<article class="lc-skill"><small>${kind==='active'?'액티브':'패시브'}</small><h3>${esc(info[kind]?.[0]||'없음')}</h3><p>${terms(exact?.[kind]?.[1]||data.starText(info[kind]?.[1]||'설명 없음',s.star))}</p></article>`).join('')}
   ${exact?'':`<article class="lc-skill"><h3>성급별 스킬 계수</h3>${coefficientsHtml(id,s.star)}</article>`}`;
  }
  function itemDetail(n){
@@ -79,7 +79,7 @@ function open(ctx){
   if(!allSynergies.includes(n))return blank;
   return `<header class="lc-detail-head"><div><small class="lc-eyebrow">${synergyKind(n)==='role'?'역할 시너지':'소속 시너지'}</small><h2>${esc(n)}</h2></div>${btn(focus.has(n)?'✓ 관심 해제':'＋ 관심 지정',`data-watch="${esc(n)}" aria-pressed="${focus.has(n)}" ${!focus.has(n)&&focus.size>=3?'disabled title="최대 3개 지정 가능"':''}`,'lc-watch')}</header>
   ${data.stagesFor(n).map(([label,tier])=>`<article class="lc-skill"><small>${esc(label)}</small><p>${terms(data.synergyText(n,tier))}</p></article>`).join('')}
-  <h3>관련 실험체 · ${synergyUnits(n).length}명</h3><div class="lc-related">${synergyUnits(n).map(r=>link('characters',r.id,unitArt(r,'lc-related-art')+'<span>'+esc(name(r))+' · '+r.cost+'C</span>')).join('')}</div>`;
+  <h3>관련 실험체 · ${synergyUnits(n).length}명</h3><div class="lc-related">${synergyUnits(n).map(r=>link('characters',r.id,unitArt(r,'lc-related-art')+'<span>'+esc(name(r))+' · '+r.cost+' 코스트</span>')).join('')}</div>`;
  }
  function infusionDetail(id){
   const c=infusions.find(x=>x.id===id);if(!c)return blank;
@@ -97,10 +97,12 @@ function open(ctx){
   const ls=list.scrollTop,ds=detail.scrollTop;if(tools)renderTools();renderList();renderDetail();list.scrollTop=ls;if(keepDetail)detail.scrollTop=ds;
   dlg.querySelectorAll('[data-codex-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.codexTab===current);b.setAttribute('aria-pressed',String(b.dataset.codexTab===current))});
  }
+ function showHome(){home=true;st().scroll=list.scrollTop;history=[];dlg.classList.add('lc-home');dlg.querySelector('[data-codex-launcher]').hidden=false;for(const el of dlg.querySelectorAll('.lc-nav,.lc-location,.lc-tools,.lc-body'))el.hidden=true;dlg.querySelector('[data-codex-launcher] button').focus({preventScroll:true});}
  function switchTab(tab,id=null,cross=false){
+  const wasHome=home;if(home){home=false;dlg.classList.remove('lc-home');dlg.querySelector('[data-codex-launcher]').hidden=true;for(const el of dlg.querySelectorAll('.lc-nav,.lc-location,.lc-tools,.lc-body'))el.hidden=false;}
   if(cross){history.push({tab:current,state:{...st(),scroll:list.scrollTop},detailScroll:detail.scrollTop});states[tab]={...initial(),tier:tab==='infusion'?infusions.find(c=>c.id===id)?.tier||'gray':'gray'};}
   else history=[];
-  st().scroll=list.scrollTop;current=tab;
+  if(!wasHome)st().scroll=list.scrollTop;current=tab;
   if(id){st().selected=id;st().detail=true;}
   refresh({tools:true});list.scrollTop=st().scroll;detail.scrollTop=0;
   if(cross)detail.querySelector('button')?.focus({preventScroll:true});
@@ -118,13 +120,14 @@ function open(ctx){
   if(root.LIVEHudMotion?.togglePanel)root.LIVEHudMotion.togglePanel(win,true,done);else done();
  }
  function keyDown(ev){
-  if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();if(history.length||st().detail&&matchMedia('(max-width: 720px)').matches)back();else close();}
+  if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();if(!home&&(history.length||st().detail&&matchMedia('(max-width: 720px)').matches))back();else if(!home)showHome();else close();}
   else if(ev.key==='Tab'){const nodes=[...win.querySelectorAll('button:not([disabled]),input,select')].filter(n=>n.getClientRects().length&&!n.hidden);if(!nodes.length)return;const first=nodes[0],last=nodes.at(-1);if(ev.shiftKey&&(document.activeElement===first||!win.contains(document.activeElement))){ev.preventDefault();last.focus()}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus()}}
  }
  dlg.addEventListener('click',ev=>{
   if(ev.target===dlg){close();return}const b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-codex-close'))close();
   else if(b.hasAttribute('data-codex-back'))back();
+  else if(b.hasAttribute('data-codex-home'))showHome();
   else if(b.dataset.codexTab)switchTab(b.dataset.codexTab);
   else if(b.dataset.cross)switchTab(b.dataset.cross,b.dataset.id,true);
   else if(b.dataset.pick)pick(b.dataset.pick);
@@ -132,13 +135,14 @@ function open(ctx){
   else if(b.dataset.watch){toggleFocus(b.dataset.watch);refresh({keepDetail:true});detail.querySelector('[data-watch]')?.focus({preventScroll:true});}
   else if(b.dataset.material){st().material=b.dataset.material;st().kind='all';st().q='';st().detail=false;refresh({tools:true});list.scrollTop=0;}
   else if(b.hasAttribute('data-clear-material')){st().material='';refresh({tools:true});}
+  else if(b.dataset.filterKey==='depth'){st().depth=Number(b.dataset.filterValue);renderDetail();}
   else if(b.dataset.filterKey){st()[b.dataset.filterKey]=b.dataset.filterValue;st().detail=false;st().selected=null;refresh({tools:true});list.scrollTop=0;filters.querySelector('[data-filter-value="'+b.dataset.filterValue+'"]')?.focus({preventScroll:true});}
  });
  filters.addEventListener('change',ev=>{if(ev.target.dataset.filter){st()[ev.target.dataset.filter]=ev.target.value;st().selected=null;st().detail=false;refresh();list.scrollTop=0}});
  search.addEventListener('input',()=>{st().q=search.value;st().selected=null;st().detail=false;refresh();list.scrollTop=0});
  document.addEventListener('keydown',keyDown,true);
  const update=()=>{if(!dlg.isConnected){clearInterval(tick);document.removeEventListener('keydown',keyDown,true);return}const t=timer();const el=dlg.querySelector('[data-m1008-codex-timer]');el.textContent=t.text;el.classList.toggle('urgent',t.urgent)};
- const tick=setInterval(update,500);update();refresh({tools:true});root.LIVEHudMotion?.appear(win);search.focus({preventScroll:true});
+ const tick=setInterval(update,500);update();showHome();root.LIVEHudMotion?.appear(win);
 }
 root.LIVECodex=Object.freeze({open});
 })(globalThis);
