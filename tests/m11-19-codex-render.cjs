@@ -20,7 +20,7 @@ let n=0;for(const r of roster.filter(r=>r.cost>0&&!r.pveOnly)){
   assert.match(html,/data-stat="hp"/);assert.match(html,/액티브/);assert.match(html,/패시브/);n++;
  }
 }
-click({pick:'irem'});click({filterKey:'depth',filterValue:'2'});assert.match(get('[data-codex-detail]').innerHTML,/2550/);
+click({pick:'irem'});click({filterKey:'depth',filterValue:'2'});assert.match(get('[data-codex-detail]').innerHTML,/3697/);
 click({},'data-codex-home');click({codexTab:'items'});for(const name of Object.keys(items.all)){click({pick:name});assert.ok(get('[data-codex-detail]').innerHTML.includes(esc(name)),name)}
 click({codexTab:'infusion'});for(const c of infusions){click({pick:c.id});assert.ok(get('[data-codex-detail]').innerHTML.includes(esc(c.name)),c.id)}
 click({codexTab:'synergy'});click({pick:'탱커'});assert.match(get('[data-codex-detail]').innerHTML,/15%/);click({watch:'탱커'});assert.ok(focus.has('탱커'));

@@ -37,7 +37,7 @@ for(const t of ['A','B']){
  const e=start(['P06'],[],{teamA:[unit('aya',0,0),unit('rozzi',1,1),unit('rio',2,2)]});near(hit(e,members(e,'A')[0],members(e,'B')[0],100,'skill'),140,'P06 diagonal spell boost');
 }
 {
- const e=start(['P48'],[],{teamA:[unit('aya',0,0),unit('rozzi',1,1)]});const a=members(e,'A'),b=members(e,'B')[0];for(const u of e.runtime.units){u.nextAttack=100;u.nextMove=100;u.ccUntil=100;}a[0].hp=a[0].maxHp*.5; e.runtime.tick(3.1);near(hit(e,b,a[0],100),55,'P48 45% mitigation');
+ const e=start(['P48'],[],{teamA:[unit('aya',0,0),unit('rozzi',1,1)]});const a=members(e,'A'),b=members(e,'B')[0];for(const u of e.runtime.units){u.nextAttack=100;u.nextMove=100;u.ccUntil=100;}a[0].hp=a[0].maxHp*.5; e.runtime.tick(3.1);near(hit(e,b,a[0],100),65,'P48 35% mitigation');
 }
 {
  const e=start(['P41'],[],{purpleChoices:{A:{tactic:'long'}}});const a=members(e,'A')[0],b=members(e,'B')[0];for(const u of e.runtime.units){u.nextAttack=100;u.nextMove=100;u.ccUntil=100;} e.runtime.tick(3.1);near(hit(e,a,b,100,'skill'),108,'P41 first stack');

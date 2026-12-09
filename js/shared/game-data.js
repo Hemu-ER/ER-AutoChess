@@ -305,17 +305,21 @@ const itemRules={
  titan:{period:2,ratio:.05,critRatio:.10},blaster:{period:5,ratio:1},battleSuit:{ratio:.05,maxDistance:3},dice:{ratio:.10},psyche:{credits:1},priya:{amp:10,perLevel:2.5},
  blood:{absorb:.5},forgeAttack:{attacks:3,ratio:.9},forgeSpell:{casts:2,ratio:.8},forgeGuard:{period:5,ratio:.18}
 };
+const m1120Adjust={aiden:{thunder:1.15,cannon:1.15},luke:{markDamage:1.2},shurin:{aoe:1.2,resolve:1.2},jan:{strike:1.2,enhanced:1.2},piolo:{strike:1.25},leon:{wave:1.15,torpedo:1.15},tazia:{stiletto:1.1,shard:1.1},fiora:{lunge:1.25,touch:1.25},laura:{twilight:1.3,thief:1.3},daniel:{scissors:1.2},shoichi:{deal:1.3,leap:1.3},emma:{change:1.25,cheer:1.25},isol:{bomb:1.15},bernice:{leg:1.15},justina:{bomb:1.1,boost:1.1},silvia:{speedDamage:1.15,maneuver:1.15},jenny:{persona:1.1},karla:{retrieve:1.2,basicExtra:1.2},eva:{release:1.25},priya:{shield:1.2,bloomHeal:1.2},charlotte:{heal:.88,buff:.88}};
+for(const [id,changes] of Object.entries(m1120Adjust))for(const [key,m] of Object.entries(changes))coefficients[id][key]=coefficients[id][key].map(v=>Number((v*m).toFixed(5)));
+Object.assign(coefficients.william,{speed:[1,1,1],attackBuff:[0,0,0],extra:[.6,.9,1.5]});
 const starValue=(id,key,star=1)=>coefficients[id][key][Math.min(3,Math.max(1,star))-1];
 const durabilityMultiplier=(r,depth)=>r.cost>0&&!r.pveOnly?(['원거리 평타','원거리 스킬'].includes(depth===undefined?r.role:roleAt(r,depth))?1.5:3):1;
-const baseStatsAt=(r,star=1,depth)=>Object.fromEntries(Object.entries(growth).map(([k,v])=>[k,r.baseStats[k]*v[Math.min(3,Math.max(1,star))-1]*(k==='hp'?durabilityMultiplier(r,depth):1)]));
+const costGrowth={1:{hp:[1,1.55,2.4],offense:[1,1.6,2.8]},2:{hp:[1.15,1.85,2.9],offense:[1.3,2.2,3.9]},3:{hp:[1.45,2.5,3.9],offense:[2.2,4,6.5]}};
+const baseStatsAt=(r,star=1,depth)=>Object.fromEntries(Object.entries(growth).map(([k,v])=>[k,r.baseStats[k]*((!r.pveOnly&&costGrowth[r.cost]&&(k==='hp'||k==='atk'||k==='amp'))?costGrowth[r.cost][k==='hp'?'hp':'offense']:v)[Math.min(3,Math.max(1,star))-1]*(k==='hp'?durabilityMultiplier(r,depth):1)]));
 const pct=v=>Number((v*100).toFixed(8));
 const roleRules={
- '전사':{depth:[1,2],self:{adaptive:.15,as:.10,def:10,hp:.10}},
+ '전사':{depth:[1,2],self:{adaptive:.50,as:.10,def:10,hp:.10}},
  '탱커':{depth:[2],self:{def:40,hp:.40,as:.10},damageReduction:.15},
  '원거리 평타':{depth:[0,1],self:{atk:.20,as:.20}},
  '원거리 스킬':{depth:[0,1],self:{amp:.25,as:.10}},
- '근거리 스킬':{depth:[1,2],self:{amp:.20,as:.15}},
- '암살자':{depth:[0,1,2],rearDamage:.30},
+ '근거리 스킬':{depth:[1,2],self:{amp:.75,as:.15}},
+ '암살자':{depth:[0,1,2],rearDamage:1},
  '서포터':{depth:[0,1,2],team:.05}
 };
 const roleActive=(role,depth)=>roleRules[role]?.depth.includes(depth)||false;
@@ -553,7 +557,7 @@ const coefficientLabelOverrides={
 };
 const characterDetailExtras={
  hyunwoo:['도그파이트: 기본 공격 3회 후 다음 공격에서 발동','허세 지속시간: 2초'],adela:['체크메이트: 10초 주기 · 0.5초 집중','폰 최대 3중첩'],dailin:['취기: 기본 공격마다 +5 · 100에서 만취','만취 지속시간: 3초 · 공격 속도 +100%'],yuki:['머리치기: 기본 공격 5회 후','단추: 전투 시작 2개 · 0.5초 집중 후 복구'],rio:['정사필중: 8초 주기 · 0.5초 집중','인접 적 피해: 주 대상의 50%'],justina:['섬멸 포격: 기본 공격 2회 후'],jenny:['페르소나: 기본 공격 2회 후 다음 타격','죽음의 연기 무적: 1.5초'],nicky:['다혈질: HP 50% 이하','가드 피해 경감: 80%'],shurin:['결심응진: 기본 공격 3회마다','만검귀종 후 강화 지속: 3초'],marcus:['지각변동: 10초 주기','충격 행동 불능: 0.5초'],ian:['해방: 사망 시 1회','해방 전 공격력: -20% · 해방 후 공격력: 120%'],yumin:['풍류운산: 전투 시작 즉시','행동 불능: 1초 후 0.5초'],
- 'debi-marlene':['트윈즈 러시: 전투 시작 즉시 + 모드 5중첩 소모','모드 전환 후 강화 기본 공격: 5회'],garnet:['처형식: 전투 시작 1회','행동 불능: 1초 · 방어력 감소 10%'],kenneth:['억압된 분노: 기본 공격마다 +1, 최대 5','업화 강화 지속: 5초'],irem:['물고기: 3초마다 획득','방울 대상 공격 시 냥냥 펀치'],laura:['황혼의 도둑: 10초 주기','행동 불능: 1초'],bianca:['진조의 군림: 8초 주기'],cathy:['외과 전문의: 기본 공격 2회마다 외상+OP','OP 피해: 고정 피해'],abigail:['바이너리 스핀: 기본 공격 3회 후'],leny:['골트베르: 3초마다 아군 전체 부여','효과 소비: 레니 2칸 이내 아군 기본 공격','2회 적용 후 다음 레니 기본 공격에 트랩 · CC 0.5초'],hart:['Peacemaker: 사망 피해 시 체력 1 · 전투당 1회','하트 포함 전체 실험체 불사: 3초 · 종료 직전 전체 회복'],isol:['Mok제 폭탄: 10초 주기'],chloe:['생명 공유 기준: HP 5% 이하','피해 전이: 기본/스킬 피해 70%'],sua:['오딧세이: 4초 주기'],johann:['구원의 성역: 2칸 이내 아군 HP 45% 이하 · 전투당 1회','지속: 4초 · 1초마다 회복','요한: 행동 불능 면역'],nadine:['야성: 매초 +3 · 최대 15','9중첩에서 전투당 1회 늑대 맹습 · 다음 기본 공격 3회','야성은 공격 속도만 증가'],bernice:['레그샷: 기본 공격 3회마다','공격 속도 감소: 30% · 3초'],rozzi:['더블샷: 공격 행동당 기본 공격 2회','셈텍스탄: 기본 공격 10회마다'],aya:['공포탄: 인접 적 존재 시 전투당 1회 · CC 0.5초','고정 사격: 기본 공격 3회 후 다음 5회 · AS +100%'],mirka:['리펄스: 초당 +1 · HP 1% 손실당 +2 · 기본 공격마다 +5','100 이상에서 크래시 해머 · CC 1초'],charlotte:['치유의 빛: 기본 공격 3회마다 · 자신 포함 2칸 이내','공격 버프 지속: 3초','기적 실현: 8초마다 아군 전체 1/1.5/2초 무적','치유의 노래: 치유의 빛 발동 시 아군 전체 AMP 70% 회복']
+ 'debi-marlene':['트윈즈 러시: 전투 시작 즉시 + 모드 5중첩 소모','모드 전환 후 강화 기본 공격: 5회'],garnet:['처형식: 전투 시작 1회','행동 불능: 1초 · 방어력 감소 10%'],kenneth:['억압된 분노: 기본 공격마다 +1, 최대 5','업화 강화 지속: 5초'],irem:['물고기: 3초마다 획득','방울 대상 공격 시 냥냥 펀치'],laura:['황혼의 도둑: 8초 주기','행동 불능: 1초'],bianca:['진조의 군림: 8초 주기'],cathy:['외과 전문의: 기본 공격 2회마다 외상+OP','OP 피해: 고정 피해'],abigail:['바이너리 스핀: 기본 공격 3회 후'],leny:['골트베르: 3초마다 아군 전체 부여','효과 소비: 레니 2칸 이내 아군 기본 공격','2회 적용 후 다음 레니 기본 공격에 트랩 · CC 0.5초'],hart:['Peacemaker: 사망 피해 시 체력 1 · 전투당 1회','하트 포함 전체 실험체 불사: 3초 · 종료 직전 전체 회복'],isol:['Mok제 폭탄: 10초 주기'],chloe:['생명 공유 기준: HP 5% 이하','피해 전이: 기본/스킬 피해 70%'],sua:['오딧세이: 4초 주기'],johann:['구원의 성역: 2칸 이내 아군 HP 45% 이하 · 전투당 1회','지속: 4초 · 1초마다 회복','요한: 행동 불능 면역'],nadine:['야성: 매초 +3 · 최대 15','9중첩에서 전투당 1회 늑대 맹습 · 다음 기본 공격 3회','야성은 공격 속도만 증가'],bernice:['레그샷: 기본 공격 3회마다','공격 속도 감소: 30% · 3초'],rozzi:['더블샷: 공격 행동당 기본 공격 2회','셈텍스탄: 기본 공격 10회마다'],aya:['공포탄: 인접 적 존재 시 전투당 1회 · CC 0.5초','고정 사격: 기본 공격 3회 후 다음 5회 · AS +100%'],mirka:['리펄스: 초당 +1 · HP 1% 손실당 +2 · 기본 공격마다 +5','100 이상에서 크래시 해머 · CC 1초'],charlotte:['치유의 빛: 기본 공격 3회마다 · 자신 포함 2칸 이내','공격 버프 지속: 3초','기적 실현: 8초마다 아군 전체 1/1.5/2초 무적','치유의 노래: 치유의 빛 발동 시 아군 전체 AMP 70% 회복']
 };
 
 const ITEM_EFFECT_HINTS={};

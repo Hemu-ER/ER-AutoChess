@@ -39,12 +39,12 @@ function drawSupplyReward(kind){
  return {type:'unit',cost,value:units[crypto.randomInt(units.length)],star:2,
   ...(cost===1?{bonusBasic:crypto.randomInt(7)}:{})};
 }
-function drawSupplyChoices(){
+function drawSupplyChoices(final=false){
  const pool=SUPPLY_ODDS.map(([kind,weight])=>({kind,weight})),cards=[];
  for(let i=0;i<3;i++){
   const total=pool.reduce((n,e)=>n+e.weight,0);let roll=crypto.randomInt(total),chosen=0;
   for(let j=0;j<pool.length;j++){if(roll<pool[j].weight){chosen=j;break}roll-=pool[j].weight}
-  const [{kind}]=pool.splice(chosen,1);cards.push(drawSupplyReward(kind));
+  const [{kind}]=pool.splice(chosen,1);const reward=drawSupplyReward(kind);if(final){if(kind==="credits"||kind==="exp")reward.value=Math.round(reward.value*1.6);else if(kind==="complete")reward.extraBasics=[crypto.randomInt(7)];else {reward.extraCopies=kind==="unit1"?1:2;if(kind==="unit1")reward.extraBasics=[crypto.randomInt(7)];}}cards.push(reward);
  }
  return cards;
 }
@@ -294,7 +294,7 @@ if(url.pathname==='/api/purple-config'){
  if(kind==='tiles'&&(!Array.isArray(v)||v.length!==2||v.some(a=>!Array.isArray(a)||a.length!==2||!a.every(n=>Number.isInteger(n)&&n>=0&&n<3))))return reply(res,400,{error:'강화칸은 정확히 2개 선택해야 합니다.'});
  if(kind==='tiles'&&v[0].join(',')===v[1].join(','))return reply(res,400,{error:'서로 다른 강화칸을 선택해야 합니다.'});
  if(kind==='item'&&!board.some(o=>(o.items||[]).includes(v)))return reply(res,400,{error:'해당 완성 장비가 없습니다.'});
- p.purpleChoice??={};p.purpleChoice[kind]=v;if(kind==='target')p.assets.purpleTarget=v;
+ p.purpleChoice??={};p.purpleChoice[kind]=v;if(kind==='target'&&p.assets.purpleTarget!==v){p.assets.purpleTarget=v;p.assets.purplePaidRerolls=0;}
  p.roundReady=false;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true});
 }
 if(url.pathname==='/api/round-ready'){if(!r.game||r.game.phase!=='prep'||r.game.hp[p.slot]<=0)return reply(res,409,{error:'준비 단계가 아닙니다.'});if(body.ready&&r.game.augment&&!r.game.augment.picks[p.slot])return reply(res,409,{error:'인퓨전을 선택한 뒤 준비 완료할 수 있습니다.'});p.roundReady=!!body.ready;refreshEarlyFinish(r);broadcast(r);return reply(res,200,{ok:true})}
@@ -306,7 +306,7 @@ if(url.pathname==='/api/round-ready'){if(!r.game||r.game.phase!=='prep'||r.game.
   broadcast(r);return reply(res,200,{ok:true});
  }
 if(url.pathname==='/api/supply-pick'){
- if(!r.game||r.game.round!==5||!['supply','result'].includes(r.game.phase))return reply(res,409,{error:'보급 선택 시간이 아닙니다.'});
+ if(!r.game||![5,16].includes(r.game.round)||!['supply','result'].includes(r.game.phase))return reply(res,409,{error:'보급 선택 시간이 아닙니다.'});
  const slot=p.slot, choice=Number(body.choice), options=r.game.supplyOptions?.[slot];
   if(r.game.hp[slot]<=0)return reply(res,409,{error:'탈락자는 선택할 수 없습니다.'});
  if(r.game.supplyResolved?.[slot])return reply(res,409,{error:'보상을 이미 선택했습니다.'});
@@ -471,7 +471,7 @@ function advanceRoom(r){
   g.kind=matchKind(r);
   if(g.kind==='pvp'&&!Array.isArray(g.nextPairs))prepareUpcomingPairs(r);
   if(g.kind==='supply'){
-   g.supplyOptions=Object.fromEntries(players.map(p=>[p.slot,r.training?[{type:'credits',value:8},{type:'exp',value:8},{type:'complete',value:0}]:drawSupplyChoices()]));g.supplyResolved={};g.phase='supply';g.earlyEndsAt=null;g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+30000;g.version++;broadcast(r);return;
+   g.supplyOptions=Object.fromEntries(players.map(p=>[p.slot,r.training?[{type:'credits',value:8},{type:'exp',value:8},{type:'complete',value:0}]:drawSupplyChoices(g.round===16)]));g.supplyResolved={};g.phase='supply';g.earlyEndsAt=null;g.endsAt=r.training?Number.MAX_SAFE_INTEGER:Date.now()+30000;g.version++;broadcast(r);return;
   }
   if(!['farm','pvp'].includes(g.kind)){
    // Stage 1: explicit integration boundary. Later patches implement server-validated
@@ -487,7 +487,7 @@ function advanceRoom(r){
     g.version++;broadcast(r);return;
    }
    if(g.kind==='auction'){
-    g.auction=auction.open();if(r.training){const names=require('../shared/items.js');g.auction=auction.open(Date.now(),[{index:0,kind:'complete',reward:{type:'item',item:names.recipes[0][0]},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null},{index:1,kind:'unit3',reward:{type:'unit',characterId:'aya',star:1},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null},{index:2,kind:'effect',reward:{type:'effect',effect:'assault'},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null}]);g.auction.endsAt=Number.MAX_SAFE_INTEGER;}g.specialNotice=null;g.earlyEndsAt=null;g.endsAt=g.auction.endsAt;g.version++;broadcast(r);return;
+    g.auction=auction.open(Date.now(),g.round===20?auction.buildFinalLots():undefined);if(r.training){const names=require('../shared/items.js');g.auction=auction.open(Date.now(),[{index:0,kind:'complete',reward:{type:'item',item:names.recipes[0][0]},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null},{index:1,kind:'unit3',reward:{type:'unit',characterId:'aya',star:1},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null},{index:2,kind:'effect',reward:{type:'effect',effect:'assault'},status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null}]);g.auction.endsAt=Number.MAX_SAFE_INTEGER;}g.specialNotice=null;g.earlyEndsAt=null;g.endsAt=g.auction.endsAt;g.version++;broadcast(r);return;
    }
    if(g.kind==='selection'){
     g.selection={candidates:r.training?['aiden','hart','katja','sua'].map((characterId,id)=>({id,characterId,star:1,item:require('../shared/items.js').baseNames[id],itemTier:'basic',claimedBy:null})):makeCandidates(g.round,players.length),order:draftOrder(players,g.hp),wave:0,resolved:{}};
@@ -528,7 +528,7 @@ function advanceRoom(r){
    for(const ply of players){
     try{
      const seed=r.training?161600+g.round*10+ply.slot:crypto.randomInt(1,2147483647);
-     const engine=new CombatEngine({sniperPools:{A:ply.sniperPool},teamA:ply.team,teamB:FARM_LINEUPS[g.round]||FARM_LINEUPS[3],masteryA:ply.mastery||1,masteryB:1,teamMasteryA:ply.assets?.teamMastery,seed,moveInterval:.5,infusions:{A:ply.augments||[],B:[]},round:g.round,augmentsA:ply.augments||[],augmentsB:[],reservesA:economy.reserveTeam(ply.assets),purpleSpent:{A:g.purpleSpent?.[ply.slot]||0,B:0},purpleCredits:{A:ply.assets?.credits||0,B:0},purpleChoices:{A:economy.purpleChoices(ply),B:{}},purpleLosingStreak:{A:ply.purpleLosses||0,B:0},persistent:{A:{...ply.progress,blueErebosSales:ply.assets?.blueErebosSales||0},B:{}}});engine.start();const initialZones=engine.getBoardZones();research.remember(r,ply,engine.getResult().synergies?.A);const result=engine.run();
+     const engine=new CombatEngine({sniperPools:{A:ply.sniperPool},teamA:ply.team,teamB:FARM_LINEUPS[g.round]||FARM_LINEUPS[10],masteryA:ply.mastery||1,masteryB:1,teamMasteryA:ply.assets?.teamMastery,seed,moveInterval:.5,infusions:{A:ply.augments||[],B:[]},round:g.round,augmentsA:ply.augments||[],augmentsB:[],reservesA:economy.reserveTeam(ply.assets),purpleSpent:{A:g.purpleSpent?.[ply.slot]||0,B:0},purpleCredits:{A:ply.assets?.credits||0,B:0},purpleChoices:{A:economy.purpleChoices(ply),B:{}},purpleLosingStreak:{A:ply.purpleLosses||0,B:0},persistent:{A:{...ply.progress,blueErebosSales:ply.assets?.blueErebosSales||0},B:{}}});engine.start();const initialZones=engine.getBoardZones();research.remember(r,ply,engine.getResult().synergies?.A);const result=engine.run();
      g.farmResults[ply.slot]={seed,boardZones:initialZones,time:result.time,augmentEvents:result.augmentEvents||[],won:result.outcome==='A팀 승리',killed:(result.units||[]).filter(u=>u.team==='B'&&u.dead&&m7Roster[u.characterId]?.pveOnly).length};
     }catch(e){console.warn('PvE server simulation failed',e);g.farmResults[ply.slot]={seed:0,time:60,won:false,killed:0};}
    }
@@ -548,7 +548,7 @@ function advanceRoom(r){
      battle={contractors:{A:new Set(a.team.filter(e=>m7Roster[e.characterId]?.affiliations?.includes("청부업자")).map(e=>e.characterId)).size,B:new Set(b.team.filter(e=>m7Roster[e.characterId]?.affiliations?.includes("청부업자")).map(e=>e.characterId)).size},boardZones:initialZones,outcome:result.outcome,time:result.time,augmentEvents:result.augmentEvents||[],grayReport:result.grayReport||null,huntSuccessA:!!result.blueHunts?.A,huntSuccessB:!!result.blueHunts?.B,personaTierA:result.synergies?.A?.affiliations?.['페르소나']?.tier||0,personaTierB:result.synergies?.B?.affiliations?.['페르소나']?.tier||0,damageA:damageRanks('A'),damageB:damageRanks('B')}}
     }catch(e){battle={outcome:'무승부',time:0,error:String(e.message)}}
     if(battle.error||!Number.isFinite(battle.time)||battle.time<=0){g.endsAt=Date.now()+10000;g.prepNotice='전투 계산 재시도 대기 · 서버 전투 오류';g.earlyEndsAt=null;g.version++;console.warn('[M8-01] PvP invalid',{room:r.code,round:g.round,a:a.slot,b:b.slot,battle});broadcast(r);return}
-    duration=Math.max(duration,Math.min(60,Math.ceil(battle.time)+2));g.pairs.push({a:a.slot,b:b.slot,seed,battle});
+    duration=Math.max(duration,Math.min(82,Math.ceil(battle.time)+2));g.pairs.push({a:a.slot,b:b.slot,seed,battle});
    }
   }
   if(!pve){if(g.nextPairReset)g.encounters=[];g.encounters??=[];g.pairPlan=g.nextPairPlan;for(const {a,b} of g.pairs){g.lastOpponents[a]=b;g.lastOpponents[b]=a;const key=a<b?`${a}:${b}`:`${b}:${a}`;if(!g.encounters.includes(key))g.encounters.push(key);}}

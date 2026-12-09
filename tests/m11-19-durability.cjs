@@ -9,8 +9,8 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
 for(const r of play)for(const star of [1,2,3])for(const depth of [0,1,2]){
  const role=d.roleAt(r,depth),m=role.startsWith('원거리')?1.5:3;
  const e=new CombatEngine({teamA:[s(r.id,depth,1,star)],teamB:[s('wild_bear',2,1,star)]});
- const u=e.runtime.units[0];close(u.base.hp,r.baseStats.hp*d.growth.hp[star-1]*m);
- for(const k of ['atk','amp','def','as'])close(u.base[k],r.baseStats[k]*d.growth[k][star-1]);
+ const u=e.runtime.units[0];close(u.base.hp,d.baseStatsAt(r,star,depth).hp);
+ for(const k of ['atk','amp','def','as'])close(u.base[k],d.baseStatsAt(r,star,depth)[k]);
 }
 for(const id of ['wild_bear'])close(d.baseStatsAt(byId[id]).hp,byId[id].baseStats.hp);
 for(const depth of [0,2]){
@@ -26,7 +26,7 @@ const gear=r=>r.main==='atk'?['오토-암즈','살라딘의 화살통','블래�
 for(const m of melee)for(const r of ranged)if(m.cost===r.cost&&m.id!==r.id)for(const equipped of [false,true])for(const swap of [false,true]){
  const make=(u,depth)=>[s(u.id,depth,1,2,equipped?gear(u):[]),s('marcus',2,0),s('johann',0,2)];
  const a=make(m,2),b=make(r,0),e=new CombatEngine({teamA:swap?b:a,teamB:swap?a:b,masteryA:10,masteryB:10,seed:42});
- const result=e.run();assert.ok(result.battleOver&&result.time<=60.1);
+ const result=e.run();assert.ok(result.battleOver&&result.time<=80.1);
  for(const u of result.units)assert.ok(Number.isFinite(u.hp)&&Number.isFinite(u.maxHp));
  const win=result.outcome===(swap?'B팀 승리':'A팀 승리');n++;wins+=win;draws+=result.time>=59.95;times.push(result.time);
  const g=stats[m.role]??={n:0,wins:0};g.n++;g.wins+=win;

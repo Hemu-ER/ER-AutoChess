@@ -56,7 +56,7 @@ function nextAction(r,p,blocked=()=>false){
   return pick('round-ready',{ready:true});
  }
  if(g.phase==='intro'&&!g.introReady?.[slot])return pick('intro-complete',{round:g.round});
- if(a?.auctionChoices?.length){const c=a.auctionChoices[0],best=[...units.values()].filter(u=>u.cost===2).sort((u,v)=>buyScore(v.id,a,p,style)-buyScore(u.id,a,p,style))[0];if(best&&!blocked('auction-unit-choice',c.id))return pick('auction-unit-choice',{choiceId:c.id,characterId:best.id});}
+ if(a?.auctionChoices?.length){const c=a.auctionChoices[0],best=[...units.values()].filter(u=>u.cost===c.cost).sort((u,v)=>buyScore(v.id,a,p,style)-buyScore(u.id,a,p,style))[0];if(best&&!blocked('auction-unit-choice',c.id))return pick('auction-unit-choice',{choiceId:c.id,characterId:best.id});}
  if(g.phase==='supply'&&!g.supplyResolved?.[slot]){const options=g.supplyOptions?.[slot]||[];const score=o=>o.type==='unit'?10+buyScore(o.value,a,p,style):o.type==='credits'?o.value:o.type==='exp'?o.value*1.1:o.type==='complete'?14:o.type==='basic'?8:0;let best=0;options.forEach((o,i)=>{if(score(o)>score(options[best]))best=i});return pick('supply-pick',{choice:best});}
  if(g.phase==='special'){
   if(g.specialType==='selection'&&g.selection){const sel=g.selection;if(sel.order[sel.wave]===slot&&!sel.resolved?.[slot]){const options=sel.candidates.map((c,i)=>({...c,i})).filter(c=>c.claimedBy===null).sort((u,v)=>buyScore(v.characterId,a,p,style)-buyScore(u.characterId,a,p,style)+(db.all[u.item]?.basic?0:-5)+(db.all[v.item]?.basic?0:5));if(options.length)return pick('selection-pick',{choice:options[0].i});}}

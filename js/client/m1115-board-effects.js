@@ -36,7 +36,7 @@ function collectPrep({team=[],ids=[],choice={},pool=[],byId={},focus={},dragRole
  return zones;
 }
 function group(zones){const result=new Map();for(const z of zones){if(!boardValid(z.x,z.y))continue;const key=z.x+','+z.y,list=result.get(key)||[];if(!list.some(v=>v.id===z.id&&v.team===z.team))list.push({...z,kind:kind[z.id]||'guide'});result.set(key,list);}for(const list of result.values())list.sort((a,b)=>priority[a.kind]-priority[b.kind]);return result;}
-let model=null,focus={},lastCombat=null,seen=new Set(),flashes=[],timer=0;
+let currentMap=new Map(),model=null,focus={},lastCombat=null,seen=new Set(),flashes=[],timer=0;
 const label=z=>(names[z.id]||z.id)+(z.detail?' · '+z.detail:'')+(z.team==='B'?' (상대 효과)':'');
 function focusFrom(el){const item=el?.closest?.('[data-item-tooltip]'),u=el?.closest?.('[data-inspect-character]'),inf=el?.closest?.('[data-infusion-id]'),syn=el?.closest?.('[data-synergy-name],[data-m910-focus]');return {id:inf?.dataset.infusionId,synergy:syn?.dataset.synergyName||syn?.dataset.m910Focus,characterId:u?.dataset.inspectCharacter,ownedId:u?.dataset.ownedDrag,item:item?.dataset.itemTooltip};}
 function scoutMarks(p,byId){const s=p.scout||{},a=collectPrep({team:p.team||[],ids:p.infusionIds||[],choice:s.purpleChoice||{},pool:s.sniperPool||[],byId,candidate:false});return new Map([...group(a)].map(([k,v])=>[k,v.map(label).join('\n')]));}
@@ -49,7 +49,7 @@ function refresh(){if(!model)return;const m=model,view=m.view,room=root.LIVEMult
   for(const u of m.units){if(seen.has(u.id))continue;seen.add(u.id);if(u.dead)continue;if(u.purpleGhost||u.characterId==='nina')flashes.push({x:u.x,y:u.y,id:u.purpleGhost?'P32':'nina',team:u.team,until:m.time+.75});}
   flashes=flashes.filter(z=>m.time<z.until);zones.push(...flashes);
  }else{lastCombat=null;seen.clear();flashes=[];}
- const map=group(zones),board=document.querySelector('#board');board?.classList.toggle('m1115-overlay-active',active);const drag=!!board?.dataset.rolePreview,focused=!!(focus.id||focus.synergy||focus.characterId||drag);
+ const map=group(zones);currentMap=map;const board=document.querySelector('#board');board?.classList.toggle('m1115-overlay-active',active);const drag=!!board?.dataset.rolePreview,focused=!!(focus.id||focus.synergy||focus.characterId||drag);
  for(const cell of view.cells()){const list=cell.hidden?[]:map.get(cell.dataset.x+','+cell.dataset.y)||[],old=cell.querySelector('.m1115-tile-effect'),tile=cell.querySelector('.live-tile');if(!list.length){old?.remove();if(tile?.dataset.m1115Title){tile.removeAttribute('title');delete tile.dataset.m1115Title;}continue;}
   const primary=list[0],mark=list.find(z=>z.kind==='sniper')||primary,related=list.some(z=>z.id===focus.id||z.id==='role'||z.id==='johann'||z.id===focus.item||z.id==='sniper'&&focus.synergy==='저격수'),dim=prep&&focused&&!related&&!drag;const signature=JSON.stringify([list,dim]);let el=old;if(!el){el=document.createElement('span');el.className='m1115-tile-effect';el.setAttribute('aria-hidden','true');el.innerHTML='<i class="m1115-fill"></i><i class="m1115-glyph"></i><i class="m1115-count"></i>';cell.appendChild(el);}if(el.dataset.signature!==signature){el.dataset.signature=signature;el.dataset.kind=primary.kind;el.classList.toggle('is-inactive',primary.active===false);el.classList.toggle('is-dim',dim);el.querySelector('.m1115-glyph').textContent=glyph[mark.kind];el.querySelector('.m1115-count').textContent=list.length>1?String(list.length):'';if(tile){tile.title=list.map(label).join('\n');tile.dataset.m1115Title='1';}}}
  const bench=prep&&(me?.infusionIds||[]).includes('P18');document.querySelectorAll('.bench-row .bench-unit').forEach((el,i)=>{el.classList.toggle('m1115-bench-support',bench&&i<3);if(bench&&i<3)el.dataset.m1115Support='지원 사격 참여';else delete el.dataset.m1115Support;});
@@ -58,6 +58,10 @@ function schedule(){if(!timer)timer=requestAnimationFrame(()=>{timer=0;refresh()
 function render(m){model=m;refresh();}
 const api={collectPrep,group,roleCols,scoutMarks,render,refresh};if(typeof module==='object'&&module.exports){module.exports=api;return;}
 root.LIVEBoardOverlay=api;
+let down=null;
+document.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};},true);
+document.addEventListener('click',e=>{const cell=e.target.closest?.('#board .cell');if(!cell||!model?.active||model.appMode!=='game'||down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;const key=cell.dataset.x+','+cell.dataset.y;const list=currentMap.get(key)||[];let panel=document.querySelector('#m1120TileDetails');if(!panel){panel=document.createElement('aside');panel.id='m1120TileDetails';panel.style.cssText='position:fixed;right:16px;top:100px;max-width:300px;z-index:9000;background:#111d26;color:#e5f3f4;border:1px solid #598c9f;border-radius:9px;padding:12px;box-shadow:0 4px 20px #0006';document.body.appendChild(panel);}panel.replaceChildren();const title=document.createElement('strong');title.textContent='전장 칸 · '+(Number(cell.dataset.x)+1)+'열 '+(Number(cell.dataset.y)+1)+'행';panel.append(title);for(const z of list){const line=document.createElement('p');line.textContent=label(z)+(z.active===false?' (미활성)':'');panel.append(line);}if(!list.length){const line=document.createElement('p');line.textContent='현재 표시된 칸 효과 없음';panel.append(line);}const close=document.createElement('button');close.textContent='닫기';close.onclick=()=>panel.remove();panel.append(close);});
+
 document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;focus=focusFrom(e.target);schedule();});
 document.addEventListener('pointerout',e=>{focus=focusFrom(e.relatedTarget);schedule();});
 document.addEventListener('focusin',e=>{focus=focusFrom(e.target);schedule();});

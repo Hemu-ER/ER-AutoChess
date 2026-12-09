@@ -42,7 +42,7 @@ function weightedInfusionPick(pool,ids){
 }
 function oneShop(a){
  const pool=eligible(a);if(!pool.length)return null;
- const row=COST_WEIGHTS.find(w=>a.level<=w[0])||COST_WEIGHTS.at(-1);
+ const row=mastery.oddsAtRound(gray.ensure(a).round||1);
  const costs=[1,2,3].filter(k=>pool.some(u=>u.cost===k)&&row[k]>0);
  let roll=crypto.randomInt(costs.reduce((n,k)=>n+row[k],0)),cost=costs.at(-1);
  for(const k of costs){roll-=row[k];if(roll<0){cost=k;break}}
@@ -53,11 +53,11 @@ function refreshShop(a,free=false){
  gray.ensure(a).lockedShop=false;
  a.shop=[];
  for(let i=0;i<5;i++)a.shop.push(oneShop(a));
- if(a.augmentIds?.includes('P14')&&!free){
+ if(a.augmentIds?.includes('P14')&&!free&&byId.has(a.purpleTarget)){
   a.purplePaidRerolls=(a.purplePaidRerolls||0)+1;
-  if(a.purplePaidRerolls>=3){
+  if(a.purplePaidRerolls>=2*costOf(a.purpleTarget)+1){
    a.purplePaidRerolls=0;
-   const desired=a.purpleTarget||a.owned.find(o=>o.location==='board')?.characterId;
+   const desired=a.purpleTarget;
    if(desired&&eligible(a).some(u=>u.id===desired))a.shop[0]=desired;
    else a.purpleFreeReroll=(a.purpleFreeReroll||0)+1;
   }
@@ -65,7 +65,7 @@ function refreshShop(a,free=false){
  if(a.augmentIds?.includes('P46')){
   a.purpleShopCount=(a.purpleShopCount||0)+1;
   if(a.purpleShopCount%2===1){
-   const pool=eligible(a),row=COST_WEIGHTS.find(w=>a.level<=w[0])||COST_WEIGHTS.at(-1);
+   const pool=eligible(a),row=mastery.oddsAtRound(gray.ensure(a).round||1);
    const strongest=Math.max(0,...[1,2,3].filter(k=>row[k]>0&&pool.some(u=>u.cost===k)));
    a.shop.push(strongest?pick(pool.filter(u=>u.cost===strongest)).id:oneShop(a));
   }else a.shop.push(oneShop(a));
@@ -134,6 +134,8 @@ function grant(a,reward,key){
  if(a.settled.includes(key))return false;
  if(a.settled.length>400)a.settled.shift();
  // Validate before recording the idempotency key.
+ if(reward.extraBasics&&(!Array.isArray(reward.extraBasics)||reward.extraBasics.some(i=>!items.baseNames[i])))throw Error("추가 재료 오류");
+ if(reward.extraCopies!=null&&(!Number.isInteger(reward.extraCopies)||reward.extraCopies<0||reward.extraCopies>2||reward.type!=="unit"))throw Error("추가 실험체 오류");
  switch(reward.type){
   case 'credits': if(!Number.isInteger(reward.value)||reward.value<0||reward.value>1000)throw Error('보상 크레딧 오류');a.credits+=reward.value;break;
   case 'exp': if(!Number.isInteger(reward.value)||reward.value<0||reward.value>1000)throw Error('보상 EXP 오류');addExp(a,reward.value);break;
@@ -156,6 +158,7 @@ function grant(a,reward,key){
   }
   default:throw Error('알 수 없는 보상 유형');
  }
+ for(const i of reward.extraBasics||[])giveItem(a,items.baseNames[i]);for(let i=0;i<(reward.extraCopies||0);i++)grantUnit(a,reward.value,1);
  a.settled.push(key);a.earned.push({key,reward});if(a.earned.length>40)a.earned.shift();
  return true;
 }

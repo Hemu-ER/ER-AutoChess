@@ -8,6 +8,9 @@ const play=roster.filter(r=>!r.pveOnly);
 const pick=a=>a[crypto.randomInt(a.length)];
 const CATEGORIES=Object.freeze(['complete','unit2','unit3','effect']);
 const EFFECTS=Object.freeze([
+ {id:"final_adaptive",name:"최종 전술 강화",detail:"다음 PvP 3회 적응형 +8%",kind:"combat",stat:"adaptive",ratio:.08,duration:3},
+ {id:"final_hp",name:"최종 생존 강화",detail:"다음 PvP 3회 최대 체력 +8%",kind:"combat",stat:"hp",ratio:.08,duration:3},
+ {id:"final_def",name:"최종 방어 강화",detail:"다음 PvP 3회 방어력 +8",kind:"combat",stat:"def",ratio:8,duration:3},
  {id:'assault',name:'선봉의 기세',detail:'모든 PvP에서 아군 공격력 +10%',kind:'combat',stat:'atk',ratio:.10,duration:null},
  {id:'fortify',name:'강철의 전열',detail:'다음 PvP 3회 동안 아군 최대 체력 +12%',kind:'combat',stat:'hp',ratio:.12,duration:3},
  {id:'bastion',name:'요새화',detail:'다음 PvP 3회 동안 아군 방어력 +12',kind:'combat',stat:'def',ratio:12,duration:3},
@@ -27,12 +30,13 @@ function buildLots(){
   if(kind==='complete')reward={type:'item',item:pick(items.recipes)[0]};
   if(kind==='unit2')reward={type:'unit-choice',cost:2,star:1};
   if(kind==='unit3')reward={type:'unit',characterId:pick(play.filter(x=>x.cost===3)).id,star:1};
-  if(kind==='effect')reward={type:'effect',effect:pick(EFFECTS).id};
+  if(kind==='effect')reward={type:'effect',effect:pick(EFFECTS.filter(e=>!e.id.startsWith("final_"))).id};
   return {index,kind,reward,status:'upcoming',bid:0,bidderSlot:null,winnerSlot:null};
  });
 }
+function buildFinalLots(){const first=pick(items.recipes)[0],second=pick(items.recipes.filter(x=>x[0]!==first))[0];return [{kind:"complete",reward:{type:"item",item:first}},{kind:"complete",reward:{type:"item",item:second}},{kind:"unit3",reward:{type:"unit-choice",cost:3,star:1}},{kind:"effect",reward:{type:"effect",effect:pick(EFFECTS.filter(e=>e.id.startsWith("final_"))).id}}].map((x,index)=>({...x,index,status:"upcoming",bid:0,bidderSlot:null,winnerSlot:null}));}
 function open(now=Date.now(),lots=buildLots()){
- if(lots.length!==3||new Set(lots.map(x=>x.kind)).size!==3)throw Error('경매에는 종류가 서로 다른 3개 매물이 필요합니다.');
+ if(!(lots.length===4&&lots.filter(x=>x.kind==="complete").length===2&&lots[2].reward.cost===3&&lots[3].kind==="effect")&&(lots.length!==3||new Set(lots.map(x=>x.kind)).size!==3))throw Error('경매에는 종류가 서로 다른 3개 매물이 필요합니다.');
  const a={lots:structuredClone(lots),index:0,endsAt:now+15000,revision:1,closed:false,lastResult:null};
  a.lots[0].status='bidding';return a;
 }
@@ -69,7 +73,7 @@ function playerLeft(r,slot){
  if(a.lots[a.index]?.bidderSlot===slot)refundCurrent(r);
 }
 function grantEffect(p,id){const e=EFFECTS.find(x=>x.id===id);if(!e)throw Error('효과를 찾을 수 없습니다.');p.auctionEffects??=[];p.auctionEffects.push({id,remaining:e.duration});syncBuffs(p);}
-function syncBuffs(p){const buff={atk:0,hp:0,def:0};for(const a of p.auctionEffects||[]){const e=EFFECTS.find(x=>x.id===a.id);if(e?.kind==='combat'&&(a.remaining===null||a.remaining>0))buff[e.stat]+=e.ratio;}p.progress??={};p.progress.auctionBuffs=buff;}
+function syncBuffs(p){const buff={atk:0,hp:0,def:0,adaptive:0};for(const a of p.auctionEffects||[]){const e=EFFECTS.find(x=>x.id===a.id);if(e?.kind==='combat'&&(a.remaining===null||a.remaining>0))buff[e.stat]+=e.ratio;}p.progress??={};p.progress.auctionBuffs=buff;}
 function settle(r,now=Date.now()){
  const a=r.game?.auction;if(!a||a.closed||now<a.endsAt)return false;
  const lot=a.lots[a.index];
@@ -79,7 +83,7 @@ function settle(r,now=Date.now()){
    // Credits are already reserved. Only the winner receives the reward.
    if(lot.reward.type==='item')economy.giveItem(p.assets,lot.reward.item);
    else if(lot.reward.type==='unit')economy.grantUnit(p.assets,lot.reward.characterId,lot.reward.star);
-   else if(lot.reward.type==='unit-choice'){p.assets.auctionChoices??=[];const id=`r${r.game.round}-lot${lot.index}`;if(!p.assets.auctionChoices.some(x=>x.id===id))p.assets.auctionChoices.push({id,cost:2,star:1});}
+   else if(lot.reward.type==='unit-choice'){p.assets.auctionChoices??=[];const id=`r${r.game.round}-lot${lot.index}`;if(!p.assets.auctionChoices.some(x=>x.id===id))p.assets.auctionChoices.push({id,cost:lot.reward.cost,star:1});}
    else if(lot.reward.type==='effect')grantEffect(p,lot.reward.effect);
    p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;
    lot.status='sold';lot.winnerSlot=p.slot;
@@ -101,10 +105,10 @@ function chooseUnit(r,p,choiceId,characterId){
  if(!p?.assets||!r?.started)throw Error('참가 중인 경기가 없습니다.');
  const choices=p.assets.auctionChoices||[],idx=choices.findIndex(c=>c.id===choiceId);
  if(idx<0)throw Error('유효하지 않거나 이미 수령한 선택권입니다.');
- const unit=play.find(u=>u.id===characterId&&u.cost===2);
- if(!unit)throw Error('2코스트 실험체만 선택할 수 있습니다.');
+ const unit=play.find(u=>u.id===characterId&&u.cost===choices[idx].cost);
+ if(!unit)throw Error('지정 코스트 실험체만 선택할 수 있습니다.');
  // No pool.stock decrement: auction rewards are independent of shop inventory.
  economy.grantUnit(p.assets,unit.id,1);choices.splice(idx,1);p.team=economy.ownTeam(p.assets);p.mastery=p.assets.level;
  return {id:choiceId,characterId:unit.id};
 }
-module.exports={CATEGORIES,EFFECTS,open,view,bid,settle,playerLeft,syncBuffs,onRoundIncome,onPvP,buildLots,chooseUnit};
+module.exports={CATEGORIES,EFFECTS,open,view,bid,settle,playerLeft,syncBuffs,onRoundIncome,onPvP,buildLots,buildFinalLots,chooseUnit};

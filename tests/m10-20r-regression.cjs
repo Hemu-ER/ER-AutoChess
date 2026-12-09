@@ -32,7 +32,7 @@ for(const t of ['A','B']){
   hit(e,b,a[1],1e6);ok(!a[0].dead&&a[0].hp>0,`${survivor} survives shared depletion ${t}`);ok(a.every(u=>u.dead?u.hp===0:u.hp>0),'consistent life state');ok(a.every(u=>!u.purple.heart.active),'pool dissolved');
   if(survivor!=='hart')eq(a.filter(u=>u.dead).length,2,'only protected member survives');
  }
- const shared=make(t==='A'?['P29']:['P11'],t==='B'?['P29']:['P11'],{[o==='A'?'teamA':'teamB']:[unit('aya',0,0),unit('rio',1,1),unit('rozzi',2,2)]});const a2=team(shared,t)[0],members=team(shared,o);hit(shared,a2,members[0],members.reduce((n,u)=>n+u.maxHp,0)*1.5*.9,'synergy');hit(shared,a2,members[0],1);eq(members[0].dead,true,'execute one shared member');ok(members.slice(1).every(u=>!u.dead&&u.hp>0&&u.purple.heart.active),'others remain in pool');
+ const shared=make(t==='A'?['P29']:['P11'],t==='B'?['P29']:['P11'],{[o==='A'?'teamA':'teamB']:[unit('aya',0,0),unit('rio',1,1),unit('rozzi',2,2)]});const a2=team(shared,t)[0],members=team(shared,o);hit(shared,a2,members[0],members.reduce((n,u)=>n+u.maxHp,0)*1.25*.9,'synergy');hit(shared,a2,members[0],1);eq(members[0].dead,true,'execute one shared member');ok(members.slice(1).every(u=>!u.dead&&u.hp>0&&u.purple.heart.active),'others remain in pool');
  const c=make(t==='A'?['P15']:[],t==='B'?['P15']:[]);const caster=team(c,o)[0];for(const n of ['Peacemaker','생명 공유','해방'])eq(c.runtime.activateSource(caster,n,'skill'),true,'automatic survival is not censored');eq(c.runtime.activateSource(caster,'active 1','skill'),false,'censor 1');eq(c.runtime.activateSource(caster,'active 2','skill'),false,'censor 2');eq(c.runtime.activateSource(caster,'active 3','skill'),true,'censor exhausted');
 }
 // Verify actual Garnet skill branch, not only the shared execute helper.
@@ -47,7 +47,7 @@ for(const t of ['A','B'])for(const cards of [[],['P23'],['P48'],['P23','P48']]){
 for(const [id,skill,attacks] of [['katja','조준 사격',8],['rozzi','셈텍스탄 Mk-II',12],['kenneth','업화',15],['abigail','바이너리 스핀',12],['cathy','이머전시OP',8],['irem','냥냥 펀치',8],['mirka','크래시 해머',30]]){
  const results=[];
  for(const mode of ['base','haste','refund']){
-  const e=make(mode==='haste'?['P06']:mode==='refund'?['P15']:[],[],{teamA:[unit(id,0,0),unit('aya',1,1),unit('rio',2,2)]});const a=team(e,'A')[0],b=team(e,'B')[0];b.maxHp=b.hp=1e9;b.def=0;a.atk=10;a.amp=10;
+  const e=make(mode==='haste'?['P06']:mode==='refund'?['P15']:[],[],{teamA:[unit(id,0,0),unit('aya',1,1),unit('rio',2,2)]});const a=team(e,'A')[0],b=team(e,'B')[0];b.maxHp=b.hp=1e9;b.skill.immortalUntil=100;b.def=0;a.atk=10;a.amp=10;
   if(mode==='refund'){e.runtime.activateSource(b,'enemy skill','skill');e.runtime.activateSource(b,'enemy skill','skill')}
   for(let i=0;i<attacks;i++){e.runtime.basicAttack(a,b);if(id==='mirka')e.runtime.periodicAndSkills()}
   results.push({casts:a.damageSources[skill]?.activations||0,hits:a.damageSources['기본 공격'].activations});
@@ -64,7 +64,7 @@ let simulations=0;
 const cards=CARDS.purple.map(c=>c.id);
 for(const card of cards)for(const t of ['A','B'])for(let seed=1;seed<=6;seed++){
  const cfg={teamA:[unit('jenny',0,0),unit('ian',1,1),unit('garnet',2,2)],teamB:[unit('hart',0,0),unit('rozzi',1,1),unit('aya',2,2)],seed,round:16,augmentsA:t==='A'?['P11',card]:['P29'],augmentsB:t==='B'?['P11',card]:['P29']};
- const e=new CombatEngine(cfg);const r=e.run();assert(r.outcome&&Number.isFinite(r.time)&&r.time<=60.1,`${card}/${t}/${seed} result`);
+ const e=new CombatEngine(cfg);const r=e.run();assert(r.outcome&&Number.isFinite(r.time)&&r.time<=80.1,`${card}/${t}/${seed} result`);
  for(const u of r.units){assert(Number.isFinite(u.hp)&&Number.isFinite(u.maxHp)&&u.maxHp>0,`${card}/${t}/${seed} finite ${u.name}`);assert(u.dead?u.hp===0:u.hp>0,`${card}/${t}/${seed} life state ${u.name}: ${u.hp}`)}
  const deaths=e.drainEvents().filter(x=>x.type==='execute');for(const x of deaths)assert(r.units.some(u=>u.id===x.unitId&&u.deathEpoch>=1),'execute event backed by death');simulations++;
 }
