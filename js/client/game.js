@@ -316,7 +316,7 @@ function syncSoldierSlots(){
   const x=Number(cell.dataset.x),y=Number(cell.dataset.y),key=`${x},${y}`,show=enabled&&x>=0&&x<3&&!teams.A.some(u=>u.x===x&&u.y===y);
   let el=cell.querySelector('.m1020-soldier-slot');if(!show){el?.remove();continue}const gear=gameState.soldierItems?.[key];
   if(!el){el=document.createElement('span');el.className='m1020-soldier-slot';cell.appendChild(el)}
-  if(el.dataset.gear!==String(gear||'')){el.dataset.gear=gear||'';el.innerHTML=gear?`${itemIconMarkup(gear)}<span>병사</span>`:'<span>병사 · 장비 +</span>';el.title=gear?`${gear} · 배치 시 반환`:'빈 칸의 병사에게 아이템을 끌어 놓으세요.';}
+  if(el.dataset.gear!==String(gear||'')){el.dataset.gear=gear||'';el.innerHTML=gear?`<span class="m1122-drone-mini" aria-hidden="true"></span>${itemIconMarkup(gear)}`:'<span class="m1122-drone-mini" aria-hidden="true"></span><span>장비 +</span>';el.title=gear?`${gear} · 배치 시 반환`:'빈 칸의 병사에게 아이템을 끌어 놓으세요.';}
  }
 }
 function syncOwnedBoardEquipmentBadges(){
@@ -1212,7 +1212,7 @@ async function m1122PollSpectate(){
  try{
   const data=await window.LIVEMultiplayer.spectate(slot,round);
   if(!el.isConnected||m901ScoutSlot!==slot||window.LIVEMultiplayer.getRoom()?.game?.round!==round)return;
-  const cells=Array.from({length:18},(_,i)=>{const x=i%6,y=Math.floor(i/6),occupants=data.units.filter(u=>!u.dead&&u.x===x&&u.y===y);return '<div class="m1122-spec-cell">'+occupants.map(u=>{const r=byId[u.characterId];return `<div class="m1122-spec-unit side-${u.team}" title="${esc(u.name)} · ${Math.round(u.hp)} / ${Math.round(u.maxHp)} HP">${r?characterPortrait(r,'m1122-spec-portrait'):esc(u.name)}<small>${esc(u.name)}</small><i><i style="width:${Math.max(0,Math.min(100,100*u.hp/Math.max(1,u.maxHp)))}%"></i></i></div>`}).join('')+'</div>'}).join('');
+  const cells=Array.from({length:18},(_,i)=>{const x=i%6,y=Math.floor(i/6),occupants=data.units.filter(u=>!u.dead&&u.x===x&&u.y===y);return '<div class="m1122-spec-cell">'+occupants.map(u=>{const r=byId[u.characterId];return `<div class="m1122-spec-unit side-${u.team}" title="${esc(u.name)} · ${Math.round(u.hp)} / ${Math.round(u.maxHp)} HP">${u.characterId==='live_soldier'?'<span class="m1122-drone-mini m1122-spec-drone" role="img" aria-label="더미 드론"></span>':r?characterPortrait(r,'m1122-spec-portrait'):esc(u.name)}<small>${esc(u.name)}</small><i><i style="width:${Math.max(0,Math.min(100,100*u.hp/Math.max(1,u.maxHp)))}%"></i></i></div>`}).join('')+'</div>'}).join('');
   const markup=`<div class="m1122-spec-title"><b>${esc(data.nameA)} vs ${esc(data.nameB)}</b><span>${data.outcome?esc(data.outcome):fmtStat(data.time,1)+'초 · 진행 중'}</span></div><div class="m1122-spec-board">${cells}</div><small>서버 전투 위치·체력 실시간 관전 · 읽기 전용</small>`;
   if(el._markup!==markup){el._markup=markup;el.innerHTML=markup}
  }catch(e){if(el.isConnected&&m901ScoutSlot===slot)el.textContent=e.message||'관전 정보를 가져올 수 없습니다.'}

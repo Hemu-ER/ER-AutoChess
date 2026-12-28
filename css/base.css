@@ -807,3 +807,11 @@ body:not([data-live-scene="formation"]) .game-bottom-dock{max-width:calc(100vw -
 @media(prefers-reduced-motion:reduce){#roundOnlineReady.m1122-idle-ready{animation:none;outline-color:#fdd879}}
 
 .m1122-fatigue{color:#ffd785;background:#3a2c20;border:1px solid #d9a654;padding:3px 8px;border-radius:5px;font-size:.78rem}
+
+/* M11-22R: use the supplied transparent drone image without altering its pixels.
+   Its visible bounds are 602x410 at (122,452) within an 832x1216 canvas. */
+.m1122-drone-sprite,.m1122-drone-mini{display:block;aspect-ratio:602/410;background:url("../assets/characters/live_soldier.webp") no-repeat 53.0435% 56.0794% / 138.206% auto;flex:none}
+.m1122-drone-sprite{width:65%;height:auto;margin-bottom:8%;filter:drop-shadow(0 4px 4px #0009)}
+.m1122-drone-mini{width:28px;max-width:40%;height:auto}
+.m1122-spec-drone{width:36px;max-width:100%;height:auto;justify-self:center}
+#board.live-perspective .unit:has(.m1122-drone-sprite){--hud-top:55%}

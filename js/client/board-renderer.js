@@ -5,7 +5,7 @@
  const {byId,esc,m904StarBadge,m7UnitStatus,equippedSlots,itemIconMarkup,bindItemTooltips,beginOwnedPointerDrag,showInspector,bindCharacterTip,normalizeVisuals,m1015AnimatePlacement,updateTooltip}=callbacks;
 function unitMarkup(u,time){
  const r=byId[u.characterId]||(u.characterId==='nina'?{name:'니나',role:'소환수',implemented:true,asset:{sd:'assets/characters/nina.webp'}}:{name:u.name,role:u.role,implemented:true,asset:{}}),hp=Math.max(0,u.hp/u.maxHp*100),low=hp<=30,shield=Math.max(0,(u.skill?.shield||0)+(u.blueShields||[]).reduce((a,b)=>a+Math.max(0,b.amount||0),0)),shieldPct=Math.min(Math.max(0,100-hp),shield/u.maxHp*100);
- const visual=u.characterId==='live_soldier'?'<div class="sd-silhouette m1122-soldier"><span>병사</span></div>':r.asset?.sd
+ const visual=u.characterId==='live_soldier'?'<span class="m1122-drone-sprite" role="img" aria-label="더미 드론"></span>':r.asset?.sd
   ? `<img class="sd-image" src="${esc(r.asset.sd)}" alt="${esc(u.name)}" decoding="async" draggable="false" onerror="this.parentElement.innerHTML='<div class=\\'sd-silhouette\\'><span>${esc(u.name.slice(0,1))}</span></div>'">`
   : `<div class="sd-silhouette"><span>${esc(u.name.slice(0,1))}</span></div>`;
  return `<div class="ground-ring"></div>
