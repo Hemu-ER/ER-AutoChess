@@ -14,7 +14,7 @@ const coefficients={
  ian:{revive:[.4,.5,.7],reviveAs:[.5,.75,1.5],lifesteal:[.2,.3,.5]},
  yumin:{start:[1,1.35,2.25],windDot:[.4,.6,1],windExtra:[.75,1,2]},
  'debi-marlene':{rush:[1.5,2,3.5],currentHp:[.03,.04,.07]},
- garnet:{chain:[.10,.15,.25],basicReduce:[.15,.25,.40],execute:[.10,.15,.25]},
+ garnet:{chain:[.08,.12,.18],basicReduce:[.08,.12,.20],execute:[.10,.15,.25]},
  kenneth:{shield:[1,2,4],lifesteal:[.10,.15,.25],rage:[.20,.30,.60]},
  irem:{punch:[1.15,1.8,3.1],fishShield:[.6,1,1.6]},
  laura:{twilight:[1.5,2,3.5],thief:[1,1.5,2.5]},
@@ -31,7 +31,7 @@ const coefficients={
  bernice:{pellet:[1.05,1.05,1.05],scatter:[.60,.60,.60],leg:[1,1.5,2.5]},
  rozzi:{semtex:[.12,.16,.24],double:[.75,.80,.90]},
  aya:{fear:[1.25,2,3.5],fixed:[.40,.60,1.20]},
- mirka:{shield:[.10,.18,.32],crash:[.06,.10,.18]},
+ mirka:{shield:[.08,.15,.25],crash:[.055,.085,.15]},
  charlotte:{heal:[.75,1.05,1.55],buff:[.10,.15,.30]}
 };
 Object.assign(coefficients,{
@@ -294,16 +294,17 @@ const areaOffsets=(range,center=false)=>[...(center?[[0,0]]:[]),...(range===4?of
 function isAdjacent(a,b,range){const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);return range===4?dx+dy===1:range===8?Math.max(dx,dy)===1:false}
 function rangeIncludes(rule,a,b){return isAdjacent(a,b,rangeRules[rule])}
 function rangeLabel(rule){return rangeRules[rule]===4?'상하좌우 4칸':'대각선 포함 인접 8칸'}
-const skillRules={rio:{first:6,period:7,interrupt:6,channel:.5,splash:.5},haze:{period:1.7,fixed:.25},shurin:{resolveUses:2,duration:3},leon:{period:5,puddleDuration:6}};
+const battleRules=Object.freeze({pvpLimit:80,farmLimit:60,exhaustionStart:40,exhaustionFull:56,exhaustionDamage:20,exhaustionHealReduction:.8,capacityAdaptive:.9});
+const skillRules={marcus:{period:12,cc:1},mirka:{lossGauge:1.5,attackGauge:5},rio:{first:6,period:7,interrupt:6,channel:.5,splash:.5},haze:{period:1.7,fixed:.25},shurin:{resolveUses:2,duration:3},leon:{period:5,puddleDuration:6}};
 const itemRules={
  specter:{stat:'atk',ratio:.20,interval:1},revenant:{stat:'amp',ratio:.25,interval:1},moon:{stat:'amp',ratio:.60,fioraInterval:1},brideAura:{ratio:.10},
- autoArms:{ratio:.10},imseti:{ratio:.15},mithrilCrop:{ratio:.20},guardian:{ratio:.10},bladeBoots:{ratio:.15,duration:2},
+ autoArms:{ratio:.10},imseti:{ratio:.20},mithrilCrop:{ratio:.20},guardian:{ratio:.10},bladeBoots:{ratio:.15,duration:2},
  dragon:{ratio:.15},iron:{ratio:.15},shootingStar:{ratio:.05,max:2,duration:5},aodai:{ratio:.20,duration:3},
- quiver:{attacks:3,ratio:.06,duration:1},radar:{attacks:3,ratio:.15,perLevel:.01},chain:{ratio:.20,duration:5},tellurian:{ratio:.20},
+ quiver:{attacks:3,ratio:.06,duration:1},radar:{attacks:3,ratio:.15,perLevel:.0075},chain:{ratio:.20,duration:5},tellurian:{ratio:.15},
  attackStacks:{ratio:.05,max:4,duration:5,bonuses:{'팬텀 자켓':{key:'hp',ratio:.10},'길리 슈트':{key:'def',ratio:.10},'살라딘의 화살통':{key:'adaptive',ratio:.05}}},
  critStacks:{duration:5,'천룡잠':{ratio:.02,max:5},'화령장':{ratio:.02,max:5},'레가투스':{ratio:.05,max:3}},
  titan:{period:2,ratio:.05,critRatio:.10},blaster:{period:5,ratio:1},battleSuit:{ratio:.05,maxDistance:3},dice:{ratio:.10},psyche:{credits:1},priya:{amp:10,perLevel:2.5},
- blood:{absorb:.5},forgeAttack:{attacks:3,ratio:.9},forgeSpell:{casts:2,ratio:.8},forgeGuard:{period:5,ratio:.18}
+ blood:{absorb:.5},forgeAttack:{attacks:3,ratio:1.1},forgeSpell:{casts:2,ratio:.8},forgeGuard:{period:5,ratio:.15}
 };
 const m1120Adjust={aiden:{thunder:1.15,cannon:1.15},luke:{markDamage:1.2},shurin:{aoe:1.2,resolve:1.2},jan:{strike:1.2,enhanced:1.2},piolo:{strike:1.25},leon:{wave:1.15,torpedo:1.15},tazia:{stiletto:1.1,shard:1.1},fiora:{lunge:1.25,touch:1.25},laura:{twilight:1.3,thief:1.3},daniel:{scissors:1.2},shoichi:{deal:1.3,leap:1.3},emma:{change:1.25,cheer:1.25},isol:{bomb:1.15},bernice:{leg:1.15},justina:{bomb:1.1,boost:1.1},silvia:{speedDamage:1.15,maneuver:1.15},jenny:{persona:1.1},karla:{retrieve:1.2,basicExtra:1.2},eva:{release:1.25},priya:{shield:1.2,bloomHeal:1.2},charlotte:{heal:.88,buff:.88}};
 for(const [id,changes] of Object.entries(m1120Adjust))for(const [key,m] of Object.entries(changes))coefficients[id][key]=coefficients[id][key].map(v=>Number((v*m).toFixed(5)));
@@ -315,7 +316,7 @@ const baseStatsAt=(r,star=1,depth)=>Object.fromEntries(Object.entries(growth).ma
 const pct=v=>Number((v*100).toFixed(8));
 const roleRules={
  '전사':{depth:[1,2],self:{adaptive:.50,as:.10,def:10,hp:.10}},
- '탱커':{depth:[2],self:{def:40,hp:.40,as:.10},damageReduction:.15},
+ '탱커':{depth:[2],self:{def:30,hp:.25,as:.10},damageReduction:.10},
  '원거리 평타':{depth:[0,1],self:{atk:.20,as:.20}},
  '원거리 스킬':{depth:[0,1],self:{amp:.25,as:.10}},
  '근거리 스킬':{depth:[1,2],self:{amp:.75,as:.15}},
@@ -494,7 +495,7 @@ const skillInfo={...{
  jenny:{active:['페르소나','기본 공격 2회 후 다음 기본 공격에 스킬 증폭 비례 추가 피해.'],passive:['죽음의 연기','사망 시 낮은 체력으로 부활하고 1.5초 무적 + 공격 속도 증가.']},
  nicky:{active:['다혈질','체력 50% 이하에서 스킬 증폭·공격력·공격 속도 증가.'],passive:['가드&카운터','확률적으로 기본 공격/스킬 피해를 크게 경감하고 공격자에게 스킬 증폭 비례 반격 피해.']},
  shurin:{active:['만검귀종','[결심응진] 3회 사용 후 인접한 모든 적에게 공격력 비례 피해. 이후 3초간 모든 기본 공격에 결심응진 적용.'],passive:['결심응진','기본 공격 3회 후 다음 기본 공격에 추가 피해 + 가한 피해의 절반 회복.']},
- marcus:{active:['지각변동','10초마다 적 전체에 공격력 비례 피해 + 행동 불능 + [충격].'],passive:['전사의 투지','[충격] 대상 기본 공격 시 충격 제거 + 추가 피해 + 0.5초 행동 불능.']},
+ marcus:{active:['지각변동','12초마다 적 전체에 공격력 비례 피해 + 1초 행동 불능 + [충격].'],passive:['전사의 투지','[충격] 대상 기본 공격 시 충격 제거 + 추가 피해 + 0.5초 행동 불능.']},
  ian:{active:['해방','사망 시 체력을 회복하며 부활. [저항] 제거 후 공격력 120% 상태가 되고 공격 속도 증가 + 흡혈 획득.'],passive:['사로잡힌 육신','전투 시작 시 [저항] 상태로 공격력이 20% 감소.']},
  yumin:{active:['풍류운산','전투 시작 즉시 적 전체에 스킬 피해. 1초 후 적 전체 0.5초 행동 불능.'],passive:['선풍','기본 공격으로 [바람] 중첩. 바람 대상은 매초 피해를 받고 최대 중첩 대상 공격 시 추가 피해.']},
  'debi-marlene':{active:['트윈즈 러시','[레드]/[블루] 5중첩 소모 + 공격력 비례 피해 후 데비/마를렌 모드 전환.'],passive:['블루&레드','모드 전환 후 다음 5회 기본 공격에 적 현재 체력 비례 추가 피해.']},
@@ -515,7 +516,7 @@ const skillInfo={...{
  bernice:{active:['레그샷','기본 공격 3회 후 공격 대상과 같은 열의 모든 적에게 공격력 비례 피해 + 공격 속도 감소.'],passive:['산탄','기본 공격은 공격력 90% 피해. 동시에 같은 열의 다른 적들에게 공격력 50% 산탄 피해.']},
  rozzi:{active:['셈텍스탄 Mk-II','기본 공격 5회 후 적 최대 체력 비례 추가 피해.'],passive:['더블샷','기본 공격 행동 1회에 기본 공격 2회 수행.']},
  aya:{active:['공포탄','적이 인접하면 전투당 1회 적 전체에 스킬 피해 + 행동 불능.'],passive:['고정 사격','기본 공격 3회 후 다음 5회 기본 공격의 공격 속도 +100% 및 스킬 증폭 비례 추가 피해.']},
- mirka:{active:['크래시 해머','[리펄스 게이지] 100 이상에서 모두 소모해 체력 비례 보호막. 현재 대상과 인접 적에게 체력 비례 피해 + 행동 불능.'],passive:['리펄스 게이지','매초 +1, 자신의 HP 1% 감소마다 +2, 기본 공격마다 +5.']},
+ mirka:{active:['크래시 해머','[리펄스 게이지] 100 이상에서 모두 소모해 체력 비례 보호막. 현재 대상과 인접 적에게 체력 비례 피해 + 행동 불능.'],passive:['리펄스 게이지','자신의 체력 1% 감소마다 +1.5, 기본 공격마다 +5.']},
  charlotte:{active:['기적 실현','8초마다 아군 전체가 1/1.5/2초간 무적.'],passive:['치유의 빛','기본 공격 3회 후 자신과 2칸 이내 실험체를 회복하고 공격력·스킬 증폭 강화. 샬럿이 생존하는 동안 아군 전체가 받는 피해 10/20/30% 감소.']},
  katja:{active:['조준 사격','기본 공격 2회마다 저격. 멀수록 피해 증가.'],passive:['잿빛 사신','조준 사격 후 다음 기본 공격 추가 피해.']},
  haze:{active:['웨폰 케이스','2초마다 40mm 유탄 / 산탄 포화 / 액셀러레이션 로켓 중 남은 무기를 무작위로 사용.'],passive:['웨폰 케이스','세 무기를 각각 한 번씩 사용하면 재장전.']},
@@ -556,8 +557,8 @@ const coefficientLabelOverrides={
  'chloe.ninaAs':['니나 공격 속도','클로에 AS','percent'],'sua.heal':['마음의 양식 회복','최대 HP','percent'],'hyunwoo.heal':['도그파이트 회복','최대 HP','percent']
 };
 const characterDetailExtras={
- hyunwoo:['도그파이트: 기본 공격 3회 후 다음 공격에서 발동','허세 지속시간: 2초'],adela:['체크메이트: 10초 주기 · 0.5초 집중','폰 최대 3중첩'],dailin:['취기: 기본 공격마다 +5 · 100에서 만취','만취 지속시간: 3초 · 공격 속도 +100%'],yuki:['머리치기: 기본 공격 5회 후','단추: 전투 시작 2개 · 0.5초 집중 후 복구'],rio:['정사필중: 8초 주기 · 0.5초 집중','인접 적 피해: 주 대상의 50%'],justina:['섬멸 포격: 기본 공격 2회 후'],jenny:['페르소나: 기본 공격 2회 후 다음 타격','죽음의 연기 무적: 1.5초'],nicky:['다혈질: HP 50% 이하','가드 피해 경감: 80%'],shurin:['결심응진: 기본 공격 3회마다','만검귀종 후 강화 지속: 3초'],marcus:['지각변동: 10초 주기','충격 행동 불능: 0.5초'],ian:['해방: 사망 시 1회','해방 전 공격력: -20% · 해방 후 공격력: 120%'],yumin:['풍류운산: 전투 시작 즉시','행동 불능: 1초 후 0.5초'],
- 'debi-marlene':['트윈즈 러시: 전투 시작 즉시 + 모드 5중첩 소모','모드 전환 후 강화 기본 공격: 5회'],garnet:['처형식: 전투 시작 1회','행동 불능: 1초 · 방어력 감소 10%'],kenneth:['억압된 분노: 기본 공격마다 +1, 최대 5','업화 강화 지속: 5초'],irem:['물고기: 3초마다 획득','방울 대상 공격 시 냥냥 펀치'],laura:['황혼의 도둑: 8초 주기','행동 불능: 1초'],bianca:['진조의 군림: 8초 주기'],cathy:['외과 전문의: 기본 공격 2회마다 외상+OP','OP 피해: 고정 피해'],abigail:['바이너리 스핀: 기본 공격 3회 후'],leny:['골트베르: 3초마다 아군 전체 부여','효과 소비: 레니 2칸 이내 아군 기본 공격','2회 적용 후 다음 레니 기본 공격에 트랩 · CC 0.5초'],hart:['Peacemaker: 사망 피해 시 체력 1 · 전투당 1회','하트 포함 전체 실험체 불사: 3초 · 종료 직전 전체 회복'],isol:['Mok제 폭탄: 10초 주기'],chloe:['생명 공유 기준: HP 5% 이하','피해 전이: 기본/스킬 피해 70%'],sua:['오딧세이: 4초 주기'],johann:['구원의 성역: 2칸 이내 아군 HP 45% 이하 · 전투당 1회','지속: 4초 · 1초마다 회복','요한: 행동 불능 면역'],nadine:['야성: 매초 +3 · 최대 15','9중첩에서 전투당 1회 늑대 맹습 · 다음 기본 공격 3회','야성은 공격 속도만 증가'],bernice:['레그샷: 기본 공격 3회마다','공격 속도 감소: 30% · 3초'],rozzi:['더블샷: 공격 행동당 기본 공격 2회','셈텍스탄: 기본 공격 10회마다'],aya:['공포탄: 인접 적 존재 시 전투당 1회 · CC 0.5초','고정 사격: 기본 공격 3회 후 다음 5회 · AS +100%'],mirka:['리펄스: 초당 +1 · HP 1% 손실당 +2 · 기본 공격마다 +5','100 이상에서 크래시 해머 · CC 1초'],charlotte:['치유의 빛: 기본 공격 3회마다 · 자신 포함 2칸 이내','공격 버프 지속: 3초','기적 실현: 8초마다 아군 전체 1/1.5/2초 무적','치유의 노래: 치유의 빛 발동 시 아군 전체 AMP 70% 회복']
+ hyunwoo:['도그파이트: 기본 공격 3회 후 다음 공격에서 발동','허세 지속시간: 2초'],adela:['체크메이트: 10초 주기 · 0.5초 집중','폰 최대 3중첩'],dailin:['취기: 기본 공격마다 +5 · 100에서 만취','만취 지속시간: 3초 · 공격 속도 +100%'],yuki:['머리치기: 기본 공격 5회 후','단추: 전투 시작 2개 · 0.5초 집중 후 복구'],rio:['정사필중: 8초 주기 · 0.5초 집중','인접 적 피해: 주 대상의 50%'],justina:['섬멸 포격: 기본 공격 2회 후'],jenny:['페르소나: 기본 공격 2회 후 다음 타격','죽음의 연기 무적: 1.5초'],nicky:['다혈질: HP 50% 이하','가드 피해 경감: 80%'],shurin:['결심응진: 기본 공격 3회마다','만검귀종 후 강화 지속: 3초'],marcus:['지각변동: 12초 주기','충격 행동 불능: 0.5초'],ian:['해방: 사망 시 1회','해방 전 공격력: -20% · 해방 후 공격력: 120%'],yumin:['풍류운산: 전투 시작 즉시','행동 불능: 1초 후 0.5초'],
+ 'debi-marlene':['트윈즈 러시: 전투 시작 즉시 + 모드 5중첩 소모','모드 전환 후 강화 기본 공격: 5회'],garnet:['처형식: 전투 시작 1회','행동 불능: 1초 · 방어력 감소 10%'],kenneth:['억압된 분노: 기본 공격마다 +1, 최대 5','업화 강화 지속: 5초'],irem:['물고기: 3초마다 획득','방울 대상 공격 시 냥냥 펀치'],laura:['황혼의 도둑: 8초 주기','행동 불능: 1초'],bianca:['진조의 군림: 8초 주기'],cathy:['외과 전문의: 기본 공격 2회마다 외상+OP','OP 피해: 고정 피해'],abigail:['바이너리 스핀: 기본 공격 3회 후'],leny:['골트베르: 3초마다 아군 전체 부여','효과 소비: 레니 2칸 이내 아군 기본 공격','2회 적용 후 다음 레니 기본 공격에 트랩 · CC 0.5초'],hart:['Peacemaker: 사망 피해 시 체력 1 · 전투당 1회','하트 포함 전체 실험체 불사: 3초 · 종료 직전 전체 회복'],isol:['Mok제 폭탄: 10초 주기'],chloe:['생명 공유 기준: HP 5% 이하','피해 전이: 기본/스킬 피해 70%'],sua:['오딧세이: 4초 주기'],johann:['구원의 성역: 2칸 이내 아군 HP 45% 이하 · 전투당 1회','지속: 4초 · 1초마다 회복','요한: 행동 불능 면역'],nadine:['야성: 매초 +3 · 최대 15','9중첩에서 전투당 1회 늑대 맹습 · 다음 기본 공격 3회','야성은 공격 속도만 증가'],bernice:['레그샷: 기본 공격 3회마다','공격 속도 감소: 30% · 3초'],rozzi:['더블샷: 공격 행동당 기본 공격 2회','셈텍스탄: 기본 공격 10회마다'],aya:['공포탄: 인접 적 존재 시 전투당 1회 · CC 0.5초','고정 사격: 기본 공격 3회 후 다음 5회 · AS +100%'],mirka:['리펄스: HP 1% 손실당 +1.5 · 기본 공격마다 +5','100 이상에서 크래시 해머 · CC 1초'],charlotte:['치유의 빛: 기본 공격 3회마다 · 자신 포함 2칸 이내','공격 버프 지속: 3초','기적 실현: 8초마다 아군 전체 1/1.5/2초 무적','치유의 노래: 치유의 빛 발동 시 아군 전체 AMP 70% 회복']
 };
 
 const ITEM_EFFECT_HINTS={};
@@ -655,7 +656,7 @@ const SYNERGY_EFFECT_TEXT={
  "페르소나":t=>`행동 불능을 건 스킬 1회당 팀 공유 중첩 +1. 중첩당 적응형 +${t>=2?3:2}%, 피해 감소 ${t>=2?3:2}%. 최대 ${t>=3?10:5}중첩. ${t>=3?'PvP 승리 상대 HP -2':t>=2?'PvP 승리 상대 HP -1':''}.`,
  "여행자":()=>`처음 전투한 지역마다 탐색 +1, 최대 10. 중첩당 적응형 +2%.`,
  "전사":()=>`중열 또는 전열 배치 시 적응형 +15%, AS +10%, DEF +10, 최대 HP +10%.`,
- "탱커":()=>`전열 배치 시 DEF +20, 최대 HP +20%, AS +10%.`,
+ "탱커":()=>`전열 배치 시 DEF +30, 최대 HP +25%, AS +10%, 받는 일반 피해 10% 감소.`,
  "원거리 평타":()=>`후열 또는 중열 배치 시 ATK +20%, AS +20%.`,
  "원거리 스킬":()=>`후열 또는 중열 배치 시 AMP +25%, AS +10%.`,
  "근거리 스킬":()=>`중열 또는 전열 배치 시 AMP +20%, AS +15%.`,
@@ -855,12 +856,12 @@ Object.assign(ITEM_EFFECT_HINTS,{
  '텔루리안 타임피스':`기본 공격마다 스킬 증폭 ${pct(ir.tellurian.ratio)}% 추가 피해`,
  '타이탄 아머':`${ir.titan.period}초마다 다음 기본 공격에 추가 최대 체력 × (${pct(ir.titan.ratio)}% + 치명타 확률 × ${pct(ir.titan.critRatio)}%) 피해`,
  '블래스터 헬멧':`${ir.blaster.period}초마다 다음 기본 공격에 공격력 ${pct(ir.blaster.ratio)}% 추가 피해`,
- '배틀 슈트':`공격자 거리 ${Array.from({length:ir.battleSuit.maxDistance},(_,i)=>i+1).join('/')}에 따라 피해 감소 ${Array.from({length:ir.battleSuit.maxDistance},(_,i)=>pct(ir.battleSuit.ratio*(i+1))).join('/')}%`,
- '운명의 주사위':`치명타 피해 +${pct(ir.dice.ratio)}%p`,'프시케의 칼날':`야생동물 제외 적 처치 시 +${ir.psyche.credits}C`,
- '혈색반월':`유스티나 전용 · 액티브 섬멸 포격 범위 적 전체로 확장 · 흡수 아이템의 능력치 ${pct(ir.blood.absorb)}% 누적`,
- '초월:공격':`초월의 대장간 인퓨전 보유 시 기본 공격 ${ir.forgeAttack.attacks}회마다 공격력 ${pct(ir.forgeAttack.ratio)}% 추가 피해`,
- '초월:주문':`초월의 대장간 인퓨전 보유 시 액티브 ${ir.forgeSpell.casts}회마다 적 전체에 스킬 증폭 ${pct(ir.forgeSpell.ratio)}% 피해`,
- '초월:수호':`초월의 대장간 인퓨전 보유 시 전투 시작 및 ${ir.forgeGuard.period}초마다 최대 체력 ${pct(ir.forgeGuard.ratio)}% 보호막`,
+ '배틀 슈트':`공격자 거리 ${Array.from({length:ir.battleSuit.maxDistance},(_,i)=>i+1).join('/')}에 따라 피해 감소 ${Array.from({length:ir.battleSuit.maxDistance},(_,i)=>pct(ir.battleSuit.ratio*(i+1))).join('/')}% (거리 4 이상 미적용)`,
+ '운명의 주사위':`치명타 피해 +${pct(ir.dice.ratio)}%p`,'프시케의 칼날':`야생동물·소환수 제외 적 1명당 전투 중 최초 처치 시 +${ir.psyche.credits}C (전투 종료 후 지급)`,
+ '혈색반월':`유스티나 전용 · 액티브 섬멸 포격 범위 적 전체로 확장 · 일반 아이템 능력치 ${pct(ir.blood.absorb)}% 누적 (초월·전용·도구 제외)`,
+ '초월:공격':`초월의 대장간 인퓨전 보유 또는 전리품 압수 시 기본 공격 ${ir.forgeAttack.attacks}회마다 공격력 ${pct(ir.forgeAttack.ratio)}% 추가 피해`,
+ '초월:주문':`초월의 대장간 인퓨전 보유 또는 전리품 압수 시 액티브 ${ir.forgeSpell.casts}회마다 적 전체에 스킬 증폭 ${pct(ir.forgeSpell.ratio)}% 피해`,
+ '초월:수호':`초월의 대장간 인퓨전 보유 또는 전리품 압수 시 전투 시작 및 ${ir.forgeGuard.period}초마다 최대 체력 ${pct(ir.forgeGuard.ratio)}% 보호막`,
  '천상의 메아리':`프리야 전용 장비. 스킬 증폭 +${ir.priya.amp} + 숙련도 × ${ir.priya.perLevel}. 장비칸 1개 점유, 해제·합성·이전·판매 불가.`
 });
 for(const [name,rule] of Object.entries(ir.attackStacks.bonuses))ITEM_EFFECT_HINTS[name]=`기본 공격마다 공격 속도 +${pct(ir.attackStacks.ratio)}%, 최대 ${ir.attackStacks.max}중첩 (${ir.attackStacks.duration}초). 최대 중첩 시 ${({hp:'최대 체력',def:'방어력',adaptive:'적응형'})[rule.key]} +${pct(rule.ratio)}%`;
@@ -877,6 +878,6 @@ const label={atk:'공격력',amp:'스킬 증폭',as:'공격 속도',hp:'최대 �
 for(const [name,rule] of Object.entries(roleRules)){const pos=rule.depth.length===3?'배치 무관':rule.depth.length===1?'전열':rule.depth[0]===0?'후열 또는 중열':'중열 또는 전열';
  SYNERGY_EFFECT_TEXT[name]=()=>rule.self?`${pos} 배치 시 ${Object.entries(rule.self).map(([k,v])=>label[k]+' +'+(k==='def'?v:pct(v)+'%')).join(', ')}${rule.damageReduction?' · 일반 피해 '+pct(rule.damageReduction)+'% 감소':''}.`:rule.team?`배치 무관. 서포터 1명당 아군 전체 적응형 / 공격 속도 / 최대 체력 +${pct(rule.team)}%.`:`배치 무관. 적 후열·중열 대상 피해 +${pct(rule.rearDamage)}%.`;
 }
-const api={coefficients,growth,skillRules,itemRules,rangeRules,isAdjacent,rangeIncludes,rangeLabel,areaOffsets,starValue,baseStatsAt,durabilityMultiplier,roleRules,roleActive,rolesFor,roleAt,affiliationTier,stagesFor,definitions,normalize,skillInfo,coefficientLabels,coefficientLabelOverrides,characterDetailExtras,contentDetail,detailFor,starText,ITEM_EFFECT_HINTS,contentStages,SYNERGY_EFFECT_TEXT,synergyText};
+const api={coefficients,growth,skillRules,battleRules,itemRules,rangeRules,isAdjacent,rangeIncludes,rangeLabel,areaOffsets,starValue,baseStatsAt,durabilityMultiplier,roleRules,roleActive,rolesFor,roleAt,affiliationTier,stagesFor,definitions,normalize,skillInfo,coefficientLabels,coefficientLabelOverrides,characterDetailExtras,contentDetail,detailFor,starText,ITEM_EFFECT_HINTS,contentStages,SYNERGY_EFFECT_TEXT,synergyText};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.LIVEGameData=api;
 })(globalThis);

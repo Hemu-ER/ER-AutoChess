@@ -11,7 +11,7 @@ test('full bench, vacant board',()=>{const a=blank();for(let i=0;i<8;i++)unit(a,
 test('full bench, occupied tile rollback',()=>{const a=blank();for(let i=0;i<8;i++)unit(a,'hart','bench',null,null,3);unit(a,'rio','board',1,1);rejected(a)});
 test('full board rollback',()=>{const a=blank();for(let i=0;i<3;i++)unit(a,'hart','board',i,0,3);rejected(a)});
 test('P01 fourth deployment',()=>{const a=blank();a.augmentIds=['P01'];for(let i=0;i<3;i++)unit(a,'hart','board',i,0,3);buy(a);assert.equal(E.ownTeam(a).length,4)});
-test('merge preserves deployed survivor and reward',()=>{const a=blank();a.augmentIds=['G058'];unit(a,'aiden','board',0,0);unit(a,'aiden');buy(a);assert.equal(a.owned.length,1);assert.equal(a.owned[0].star,2);assert.deepEqual([a.owned[0].x,a.owned[0].y],[0,0]);assert.equal(a.credits,21)});
+test('merge preserves deployed survivor and reward',()=>{const a=blank();a.augmentIds=['G058'];unit(a,'aiden','board',0,0);unit(a,'aiden');buy(a);assert.equal(a.owned.length,1);assert.equal(a.owned[0].star,2);assert.deepEqual([a.owned[0].x,a.owned[0].y],[0,0]);assert.equal(a.credits,20)});
 test('merge on full bench',()=>{const a=blank();unit(a,'aiden');unit(a,'aiden');for(let i=0;i<6;i++)unit(a,'hart','bench',null,null,3);buy(a);assert.equal(a.owned.filter(o=>o.characterId==='aiden').length,1);assert.equal(a.owned[0].star,2);assert.equal(a.owned[0].location,'bench')});
 test('gray discount once',()=>{const a=blank();a.augmentIds=['G013'];buy(a);assert.equal(a.credits,20);buy(a,{index:1,x:2});assert.equal(a.credits,19)});
 test('stale shop and invalid coords rollback',()=>{const a=blank();rejected(a,{characterId:'rio'});rejected(a,{x:3});rejected(a,{index:'0'});rejected(a,{y:0.5})});

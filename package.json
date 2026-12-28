@@ -16,6 +16,9 @@
     "test:buy-board": "node tests/m11-03-buy-board.cjs && node tests/m11-03-buy-board-api.cjs",
     "test:motion": "node tests/m11-05r3-action.cjs",
     "test:m11-19": "node tests/m11-19-regression.cjs",
-    "test:m11-19r": "node tests/m11-19-codex-render.cjs && node tests/m11-19-durability.cjs"
+    "test:m11-19r": "node tests/m11-19-codex-render.cjs && node tests/m11-19-durability.cjs",
+    "test:m11-21": "node tests/m11-21-infusion-tuning.cjs && node tests/m11-21-item-s.cjs && node tests/m11-21-redesign.cjs && node tests/m11-21-design-api.cjs && node tests/m11-21-design-ui-vm.cjs && node tests/m11-21-item-links.cjs",
+    "test:m11-22-qol": "node tests/m11-22-qol.cjs",
+    "test:m11-22-release": "node tests/m11-22-release.cjs"
   }
 }

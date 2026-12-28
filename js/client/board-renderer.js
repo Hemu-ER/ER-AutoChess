@@ -5,7 +5,7 @@
  const {byId,esc,m904StarBadge,m7UnitStatus,equippedSlots,itemIconMarkup,bindItemTooltips,beginOwnedPointerDrag,showInspector,bindCharacterTip,normalizeVisuals,m1015AnimatePlacement,updateTooltip}=callbacks;
 function unitMarkup(u,time){
  const r=byId[u.characterId]||(u.characterId==='nina'?{name:'니나',role:'소환수',implemented:true,asset:{sd:'assets/characters/nina.webp'}}:{name:u.name,role:u.role,implemented:true,asset:{}}),hp=Math.max(0,u.hp/u.maxHp*100),low=hp<=30,shield=Math.max(0,(u.skill?.shield||0)+(u.blueShields||[]).reduce((a,b)=>a+Math.max(0,b.amount||0),0)),shieldPct=Math.min(Math.max(0,100-hp),shield/u.maxHp*100);
- const visual=r.asset?.sd
+ const visual=u.characterId==='live_soldier'?'<div class="sd-silhouette m1122-soldier"><span>병사</span></div>':r.asset?.sd
   ? `<img class="sd-image" src="${esc(r.asset.sd)}" alt="${esc(u.name)}" decoding="async" draggable="false" onerror="this.parentElement.innerHTML='<div class=\\'sd-silhouette\\'><span>${esc(u.name.slice(0,1))}</span></div>'">`
   : `<div class="sd-silhouette"><span>${esc(u.name.slice(0,1))}</span></div>`;
  return `<div class="ground-ring"></div>
@@ -45,11 +45,11 @@ function render(model){
    }
    const bar=e.querySelector('.hpbar'),hp=Math.max(0,u.maxHp?u.hp/u.maxHp*100:0);
    if(bar){bar.classList.toggle('low',hp<=30);bar.classList.toggle('invincible-hp',u.skill?.invulnUntil>time||u.skill?.immortalUntil>time);const shield=Math.max(0,(u.skill?.shield||0)+(u.blueShields||[]).reduce((v,b)=>v+Math.max(0,b.amount||0),0));bar.title=`체력 ${Math.ceil(u.hp)} / ${Math.ceil(u.maxHp)}${shield>0?' · 보호막 '+Math.ceil(shield):''}`;const fill=bar.querySelector('i');if(fill)fill.style.width=hp+'%';let overlay=bar.querySelector('.shield-overlay');if(shield>0){if(!overlay){overlay=document.createElement('em');overlay.className='shield-overlay';bar.appendChild(overlay)}overlay.style.left=hp+'%';overlay.style.width=Math.min(100-hp,shield/(u.maxHp||1)*100)+'%'}else overlay?.remove();}
-   e.classList.toggle('cc',u.ccUntil>time);
+   e.classList.toggle('cc',u.ccUntil>time);e.classList.toggle('m1122-execute-threat',!!u.executionThreat);
    const states=m7UnitStatus(u),prev=e.querySelector('.m7-unit-states');if(states!==e._states){prev?.remove();if(states)e.insertAdjacentHTML('beforeend',states);e._states=states;}
   }
   const star=e.querySelector('.hud-star');if(star&&star.getAttribute('aria-label')!==`${u.star}성`){star.className=`hud-star star-${u.star}`;star.setAttribute('aria-label',`${u.star}성`);star.innerHTML=Array.from({length:Math.max(1,Math.min(3,u.star||1))},()=>'<i class="m1114-star" aria-hidden="true"></i>').join('');}
-  e._liveUnit=u;
+  e.classList.toggle('m1122-execute-threat',!!u.executionThreat);e._liveUnit=u;
   if(placementUid!=null)m1015AnimatePlacement(e,placementUid,'board');
   updateTooltip(u);
   if(e.dataset.ownedDrag){const equipped=owned.find(o=>String(o.uid)===e.dataset.ownedDrag);if(equipped){const signature=JSON.stringify(equipped.equipment||[]);if(e._equipmentSignature!==signature){const changed=e._equipmentSignature!==undefined;const previous=e.querySelector('.live-equip-slots');if(previous)previous.outerHTML=equippedSlots(equipped);else e.insertAdjacentHTML('beforeend',equippedSlots(equipped));bindItemTooltips(e);e._equipmentSignature=signature;if(changed)root.LIVEHudMotion?.equip(e);}}}

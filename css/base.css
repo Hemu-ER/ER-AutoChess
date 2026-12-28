@@ -796,3 +796,14 @@ body:not([data-live-scene="formation"]) .game-bottom-dock{max-width:calc(100vw -
 #m901Scouting .m11-scout-detail{display:none;position:absolute;inset:0;z-index:3;background:#0b202bef;padding:8px;font:12px/1.5 system-ui,sans-serif;color:#e0f4f6;overflow:auto;}
 #m901Scouting .m901-scout-cell:is(:hover,:focus) .m11-scout-detail{display:block;}
 @media(max-width:730px){#m901Scouting{left:6px;right:6px;top:10%;width:auto;max-width:410px;max-height:82dvh;}}
+
+/* M11-22: visible special-panel controls, idle ready prompt, execution threshold. */
+#liveAuctionPanel .m808-special-toggle,#liveSelectionPanel .m808-special-toggle{display:block!important;position:fixed;top:74px;right:20px;z-index:5;border:2px solid #86d5cb;background:#183744;color:#f4fffc;pointer-events:auto!important}
+#liveAuctionPanel .live-auction-bid{order:-1;border:1px solid #83d5cb;background:#142e38;padding:12px;border-radius:8px}
+.m1111-focus-selection button{cursor:pointer;border:1px solid #8db8b8;background:#23444b;color:#e8fffa;border-radius:5px;padding:4px 8px}
+.m1122-execute-threat .hpbar{position:relative}.m1122-execute-threat .hpbar::after{content:'';position:absolute;left:15%;top:0;bottom:0;width:2px;background:#ff7777;z-index:4;box-shadow:0 0 3px black}
+@keyframes m1122ReadyPulse{50%{outline-color:#fdd879;box-shadow:0 0 12px #fdd879aa}}
+#roundOnlineReady.m1122-idle-ready{outline:2px solid #8fcece;outline-offset:3px;animation:m1122ReadyPulse 1.1s infinite}
+@media(prefers-reduced-motion:reduce){#roundOnlineReady.m1122-idle-ready{animation:none;outline-color:#fdd879}}
+
+.m1122-fatigue{color:#ffd785;background:#3a2c20;border:1px solid #d9a654;padding:3px 8px;border-radius:5px;font-size:.78rem}

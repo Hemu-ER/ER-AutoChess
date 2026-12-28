@@ -53,13 +53,14 @@
   const endScreen=document.createElement('section');endScreen.id='liveMatchEnd';endScreen.hidden=true;
   endScreen.innerHTML='<div class="live-end-card"><h2 id="liveEndTitle"></h2><p id="liveEndText"></p><button id="liveEndLeave" class="live-primary">로비로 돌아가기</button></div>';
   document.body.appendChild(endScreen);
-  $('#liveEndLeave').onclick=async()=>{
-   await api('leave').catch(()=>{});disconnect();openedGame=false;
-   if(typeof returnToLobbyScene==='function')returnToLobbyScene();
-   endScreen.hidden=true;document.body.classList.add('live-gated');gate.hidden=false;
-   display('rooms');notice('게임이 종료되었습니다. 새 방을 만들거나 참가할 수 있습니다.');
-  };
+  $('#liveEndLeave').onclick=async()=>{const b=$('#liveEndLeave');if(b.disabled)return;b.disabled=true;try{await quitToLobby();notice('게임이 종료되었습니다. 새 방을 만들거나 참가할 수 있습니다.');}catch(e){$('#liveEndText').textContent=e.message||'퇴장에 실패했습니다. 다시 시도해 주십시오.';}finally{b.disabled=false;}};
+  const defeatedBar=document.createElement('aside');defeatedBar.id='m1122Defeated';defeatedBar.hidden=true;
+  defeatedBar.innerHTML='<b>탈락</b><span>남은 결투를 관전하거나 로비로 돌아갈 수 있습니다.</span><button type="button" class="live-primary">로비로 돌아가기</button><small role="status"></small>';
+  document.body.appendChild(defeatedBar);
+  defeatedBar.querySelector('button').onclick=async()=>{const b=defeatedBar.querySelector('button');if(b.disabled)return;b.disabled=true;try{await quitToLobby();defeatedBar.hidden=true}catch(e){defeatedBar.querySelector('small').textContent=e.message}finally{b.disabled=false}};
   function showMatchEnd(g){
+   const defeated=openedGame&&!room?.training&&g&&g.phase!=='finished'&&room.players.some(p=>p.id===playerId&&g.hp[p.slot]<=0);defeatedBar.hidden=!defeated;
+
    if(room?.training||!g||g.phase!=='finished'||!openedGame){endScreen.hidden=true;return;}
    const slot=room?.players.find(p=>p.id===playerId)?.slot;
    const winner=Number.isInteger(g.winnerSlot)?g.winnerSlot:null;
@@ -170,7 +171,7 @@
   $('#m1019AddBot').onclick=async()=>{try{await api('bot-add')}catch(e){notice(e.message)}};
   $('#liveMemberList').addEventListener('click',async e=>{const button=e.target.closest('[data-bot-remove]');if(!button)return;try{await api('bot-remove',{botId:button.dataset.botRemove})}catch(err){notice(err.message)}});
   function drawChat(){if(!room)return;$('#liveGameMembers').textContent=room.players.length+'/'+room.maxPlayers;const log=$('#liveMessages'),atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<24,oldTop=log.scrollTop;log.innerHTML=room.messages.map(m=>`<div>${m.system?'<i>시스템</i>':`<b>${safe(m.name)}</b>`}: ${safe(m.text)}</div>`).join('');log.scrollTop=atEnd?log.scrollHeight:oldTop;}
-  function openGame(){if(openedGame)return;openedGame=true;lastFarmReportRound=0;lastGameVersion=0;document.body.classList.add('m1016-game-open');document.body.classList.remove('live-gated');gate.hidden=true;dock.hidden=false;drawTeamChat();if(typeof enterAppMode==='function')enterAppMode('game');drawChat();const apply=()=>{if(room?.game&&typeof window.LIVEApplyGame==='function')window.LIVEApplyGame(room.game,room.players.find(p=>p.id===playerId)?.slot||0,room.players);window.LIVETraining?.update(room,playerId);};apply();clock=setInterval(apply,250);}
+  function openGame(){if(openedGame)return;openedGame=true;lastFarmReportRound=0;lastGameVersion=0;document.body.classList.add('m1016-game-open');document.body.classList.remove('live-gated');gate.hidden=true;dock.hidden=false;drawTeamChat();if(typeof enterAppMode==='function')enterAppMode('game');drawChat();const apply=()=>{if(room?.game&&typeof window.LIVEApplyGame==='function')window.LIVEApplyGame(room.game,room.players.find(p=>p.id===playerId)?.slot||0,room.players);window.LIVETraining?.update(room,playerId);};apply();showMatchEnd(room.game);clock=setInterval(apply,250);}
   function disconnect(){window.LIVETraining?.close();lastFarmReportRound=0;lastGameVersion=0;document.body.classList.remove('m1016-game-open');window.LIVECombatVFX?.clear?.();endScreen.hidden=true;dock.hidden=true;teamDock.hidden=true;if(poller)clearInterval(poller);if(clock)clearInterval(clock);clock=null;poller=null;events?.close();events=null;token='';playerId='';room=null;lastTeam='';window.LIVEClient?.syncGuard();}
   function connectMatch(j){token=j.token;playerId=j.playerId;room=j.room;{const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url.pathname+url.search+url.hash);}showRoom();events=new EventSource('/api/events?token='+encodeURIComponent(token));const connection=events;events.addEventListener('state',e=>{if(events!==connection)return;const incoming=JSON.parse(e.data);if(incoming.roomId!==room?.roomId||incoming.revision<room.revision)return;room=incoming;window.LIVEClient?.syncGuard();if(openedGame){drawChat();drawTeamChat();if(room.game&&typeof window.LIVEApplyGame==='function')window.LIVEApplyGame(room.game,room.players.find(p=>p.id===playerId)?.slot||0,room.players);window.LIVETraining?.update(room,playerId);showMatchEnd(room.game)}else showRoom()});events.onerror=()=>notice('서버 연결 재시도 중…');}
   async function join(action,payload){try{connectMatch(await api(action,payload));}catch(e){notice(e.message)}}
@@ -194,15 +195,15 @@
   // M10-17: release first-paint login guard only after the account UI and handlers exist.
   document.documentElement.classList.add('m1017-gate-ready');
   async function quitToLobby(){
-   const training=!!room?.training,completed=room?.game?.endReason==='training_complete';
+   const training=!!room?.training,completed=room?.game?.endReason==='training_complete',defeated=room?.players?.some(p=>p.id===playerId&&room.game?.hp[p.slot]<=0);
    if(!openedGame||!token||!room)throw Error('진행 중인 경기가 없습니다.');
    await api('leave'); // server eliminates only this player and broadcasts to the others
-   disconnect();openedGame=false;lastFarmReportRound=0;lastGameVersion=0;
+   disconnect();openedGame=false;defeatedBar.hidden=true;endScreen.hidden=true;lastFarmReportRound=0;lastGameVersion=0;
    if(typeof returnToLobbyScene==='function')returnToLobbyScene();
    document.body.classList.add('live-gated');gate.hidden=false;display('rooms');
-   if(training){notice(completed?'기초훈련을 완료했습니다.':'기초훈련을 중단했습니다.');if(completed)$('#m1112Training small').textContent='기초훈련 완료';}else notice('경기를 포기하고 로비로 돌아왔습니다.');
+   if(training){notice(completed?'기초훈련을 완료했습니다.':'기초훈련을 중단했습니다.');if(completed)$('#m1112Training small').textContent='기초훈련 완료';}else notice(defeated?'경기를 마치고 로비로 돌아왔습니다.':'경기를 포기하고 로비로 돌아왔습니다.');
   }
-  window.LIVEMultiplayer={quitToLobby,startTraining,trainingObserve:kind=>api('training-observe',{kind}),trainingRetry:()=>api('training-retry'),getRoom:()=>room,getPlayerId:()=>playerId,getToken:()=>token,economy:(cmd,payload={})=>api('economy',{cmd,round:room?.game?.round,...payload}),market:(cmd,payload={})=>api('market',{cmd,...payload}),auction:amount=>api('auction',{amount}),auctionChooseUnit:(choiceId,characterId)=>api('auction-unit-choice',{choiceId,characterId}),augmentPick:(round,choice)=>api('augment-pick',{round,choice}),augmentReroll:(round,choice)=>api('augment-reroll',{round,choice}),augmentAssetsReady:round=>api('augment-assets-ready',{round}),purpleConfig:(kind,value)=>api('purple-config',{kind,value}),introComplete:round=>api('intro-complete',{round}).catch(e=>console.warn('연출 완료 보고 실패',e.message)), setRoundReady:async ready=>api('round-ready',{ready}), reportBossDone:async round=>{try{await api('boss-done',{round})}catch(e){console.warn('보스 완료 보고 실패:',e.message)}},reportFarmDone:async round=>{
+  window.LIVEMultiplayer={quitToLobby,spectate:(slot,round)=>api('spectate',{slot,round}),startTraining,trainingObserve:kind=>api('training-observe',{kind}),trainingRetry:()=>api('training-retry'),getRoom:()=>room,getPlayerId:()=>playerId,getToken:()=>token,economy:(cmd,payload={})=>api('economy',{cmd,round:room?.game?.round,...payload}),market:(cmd,payload={})=>api('market',{cmd,...payload}),auction:amount=>api('auction',{amount}),auctionChooseUnit:(choiceId,characterId)=>api('auction-unit-choice',{choiceId,characterId}),augmentPick:(round,choice)=>api('augment-pick',{round,choice}),augmentReroll:(round,choice)=>api('augment-reroll',{round,choice}),augmentAssetsReady:round=>api('augment-assets-ready',{round}),purpleConfig:(kind,value)=>api('purple-config',{kind,value}),introComplete:round=>api('intro-complete',{round}).catch(e=>console.warn('연출 완료 보고 실패',e.message)), setRoundReady:async ready=>api('round-ready',{ready}), reportBossDone:async round=>{try{await api('boss-done',{round})}catch(e){console.warn('보스 완료 보고 실패:',e.message)}},reportFarmDone:async round=>{
    if(lastFarmReportRound===round)return;
    lastFarmReportRound=round;
    const retry=async()=>{

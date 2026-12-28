@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),{roster,byId}=require('../js/shared/roster'),LIVEGameData=require('../js/shared/game-data'),LIVEItems=require('../js/shared/items'),ERCombat=require('../js/shared/combat-engine');
+const file=fs.readFileSync(require.resolve('../js/client/game.js'),'utf8'),script=file.slice(file.indexOf('let m907StrategyOpen='),file.indexOf('// M9-07: violet energy pulses'));
+let trigger={},panel={innerHTML:'',hidden:false,querySelector:s=>s==='.m907-strategy-trigger'?trigger:null,querySelectorAll:()=>[]};
+const document={body:{dataset:{appMode:'game'},appendChild:()=>{}},getElementById:()=>panel};
+const context={document,roster,byId,LIVEGameData,LIVEItems,ERCombat,displayName:r=>r.name,esc:s=>String(s).replace(/[&<>"']/g,'_'),window:{},console,alert:()=>{}};
+const run=vm.createContext(context);vm.runInContext(script,run);
+const board=[{uid:1,characterId:'rio',star:1,x:0,y:0,items:['오토-암즈']},{uid:2,characterId:'marcus',star:2,x:2,y:1,items:['금팔찌']},{uid:3,characterId:'aya',star:3,x:0,y:2,items:['임세티']}].map(o=>({...o,location:'board'}));
+context.me={id:'qa',augments:['P13','P24','P33','P31'].map(id=>({id,tier:'purple'})),assets:{owned:[...board,{uid:4,characterId:'charlotte',star:1,location:'bench',items:[]}],items:[],level:1,credits:17},purpleChoice:{chimeraId:'1',synthesisId:'3'}};context.net={phase:'prep',round:16};
+vm.runInContext('m907PurpleStrategyUi(me,net)',run);
+for(const label of ['차원 교대','키메라 프로젝트','금단의 합성','예상 시작 능력치','3인 기여','샬럿','고유 효과','17C'])assert(panel.innerHTML.includes(label),label+' missing');
+assert(panel.innerHTML.includes('data-m907-choice="synthesisId"'));assert(panel.innerHTML.includes('data-m907-choice="chimeraId"'));
+context.me.purpleChoice.synthesisId='2';vm.runInContext('m907PurpleStrategyUi(me,net)',run);assert(panel.innerHTML.includes('다음 성급 3인'));
+delete context.me.purpleChoice.synthesisId;vm.runInContext('m907PurpleStrategyUi(me,net)',run);assert(panel.innerHTML.includes('미지정: 합성 효과가 발동하지 않습니다.'));
+const {collectPrep}=require('../js/client/m1115-board-effects');const scout=[{ownedId:1,characterId:'aya',star:3,x:0,y:0}];
+const sniper=(choice)=>collectPrep({team:scout,ids:['P33'],choice,pool:[{x:0,y:0},{x:1,y:0}],byId}).filter(x=>x.id==='sniper');
+assert.equal(sniper({}).length,1);assert.equal(sniper({synthesisId:'1'}).length,2);
+console.log('M11-21 UI VM PASS: actual panel source, previews, select options, empty state, automatic spend, sniper overlay');

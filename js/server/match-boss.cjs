@@ -26,7 +26,7 @@ function fight(p,b,round,seed){
  const engine=new CombatEngine(configFor(p,b,round,seed));engine.start();const initialZones=engine.getBoardZones(),result=engine.run();
  const enemy=result.units.find(u=>u.characterId===b.id&&u.team==='B');
  const own=result.units.filter(u=>u.team==='A'&&!u.dead);
- return {seed,boardZones:initialZones,time:result.time,augmentEvents:result.augmentEvents||[],won:Boolean(enemy&&enemy.dead),bossHp:Math.round(Math.max(0,enemy?.hp||0)),teamHp:Math.round(own.reduce((s,u)=>s+Math.max(0,u.hp),0)),outcome:result.outcome};
+ return {seed,boardZones:initialZones,time:result.time,augmentEvents:result.augmentEvents||[],won:Boolean(enemy&&enemy.dead),bossHp:Math.round(Math.max(0,enemy?.hp||0)),teamHp:Math.round(own.reduce((s,u)=>s+Math.max(0,u.hp),0)),itemKillCredits:result.itemKillCredits?.A||0,outcome:result.outcome};
 }
 function open(round,players,b=choose(crypto.randomInt(100),round)){
  const results={};const info=publicInfo(b,round);
@@ -37,6 +37,7 @@ function grantOne(p,b,round,result,slot){
  if(!p.assets)return null;
  const key=`r${round}:boss:${slot}`,won=Boolean(result.won);
  const rewards=[];
+ const itemCreditGranted=economy.settleItemKillCredits(p.assets,round,slot,result.itemKillCredits);
  const credits=won?b.reward.credits:2;
  const basics=won?b.reward.basics:1;
  const completes=won?b.reward.completes:0;
@@ -44,6 +45,7 @@ function grantOne(p,b,round,result,slot){
  for(let i=0;i<basics;i++)rewards.push({type:'basic',value:crypto.randomInt(items.baseNames.length)});
  for(let i=0;i<completes;i++)rewards.push({type:'complete',value:crypto.randomInt(items.recipes.length)});
  for(let i=0;i<rewards.length;i++)economy.grant(p.assets,rewards[i],`${key}:${i}`);
+ if(itemCreditGranted)rewards.push({type:'credits',value:result.itemKillCredits,source:'프시케의 칼날'});
  if(won){
   p.progress??={};p.progress.bossBuffs??={};
   if(!p.progress.bossAwardKeys?.includes(key)){

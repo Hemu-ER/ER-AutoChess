@@ -76,3 +76,23 @@ body[data-app-mode=game][data-live-scene] :is(#liveItemsPanel,#m809LiveHpStandin
 body[data-app-mode=game] #gameBottomDock.m1111-readonly button:disabled{opacity:.7;cursor:default;}
 /* Do not show camera controls above full-screen overlays. */
 body:has(#liveRoundIntro,#liveArenaTransition.live-animating,#liveMatchEnd:not([hidden]),#liveGate:not([hidden]),#live-intro,.m807-loading:not([hidden])) #m1111CameraReset{display:none!important;}
+
+/* M11-22 R2: grouped interest, tier colours and read-only battle intelligence */
+#currentSynergyPanel .m910-focus-options [data-focus-group]{grid-column:1/-1;font-size:12px;color:#a8cbd2;padding:5px 2px;border-bottom:1px solid #45616b}
+#currentSynergyPanel .m910-focus-options [data-focus-group][hidden]{display:none}
+#m901Scouting .m1122-scout-infusion[data-tier=gray] :is(b,small){color:#b8c2ca}
+#m901Scouting .m1122-scout-infusion[data-tier=blue] :is(b,small){color:#78baff}
+#m901Scouting .m1122-scout-infusion[data-tier=purple] :is(b,small){color:#d2a4ff}
+.m1122-loss-risk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 9px;font-size:12px;padding:4px 8px;color:#fbc2b6;background:#30212ad9;border:1px solid #8f5555}
+.m1122-loss-risk span{color:#f6dbcf}
+.m1122-spec-title{display:grid;gap:4px;padding:8px 0}
+.m1122-spec-board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:#091922;padding:4px}
+.m1122-spec-cell{min-height:56px;aspect-ratio:1/1;background:#18333d;border:1px solid #45616b;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.m1122-spec-unit{display:grid;min-width:0;width:100%;text-align:center;background:#173e4c;border:1px solid #79c8e2}
+.m1122-spec-unit.side-B{background:#49282a;border-color:#ed9a95}
+.m1122-spec-portrait{width:100%;height:25px;overflow:hidden;display:block}.m1122-spec-portrait img{width:100%;height:100%;object-fit:contain}
+.m1122-spec-unit small{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m1122-spec-unit>i{height:4px;background:#263342;display:block}.m1122-spec-unit>i>i{height:100%;display:block;background:#73edb0}
+#m1122Defeated{position:fixed;z-index:600;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#172a36;border:1px solid #d28f81;padding:10px 14px;max-width:92vw;color:#f4e1d9;box-shadow:0 6px 20px #0009}
+#m1122Defeated[hidden]{display:none}
+.m1122-loss-risk.lethal{border-color:#ff756e;background:#572d34;color:#fff}

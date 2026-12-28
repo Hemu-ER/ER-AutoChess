@@ -13,8 +13,8 @@ function collectPrep({team=[],ids=[],choice={},pool=[],byId={},focus={},dragRole
  const extra=has('P08')?(choice.affiliation||byId[team[0]?.characterId]?.affiliations?.[0]||'수영복'):null;
  const aff=u=>[...(byId[u.characterId]?.affiliations||[]),...(extra?[extra]:[])];
  const snipers=[...new Map(team.filter(u=>aff(u).includes('저격수')).map(u=>[u.characterId,u])).values()];
- const groups=[...new Set(team.map(u=>u.characterId))].map(id=>team.filter(u=>u.characterId===id));const fusion=has('P33')?(groups.find(g=>g.length>=3)||team.filter(u=>u.star>=2).slice(0,1)):null;
- const count=snipers.reduce((n,u)=>n+(fusion?.[0]?.characterId===u.characterId?3:1),0);
+ const fusion=has('P33')&&choice.synthesisId!=null?team.find(u=>String(u.ownedId)===String(choice.synthesisId)):null;
+ const count=snipers.reduce((n,u)=>n+(fusion?.characterId===u.characterId?Math.min(3,fusion.star):1),0);
  const wantsSniper=focus.id==='sniper'||focus.id==='B021'||focus.synergy==='저격수'||(byId[focus.characterId]?.affiliations||[]).includes('저격수');
  const n=Math.min(2,Math.max(count,wantsSniper?2:0));
  for(let i=0;i<n;i++){const p=pool[i];if(!p)continue;const active=i<count&&!!at(p.x,p.y)&&aff(at(p.x,p.y)).includes('저격수');add(p,'sniper',active?'배치 적용 예정':i>=count?'후보 위치 · 저격수 수에 따라 활성화':'저격수 배치 시 활성화',active);if(has('B021')&&i<count)add(p,'B021','저격수 배치 시 후방 관통 사격',active);}

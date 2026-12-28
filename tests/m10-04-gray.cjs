@@ -13,8 +13,8 @@ function fresh(ids=[]){const a=economy.makeInitial();a.augmentIds=[...ids];a.inf
 // Shop, credit, XP, merge, free-reroll and idempotent post-PvP reward checks.
 {
  let a=fresh(['G013']);let unit=a.shop.find(Boolean);a.shop=[unit,unit,null,null,null];let start=a.credits;economy.action(a,'buy',{index:0});eq(a.credits,start- Math.max(0,require('../js/shared/roster.js').byId[unit].cost-1),'G013 first purchase discount');
- a=fresh(['G036']);unit=a.shop.find(Boolean);a.shop=[unit,unit,null,null,null];start=a.credits;economy.action(a,'buy',{index:0});eq(a.credits,start-Math.max(0,require('../js/shared/roster.js').byId[unit].cost-1),'G036 duplicate offer discount');
- a=fresh(['G053']);start=a.credits;for(let i=0;i<3;i++)economy.action(a,'reroll');eq(a.credits,start-5,'G053 third paid reroll refunded');
+ a=fresh(['G036']);unit=a.shop.find(Boolean);a.shop=[unit,unit,null,null,null];start=a.credits;economy.action(a,'buy',{index:0});eq(a.credits,start-Math.max(0,require('../js/shared/roster.js').byId[unit].cost-2),'G036 duplicate offer discount');
+ a=fresh(['G053']);start=a.credits;for(let i=0;i<3;i++)economy.action(a,'reroll');eq(a.credits,start-4,'G053 third paid reroll refunded');
  a=fresh(['G055']);const u=a.owned[0];start=a.credits;economy.action(a,'sell-unit',{uid:u.uid});eq(a.credits,start+require('../js/shared/roster.js').byId[u.characterId].cost+1,'G055 first sale');
  a=fresh(['G019']);a.exp=4;a.level=1;a.credits=10;economy.action(a,'invest');eq(a.level,2,'level promoted');eq(a.credits,10,'G019 first level bonus');
  a=fresh(['G037']);start=a.credits;economy.roundIncome(a,2);ok(a.credits>=start+7,'G037 no-spend gain');
@@ -25,13 +25,13 @@ function fresh(ids=[]){const a=economy.makeInitial();a.augmentIds=[...ids];a.inf
  a=fresh(['G004']);grayE.settlePvP(a,{round:1,lost:true});eq(grayE.data(a).freeRerolls,0,'G004 not usable until next prep');economy.roundIncome(a,2);eq(grayE.data(a).freeRerolls,1,'G004 defeat free reroll');economy.roundIncome(a,3);eq(grayE.data(a).freeRerolls,0,'G004 expires after prep');
  a=fresh(['G034']);start=a.exp;grayE.settlePvP(a,{round:2,lost:true});eq(a.exp,start+2,'G034 defeat EXP');
  a=fresh(['G018']);start=a.exp;grayE.settlePvP(a,{round:2,kills:1});eq(a.exp,start+1,'G018 kill EXP');
- a=fresh(['G059']);grayE.data(a).trainingQueued=true;start=a.exp;grayE.settlePvP(a,{round:2,kills:1});eq(a.exp,start+1,'G059 invested next pvp kill');
+ a=fresh(['G059']);grayE.data(a).trainingQueued=true;start=a.exp;grayE.settlePvP(a,{round:2,kills:1});eq(a.exp,start+2,'G059 invested next pvp kill');
  a=fresh(['G022']);for(let i=1;i<=3;i++)grayE.settlePvP(a,{round:i,kills:1});ok(a.items.length>0,'G022 three PvP kill rounds item');
  a=fresh(['G016']);a.credits=25;economy.roundIncome(a,2);a.credits=25;economy.roundIncome(a,3);eq(a.credits,33,'G016 every second interest award');
  a=fresh(['G020']);a.credits=5;a.level=1;a.exp=0;economy.roundIncome(a,2);let before=a.exp;economy.roundIncome(a,3);ok(a.exp!==before,'G020 two rounds no level-up EXP');
- a=fresh(['G017']);let st=grayE.data(a);st.lockedShop=true;st.buys=0;unit=a.shop.find(Boolean);ok(grayE.buyCost(a,unit,0,2)===1,'G017 locked store purchase discount');
+ a=fresh(['G017']);let st=grayE.data(a);st.lockedShop=true;st.buys=0;unit=a.shop.find(Boolean);ok(grayE.buyCost(a,unit,0,2)===0,'G017 locked store purchase discount');
  a=fresh(['G056']);const x=grayE.data(a);start=a.credits;grayE.afterCraft(a);eq(a.credits,start+2,'G056 crafting reward');
- a=fresh(['G058']);start=a.credits;grayE.afterMerge(a,2);grayE.afterMerge(a,3);eq(a.credits,start+5,'G058 2-star/3-star award');
+ a=fresh(['G058']);start=a.credits;grayE.afterMerge(a,2);grayE.afterMerge(a,3);eq(a.credits,start+4,'G058 2-star/3-star award');
 }
 function unit(team,name='실험체',x=1,y=1,role='전사'){
  return {id:team+name,team,characterId:name,name,role,initialX:team==='A'?x:5-x,initialY:y,hp:1000,maxHp:1000,dead:false,as:1,atk:100,def:25,critDamage:2,critChance:0,ccUntil:0,nextAttack:2,equipment:[],skill:{shield:0}};
@@ -56,7 +56,7 @@ const d=(f,att=f.a,target=f.b,kind='basic',opt={})=>f.r.modifyDamage(att,target,
  f=fixture('G032');f.b.hp=450;f.r.beforeTake(f.a,f.b,100,'basic');f.b.hp=350;f.r.afterDamage(f.a,f.b,100,'basic');ok(d(f)>100,'G032 40% HP threshold');
  f=fixture('G039');f.a.hp=500;f.at(5.05);f.r.tick();ok(f.a.hp>500,'G039 at 5sec heal');
  f=fixture('G040');for(let i=0;i<3;i++)f.r.afterDamage(f.b,f.a,5,'basic');ok(f.r.beforeTake(f.b,f.a,100,'basic')<100,'G040 repeated focus defense');
- f=fixture('G042');f.a.hp=200;const help=unit('A','healer');ok(Math.abs(f.r.modifyHeal(f.a,100,help)-115)<1e-8,'G042 ally healing boost');
+ f=fixture('G042');f.a.hp=200;const help=unit('A','healer');ok(Math.abs(f.r.modifyHeal(f.a,100,help)-125)<1e-8,'G042 ally healing boost');
  f=fixture('G043');f.a.skill.shield=200;f.r.tick();ok(f.r.beforeTake(f.b,f.a,100,'basic')<100,'G043 first shield protection');
  f=fixture('G045');ok(d(f)>100,'G045 first hit');
  f=fixture('G047',[unit('A','outer',0,0),unit('A','outer2',2,2)]);f.r.start();ok(f.r.asMultiplier(f.a)>1,'G047 flanking speed');

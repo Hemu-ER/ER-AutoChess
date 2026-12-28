@@ -7,11 +7,11 @@ function lineup(p){return (p.team||[]).map(u=>({characterId:u.characterId,star:u
 function formationSynergies(team,p={}){
  const counts=new Map(),roles=new Map(),unique=new Map();for(const u of team)if(!unique.has(u.characterId))unique.set(u.characterId,u);
  const aug=p.augments||[],extra=aug.includes('P08')?(p.purpleChoice?.affiliation||byId[team[0]?.characterId]?.affiliations?.[0]||'수영복'):null;
- const triple=aug.includes('P33')?([...unique.keys()].find(id=>team.filter(u=>u.characterId===id).length>=3)||team.find(u=>u.star>=2)?.characterId):null;
- for(const u of unique.values()){const aff=new Set(byId[u.characterId]?.affiliations||[]);if(extra)aff.add(extra);for(const n of aff)if(n!=='현우정신')counts.set(n,(counts.get(n)||0)+(u.characterId===triple?3:1));}
+ const selected=aug.includes('P33')?(p.team||[]).find(u=>String(u.ownedId)===String(p.purpleChoice?.synthesisId)&&p.purpleChoice?.synthesisId!=null):null; if(selected)unique.set(selected.characterId,selected);
+ for(const u of unique.values()){const aff=new Set(byId[u.characterId]?.affiliations||[]);if(extra)aff.add(extra);for(const n of aff)if(n!=='현우정신')counts.set(n,(counts.get(n)||0)+(selected&&u.characterId===selected.characterId?Math.min(3,selected.star):1));}
  for(const u of team){const role=roleAt(byId[u.characterId],u.x);const active=roleActive(role,u.x);if(active)roles.set(role,(roles.get(role)||0)+1);}
  if(team.some(u=>u.characterId==='hyunwoo'&&u.x===2)&&team.filter(u=>u.x===2).length===1)counts.set('현우정신',1);
- return [...[...counts].map(([name,count])=>({name,count,tier:name==='현우정신'?1:tier(name,count),kind:'affiliation'})).filter(s=>s.tier),...[...roles].map(([name,count])=>({name,count,tier:1,kind:'role'}))];
+ return [...[...counts].map(([name,count])=>({name,count,tier:name==='현우정신'?1:tier(name,Math.min(3,count)),kind:'affiliation'})).filter(s=>s.tier),...[...roles].map(([name,count])=>({name,count,tier:1,kind:'role'}))];
 }
 function start(r){r.researchParticipants=[...r.players.values()].filter(p=>!p.isBot).map(p=>({username:p.username,slot:p.slot}));r.researchPlayerCount=r.players.size;r.researchRoster=[...r.players.values()].map(p=>({slot:p.slot,nickname:p.name,isBot:!!p.isBot}));r.researchStartedAt=Date.now();r.researchFinals={};r.researchCombat={};}
 function remember(r,p,side){if(!side)return;const team=lineup(p);const roles=new Map();for(const u of side.roles||[])if(u.active&&u.role!=='소환수')roles.set(u.role,(roles.get(u.role)||0)+1);const synergies=[...Object.entries(side.affiliations||{}).filter(([,v])=>v.active&&v.tier>0).map(([name,v])=>({name,count:v.count,tier:v.tier,kind:'affiliation'})),...[...roles].map(([name,count])=>({name,count,tier:1,kind:'role'})),...formationSynergies(team,p).filter(s=>s.name==='현우정신')];(r.researchCombat??={})[p.slot]={round:r.game.round,lineup:JSON.stringify(team),synergies};}

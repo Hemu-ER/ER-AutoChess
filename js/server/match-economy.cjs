@@ -64,7 +64,7 @@ function refreshShop(a,free=false){
  }
  if(a.augmentIds?.includes('P46')){
   a.purpleShopCount=(a.purpleShopCount||0)+1;
-  if(a.purpleShopCount%2===1){
+  if(a.purpleShopCount%3===1){
    const pool=eligible(a),row=mastery.oddsAtRound(gray.ensure(a).round||1);
    const strongest=Math.max(0,...[1,2,3].filter(k=>row[k]>0&&pool.some(u=>u.cost===k)));
    a.shop.push(strongest?pick(pool.filter(u=>u.cost===strongest)).id:oneShop(a));
@@ -130,6 +130,10 @@ function grantUnit(a,id,star=1,gear=[]){
  a.pendingUnits.push(o);acceptPending(a);
  return o.uid;
 }
+function settleItemKillCredits(a,round,slot,count){
+ if(!a||!Number.isSafeInteger(count)||count<=0||count>1000)return false;
+ return grant(a,{type:'credits',value:count},`r${round}:item-kill:${slot}`);
+}
 function grant(a,reward,key){
  if(a.settled.includes(key))return false;
  if(a.settled.length>400)a.settled.shift();
@@ -169,7 +173,7 @@ function roundIncome(a,round){
  gray.ensure(a).round=round;
  a.credits+=5+interest;const oldLevel=a.level;addExp(a,4);if(extraExp&&a.level===oldLevel){gray.ensure(a).noLevelRounds=0;addExp(a,extraExp);}
  if(!a.locked)refreshShop(a,true);
- if(a.augmentIds?.includes('P09')){a.purpleShopRoundCount=(a.purpleShopRoundCount||0)+1;if(a.purpleShopRoundCount%2===0){const made=items.recipes[crypto.randomInt(items.recipes.length)]?.[0];if(made)giveItem(a,made);}}
+ if(a.augmentIds?.includes('P09')){a.purpleShopRoundCount=(a.purpleShopRoundCount||0)+1;if(a.purpleShopRoundCount%3===0&&a.purpleShopRoundCount<=15){const made=items.recipes[crypto.randomInt(items.recipes.length)]?.[0];if(made)giveItem(a,made);}}
  if(round%5===0)giveItem(a,items.REMOVER);
  a.lastIncomeRound=round;gray.afterIncome(a,round,interest);acceptPending(a);
  return true;
@@ -179,7 +183,17 @@ function ownTeam(a){
 function reserveTeam(a){return (a?.owned||[]).filter(o=>o.location==='bench').slice(0,8).map(o=>({ownedId:o.uid,characterId:o.characterId,star:o.star,items:[...o.items]}))} 
 // P10: equipment belongs to the empty tile's temporary soldier; reclaim only when the tile is occupied.
 function reconcileSoldierItems(a){for(const [key,name] of Object.entries(a.soldierItems||{})){if(!a.augmentIds?.includes('P10')||a.owned.some(o=>o.location==='board'&&`${o.x},${o.y}`===key)){delete a.soldierItems[key];giveItem(a,name)}}}
-function purpleChoices(p){return {...(p.purpleChoice||{}),soldierItems:{...(p.assets?.soldierItems||{})}}}
+function purpleChoices(p){
+ const c=p.purpleChoice||{},board=(p.assets?.owned||[]).filter(o=>o.location==='board');
+ for(const [kind,limit] of [['chimeraId',4],['synthesisId',4]])if(c[kind]!=null&&!board.slice(0,limit).some(o=>String(o.uid)===String(c[kind])))delete c[kind];
+ return {...c,soldierItems:{...(p.assets?.soldierItems||{})}};
+}
+function affiliationCount(p,name){
+ const board=p.team||[],unique=new Map(board.map(u=>[u.characterId,u]));
+ const choice=purpleChoices(p).synthesisId,selected=(p.augments||[]).includes('P33')&&choice!=null?board.find(u=>String(u.ownedId)===String(choice)):null;
+ if(selected)unique.set(selected.characterId,selected);
+ return [...unique.values()].reduce((sum,u)=>sum+(byId.get(u.characterId)?.affiliations?.includes(name)?(selected===u?Math.min(3,u.star):1):0),0);
+}
 // Atomic direct shop placement. A purchase that merges keeps the normal survivor
 // and its location; a non-merge purchase can replace an occupied tile if bench has room.
 function buyToBoard(a,body){
@@ -199,8 +213,6 @@ function buyToBoard(a,body){
   if(occupied)Object.assign(occupied,{location:'bench',x:null,y:null});
   const uid=draft.nextUid++;
   draft.owned.push({uid,characterId:id,star:1,location:'board',x,y,items:[]});
-  const fourth=draft.augmentIds?.includes('P01')?draft.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth&&(fourth.items.length||fourth.characterId==='priya'))throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
   draft.credits-=cost;draft.shop[i]=null;gray.afterBuy(draft,uid,cost);
   tryMerge(draft);acceptPending(draft);
  }
@@ -237,14 +249,12 @@ function action(a,cmd,body={}){
   if(!Number.isInteger(x)||x<0||x>2||!Number.isInteger(y)||y<0||y>2)throw Error('좌표 오류');
   const existing=a.owned.find(o=>o!==u&&o.location==='board'&&o.x===x&&o.y===y);
   if(u.location!=='board'&&a.owned.filter(o=>o.location==='board').length>=(a.augmentIds?.includes('P01')?4:3)&&!existing)throw Error('출전 인원 제한');
-  if(u.location!=='board'&&a.owned.filter(o=>o.location==='board').length===3&&!existing&&a.augmentIds?.includes('P01')&&u.items.length)throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
-  const beforeU={location:u.location,x:u.x,y:u.y},beforeOther=existing?{location:existing.location,x:existing.x,y:existing.y}:null;
   if(existing){existing.location='bench';existing.x=null;existing.y=null}
   u.location='board';u.x=x;u.y=y;
-  // P01: the final (fourth) deployed unit must never retain equipment, regardless of how it moved.
-  const fourth=a.augmentIds?.includes('P01')?a.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth&&(fourth.items.length||fourth.characterId==='priya')){Object.assign(u,beforeU);if(existing)Object.assign(existing,beforeOther);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
   acceptPending(a);
+ }else if(cmd==='bench-swap'){
+  const u=locate(),v=a.owned.find(o=>o.uid===Number(body.otherUid));if(!v||u===v||u.location!=='bench'||v.location!=='bench')throw Error('대기 실험체끼리만 위치를 교환할 수 있습니다.');
+  const i=a.owned.indexOf(u),j=a.owned.indexOf(v);[a.owned[i],a.owned[j]]=[a.owned[j],a.owned[i]];
  }else if(cmd==='recall'){
   const u=locate();if(u.location!=='board')throw Error('배치되지 않은 유닛');
   if(benchCount(a)>=8)throw Error('벤치 부족');
@@ -254,8 +264,6 @@ function action(a,cmd,body={}){
   if(!b1)throw Error('다른 실험체를 찾을 수 없습니다');
   const pos1={location:a1.location,x:a1.x,y:a1.y},pos2={location:b1.location,x:b1.x,y:b1.y};
   Object.assign(a1,pos2);Object.assign(b1,pos1);
-  const fourth=a.augmentIds?.includes('P01')?a.owned.filter(o=>o.location==='board')[3]:null;
-  if(fourth&&(fourth.items.length||fourth.characterId==='priya')){Object.assign(a1,pos1);Object.assign(b1,pos2);throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.')}
   acceptPending(a);
  }else if(cmd==='sell-item'){
   const i=Number(body.index);if(!Number.isInteger(i)||i<0||i>=a.items.length)throw Error('아이템 위치 오류');
@@ -269,12 +277,12 @@ function action(a,cmd,body={}){
  }else if(cmd==='forge'){
   if(!a.augmentIds?.includes('P19'))throw Error('초월의 대장간 인퓨전이 필요합니다.');
   if((a.purpleForgeCount||0)>=2)throw Error('초월 장비는 게임당 최대 2개까지 제작할 수 있습니다.');
-  const i=Number(body.index),j=Number(body.otherIndex),kind=['공격','주문','수호'].includes(body.kind)?body.kind:'공격';
+  const i=Number(body.index),j=Number(body.otherIndex),kind=body.kind;if(!['공격','주문','수호'].includes(kind))throw Error('잘못된 초월 장비 종류');
   if(!Number.isInteger(i)||!Number.isInteger(j)||i===j||i<0||j<0||i>=a.items.length||j>=a.items.length)throw Error('대장간 재료 위치 오류');
-  const first=a.items[i],second=a.items[j];if(first===items.REMOVER||second===items.REMOVER||items.all[first]?.basic||items.all[second]?.basic||!items.all[first]||!items.all[second]||first.startsWith('초월:')||second.startsWith('초월:'))throw Error('완성 아이템 2개가 필요합니다.');
+  const first=a.items[i],second=a.items[j];if(first===second||![first,second].every(n=>items.recipes.some(r=>r[0]===n)))throw Error('서로 다른 일반 완성 아이템 2개가 필요합니다.');
   const made='초월:'+kind;
   for(const index of [i,j].sort((x,y)=>y-x))a.items.splice(index,1);
-  giveItem(a,made);a.purpleForgeCount++;flushOverflow(a);
+  giveItem(a,made);a.purpleForgeCount=(a.purpleForgeCount||0)+1;flushOverflow(a);
  }else if(cmd==='equip-soldier'){
   if(!a.augmentIds?.includes('P10'))throw Error('제왕의 군대 인퓨전이 필요합니다.');
   const x=body.x,y=body.y,i=body.index,key=`${x},${y}`,name=a.items[i];
@@ -285,10 +293,11 @@ function action(a,cmd,body={}){
  }else if(cmd==='equip'){
   const u=locate(),i=Number(body.index),name=a.items[i];
   if(!Number.isInteger(i)||!isValidItem(name))throw Error('장비가 없습니다');
-  if(name===items.REMOVER){const removable=u.items.filter(n=>!items.bloodInfo?.(n));if(!removable.length)throw Error('회수할 장비가 없습니다.');a.items.splice(i,1);u.items=u.items.filter(n=>items.bloodInfo?.(n));for(const n of removable)giveItem(a,n);flushOverflow(a);return a;}
+  if(name===items.REMOVER){const removable=u.items.slice();if(!removable.length)throw Error('회수할 장비가 없습니다.');a.items.splice(i,1);u.items=[];for(const n of removable)giveItem(a,n);flushOverflow(a);return a;}
   if(items.bloodInfo?.(name)&&u.characterId!=='justina')throw Error('혈색반월은 유스티나 전용');
-  if(a.augmentIds?.includes('P01')&&u.location==='board'&&a.owned.filter(o=>o.location==='board').indexOf(u)>=3)throw Error('네 번째 실험체는 장비를 착용할 수 없습니다.');
   const eq=u.items, blood=eq.findIndex(n=>items.bloodInfo?.(n));
+  if(items.all[name].purpleForge&&eq.some(n=>items.all[n]?.purpleForge))throw Error('실험체당 초월 장비 1개만 장착 가능합니다.');
+  if(items.bloodInfo(name)&&blood>=0)throw Error('혈색반월은 중복 장착할 수 없습니다.');
   if(blood>=0){
    const absorb=items.craft(eq[blood],name);
    if(absorb){eq[blood]=absorb;a.items.splice(i,1);flushOverflow(a);return a;}
@@ -302,4 +311,4 @@ function action(a,cmd,body={}){
  }else throw Error('알 수 없는 경제 명령');
  reconcileSoldierItems(a);return a;
 }
-module.exports={makeInitial,action,roundIncome,grant,grantUnit,giveItem,ownTeam,reserveTeam,addExp,itemSellPrice,saleUnitValue,EXP_TO_NEXT,reconcileSoldierItems,purpleChoices};
+module.exports={makeInitial,action,roundIncome,grant,settleItemKillCredits,grantUnit,giveItem,ownTeam,reserveTeam,addExp,itemSellPrice,saleUnitValue,EXP_TO_NEXT,reconcileSoldierItems,purpleChoices,affiliationCount};

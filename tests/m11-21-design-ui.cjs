@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path');
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'m1121-ui-'));process.env.PORT='0';process.env.LIVE_DATA_DIR=tmp;
+const {server}=require('../js/server/server.cjs');
+(async()=>{let browser;try{
+ if(!server.listening)await new Promise(r=>server.once('listening',r));
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1280,height:800}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
+ const setup=await page.evaluate(()=>{document.body.dataset.appMode='game';
+ const board=[{uid:1,characterId:'rio',star:1,x:0,y:0,items:['오토-암즈']},{uid:2,characterId:'marcus',star:2,x:2,y:1,items:['금팔찌']},{uid:3,characterId:'aya',star:3,x:0,y:2,items:['임세티']}].map(o=>({...o,location:'board'}));
+ const me={id:'qa',augments:['P13','P24','P33'].map(id=>({id,tier:'purple'})),assets:{owned:[...board,{uid:4,characterId:'charlotte',star:1,location:'bench',items:[]}],items:[],level:1},purpleChoice:{chimeraId:'1',synthesisId:'3'}};
+ const net={phase:'prep',round:16};window.__qa={me,net,changes:[]};window.LIVEMultiplayer.purpleConfig=(kind,value)=>{window.__qa.changes.push([kind,value]);return Promise.resolve({ok:true});};
+ m907PurpleStrategyUi(me,net);return document.querySelector('#m907PurpleStrategy').textContent;});
+ for(const phrase of ['차원 교대','키메라 프로젝트','금단의 합성','예상 시작 능력치','3인 기여','샬럿','고유 효과'])assert(setup.includes(phrase),phrase+' missing');
+ assert.equal(await page.locator('[data-m907-choice=chimeraId]').inputValue(),'1');
+ assert.equal(await page.locator('[data-m907-choice=synthesisId]').inputValue(),'3');
+ await page.locator('[data-m907-choice=synthesisId]').selectOption('2');
+ assert.deepEqual(await page.evaluate(()=>window.__qa.changes.at(-1)),['synthesisId','2']);
+ await page.evaluate(()=>{const {me,net}=window.__qa;me.purpleChoice.synthesisId='2';m907PurpleStrategyUi(me,net)});
+ assert((await page.locator('#m907PurpleStrategy').textContent()).includes('다음 성급 3인'));
+ await page.locator('[data-m907-choice=synthesisId]').selectOption('');
+ assert.deepEqual(await page.evaluate(()=>window.__qa.changes.at(-1)),['synthesisId','']);
+ assert.deepEqual(errors,[]);
+ console.log('M11-21 UI PASS: Chromium preview, selection, change, next-star contribution and clear');
+ }finally{await browser?.close();await new Promise(r=>server.close(r));fs.rmSync(tmp,{recursive:true,force:true});}})().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)});
